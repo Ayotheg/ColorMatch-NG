@@ -81,21 +81,33 @@ export default async function handler(req, res) {
 }
 
 async function callGemini(systemPrompt, userPrompt, apiKey) {
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+  const configuredModel = process.env.GEMINI_MODEL?.trim();
+  const model =
+    !configuredModel || configuredModel === "gemini-2.5-flash"
+      ? "gemini-3.5-flash-lite"
+      : configuredModel;
+
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
+  const isLegacy2x = /gemini-2\./i.test(model);
   const generationConfig = {
-    temperature: 0.3,
     maxOutputTokens: 2048,
     responseMimeType: "application/json",
     responseSchema: RESPONSE_SCHEMA,
   };
 
-  // Disable thinking token overhead on Gemini 2.5 models so JSON is fast and never truncated
-  if (model.includes("2.5")) {
-    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  // Gemini 3.5+ removed sampling overrides like temperature and replaced thinkingBudget with thinkingLevel
+  if (isLegacy2x) {
+    generationConfig.temperature = 0.3;
+    if (model.includes("2.5")) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+  } else if (/gemini-3\.5-flash-lite|gemini-3\.6-flash|gemini-3\.1-flash-lite/i.test(model)) {
+    generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
+  } else {
+    generationConfig.thinkingConfig = { thinkingLevel: "low" };
   }
 
   const response = await fetch(endpoint, {
