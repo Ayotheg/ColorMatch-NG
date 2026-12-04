@@ -38,7 +38,7 @@ export function BrandLockup({ light = false, onClick }) {
     >
       <BrandMark light={light} />
       <span
-        className={`font-brand font-extrabold text-[15.5px] tracking-tight ${
+        className={`font-brand font-extrabold text-[15.5px] lg:text-[17.5px] tracking-tight ${
           light ? "text-white" : "text-text"
         }`}
       >
@@ -56,7 +56,7 @@ export function GlassBackButton({ onClick, dark = false }) {
       type="button"
       onClick={onClick || (() => navigate(-1))}
       aria-label="Go back"
-      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+      className={`w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
         dark
           ? "liquid-glass-orb-dark text-white hover:bg-white/20"
           : "liquid-glass-orb text-text hover:scale-[1.03]"
@@ -77,7 +77,7 @@ export function GlassAccountChip({ showLabelWhenGuest = false }) {
         type="button"
         onClick={() => navigate("/profile")}
         aria-label="Your profile"
-        className="w-9 h-9 rounded-full bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num font-extrabold text-xs flex items-center justify-center border-[1.5px] border-white/95 shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
+        className="w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num font-extrabold text-xs lg:text-[13px] flex items-center justify-center border-[1.5px] border-white/95 shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
       >
         {initials}
       </button>
@@ -89,7 +89,7 @@ export function GlassAccountChip({ showLabelWhenGuest = false }) {
       <button
         type="button"
         onClick={() => navigate("/auth")}
-        className="liquid-glass-orb h-9 px-3.5 rounded-full flex items-center gap-1.5 font-heading text-xs font-semibold text-text hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+        className="liquid-glass-orb h-9 lg:h-10 px-3.5 lg:px-4 rounded-full flex items-center gap-1.5 font-heading text-xs lg:text-[13.5px] font-semibold text-text hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
       >
         <User size={15} strokeWidth={2} />
         <span>Sign In</span>
@@ -102,7 +102,7 @@ export function GlassAccountChip({ showLabelWhenGuest = false }) {
       type="button"
       onClick={() => navigate("/auth")}
       aria-label="Sign in"
-      className="liquid-glass-orb w-9 h-9 rounded-full flex items-center justify-center text-text hover:scale-105 active:scale-95 transition-all cursor-pointer"
+      className="liquid-glass-orb w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center text-text hover:scale-105 active:scale-95 transition-all cursor-pointer"
     >
       <User size={16} strokeWidth={2} />
     </button>
@@ -126,7 +126,7 @@ function DesktopNavLinks() {
     pathname === "/loading";
 
   return (
-    <div className="hidden md:flex items-center gap-1">
+    <div className="hidden md:flex items-center gap-1.5">
       {links.map((item) => {
         const Icon = item.icon;
         const active =
@@ -136,13 +136,13 @@ function DesktopNavLinks() {
             key={item.path}
             type="button"
             onClick={() => navigate(item.path)}
-            className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 font-heading text-xs font-semibold transition-all cursor-pointer ${
+            className={`px-4 py-2 rounded-full flex items-center gap-2 font-heading text-[13px] lg:text-sm font-semibold transition-all cursor-pointer ${
               active
                 ? "liquid-glass-tab-active text-primary"
                 : "text-text-muted hover:text-text hover:bg-white/50"
             }`}
           >
-            <Icon size={14} strokeWidth={2} />
+            <Icon size={15} strokeWidth={2} />
             <span>{item.label}</span>
           </button>
         );
@@ -155,9 +155,9 @@ function DesktopNavLinks() {
             resetQuiz();
             navigate("/step1-room");
           }}
-          className="ml-1.5 px-3.5 py-1.5 rounded-full btn-terracotta text-white font-button text-[10.5px] font-bold tracking-[0.06em] uppercase flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+          className="ml-2 px-4 py-2 rounded-full btn-terracotta text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
         >
-          <Plus size={13} strokeWidth={2.5} />
+          <Plus size={14} strokeWidth={2.5} />
           <span>New Match</span>
         </button>
       )}
@@ -173,15 +173,15 @@ function NavBar({ left, center, right, hidden = false, dark = false }) {
   if (hidden) return null;
 
   return (
-    <header className="px-3.5 sm:px-6 pt-2.5 sm:pt-4 pb-1.5 sm:pb-2 relative z-30 shrink-0">
+    <header className="px-3.5 sm:px-6 lg:px-8 pt-2.5 sm:pt-4 pb-1.5 sm:pb-2.5 relative z-30 shrink-0">
       <nav
         aria-label="Top Navigation"
-        className={`max-w-5xl mx-auto flex items-center justify-between px-2 sm:px-3 py-1.5 rounded-full relative transition-all duration-300 ${
+        className={`max-w-6xl mx-auto flex items-center justify-between px-2 sm:px-3.5 py-1.5 lg:py-2 rounded-full relative transition-all duration-300 ${
           dark ? "liquid-glass-nav-dark" : "liquid-glass-nav"
         }`}
       >
         {/* Left slot: mobile shows page left prop; desktop keeps back button + brand lockup */}
-        <div className="flex items-center gap-2 min-w-[36px] z-10">
+        <div className="flex items-center gap-2.5 min-w-[36px] z-10">
           {left}
           {center && (
             <div className="hidden md:flex items-center">

@@ -35,21 +35,21 @@ export default function Welcome() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-1.5 pb-4 md:py-6 scrollbar-none flex flex-col justify-between md:justify-center">
-        <div className="w-full max-w-5xl mx-auto lg:grid lg:grid-cols-12 lg:items-center lg:gap-12">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1.5 pb-4 md:py-8 scrollbar-none flex flex-col justify-between md:justify-center">
+        <div className="w-full max-w-6xl mx-auto lg:grid lg:grid-cols-12 lg:items-center lg:gap-14 xl:gap-16">
           {/* Left Column: Copy & CTA */}
           <div className="lg:col-span-6 flex flex-col">
-            <p className="font-button text-[9.5px] sm:text-[11px] font-bold tracking-[0.09em] uppercase text-secondary mb-1.5">
+            <p className="font-button text-[9.5px] sm:text-[11px] lg:text-xs font-bold tracking-[0.1em] uppercase text-secondary mb-1.5 lg:mb-3">
               NIGERIAN PAINT ATELIER
             </p>
 
-            <h1 className="font-title text-[33px] sm:text-[42px] lg:text-[54px] font-black leading-[1.02] text-text mb-2.5 lg:mb-4">
+            <h1 className="font-title text-[33px] sm:text-[44px] lg:text-[62px] xl:text-[68px] font-black leading-[1.0] tracking-tight text-text mb-2.5 lg:mb-5">
               Pure <span className="font-brand font-extrabold text-primary">Tone.</span>
               <br />
               Mixed Right.
             </h1>
 
-            <p className="font-body text-[13px] sm:text-[15px] text-text-muted leading-[1.55] max-w-[360px] lg:max-w-[440px] mb-3.5 lg:mb-7">
+            <p className="font-body text-[13px] sm:text-[15px] lg:text-[17px] text-text-muted leading-[1.6] max-w-[360px] lg:max-w-[500px] mb-3.5 lg:mb-8">
               Answer 6 quick questions for verified Finecoat &amp; Shield paint codes — tailored to Nigerian spaces and saved straight to your studio.
             </p>
 
@@ -65,29 +65,51 @@ export default function Welcome() {
             </div>
 
             {/* Primary CTA inside Liquid Glass Cradle */}
-            <div className="mb-2.5 lg:mb-5 lg:max-w-sm">
+            <div className="mb-2.5 lg:mb-6 lg:max-w-[360px]">
               <Button label="Match My Color" onClick={handleStartMatch} glassCradle />
             </div>
 
             {/* Quick secondary links */}
-            <div className="flex items-center justify-center lg:justify-start gap-4 lg:pl-2">
+            <div className="flex items-center justify-center lg:justify-start gap-5 lg:pl-1">
               <button
                 type="button"
                 onClick={() => setIsHelpOpen(true)}
-                className="inline-flex items-center gap-1.5 font-heading text-xs font-semibold text-text-muted hover:text-primary transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 font-heading text-xs lg:text-sm font-semibold text-text-muted hover:text-primary transition-colors cursor-pointer"
               >
-                <HelpCircle size={14} className="text-primary" />
+                <HelpCircle size={15} className="text-primary" />
                 <span>How it works</span>
               </button>
               <span className="w-1 h-1 rounded-full bg-text-soft/60" />
               <button
                 type="button"
                 onClick={() => navigate(user ? "/saved" : "/auth")}
-                className="inline-flex items-center gap-1.5 font-heading text-xs font-semibold text-text-muted hover:text-secondary transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 font-heading text-xs lg:text-sm font-semibold text-text-muted hover:text-secondary transition-colors cursor-pointer"
               >
-                <Cloud size={14} className="text-secondary" />
+                <Cloud size={15} className="text-secondary" />
                 <span>{user ? "Synced to Account" : "Guest or Account Sync"}</span>
               </button>
+            </div>
+
+            {/* Desktop Studio Feature Strip */}
+            <div className="hidden lg:grid grid-cols-3 gap-3 mt-10 pt-6 border-t border-black/8 max-w-[500px]">
+              <div>
+                <div className="font-num text-xl font-extrabold text-text">80+</div>
+                <div className="font-body text-xs text-text-muted mt-0.5">
+                  Nigerian paint codes
+                </div>
+              </div>
+              <div>
+                <div className="font-num text-xl font-extrabold text-primary">60s</div>
+                <div className="font-body text-xs text-text-muted mt-0.5">
+                  Guided room match
+                </div>
+              </div>
+              <div>
+                <div className="font-num text-xl font-extrabold text-secondary">PNG</div>
+                <div className="font-body text-xs text-text-muted mt-0.5">
+                  Shareable shop slip
+                </div>
+              </div>
             </div>
           </div>
 
@@ -98,7 +120,7 @@ export default function Welcome() {
               role="button"
               tabIndex={0}
               onKeyDown={(e) => e.key === "Enter" && handleStartMatch()}
-              className="relative h-[470px] rounded-[34px] overflow-hidden shadow-[0_24px_60px_rgba(26,20,14,0.16)] border-2 border-white/90 cursor-pointer group"
+              className="relative h-[520px] xl:h-[560px] rounded-[36px] overflow-hidden shadow-[0_28px_68px_rgba(26,20,14,0.16)] border-2 border-white/95 cursor-pointer group"
             >
               <HeroArtwork large />
             </div>

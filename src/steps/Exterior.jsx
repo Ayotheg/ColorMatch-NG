@@ -13,12 +13,13 @@ import {
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { BrandLockup, GlassBackButton, GlassAccountChip } from "../components/Navbar";
-import Button from "../components/Button";
+import QuizActionBar from "../components/QuizActionBar";
 
 const EXTERIOR_SPACES = [
   {
     id: "Main Facade",
     sub: "House exterior walls",
+    desktopDesc: "UV-stable Texcoat shades for full front & side building walls.",
     icon: Building2,
     iconBg: "bg-[#F9E8DB]",
     iconColor: "text-primary",
@@ -26,6 +27,7 @@ const EXTERIOR_SPACES = [
   {
     id: "Gate & Fence",
     sub: "Perimeter & security",
+    desktopDesc: "Bold weather-resistant tones for compound fences & metal gates.",
     icon: Fence,
     iconBg: "bg-[#E1EFE8]",
     iconColor: "text-secondary",
@@ -33,6 +35,7 @@ const EXTERIOR_SPACES = [
   {
     id: "Patio / Veranda",
     sub: "Covered outdoor lounge",
+    desktopDesc: "Warm, glare-soft tones for shaded sit-outs and verandas.",
     icon: Sun,
     iconBg: "bg-[#FBF1DC]",
     iconColor: "text-[#B87A14]",
@@ -40,9 +43,18 @@ const EXTERIOR_SPACES = [
   {
     id: "Pool & Courtyard",
     sub: "Splash & sun exposed",
+    desktopDesc: "Moisture-safe, algae-resistant tones built for sunny courtyards.",
     icon: Waves,
     iconBg: "bg-[#E3EFF5]",
     iconColor: "text-[#2B6A8E]",
+  },
+  {
+    id: "Garage & Compound",
+    sub: "Driveway walls & pillars",
+    desktopDesc: "Scuff-hiding finishes for pillars, trims & high-traffic driveways.",
+    icon: Car,
+    iconBg: "bg-surface-alt",
+    iconColor: "text-text",
   },
 ];
 
@@ -69,106 +81,103 @@ export default function Exterior() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-1 md:pt-4 pb-3 scrollbar-none">
-        <div className="max-w-3xl mx-auto w-full">
-          <h1 className="font-title text-[25px] sm:text-[28px] md:text-[32px] font-black text-text leading-[1.08] mb-1">
-            Which <span className="font-brand font-extrabold text-primary">exterior</span> area?
-          </h1>
-          <p className="font-body text-[13px] md:text-sm text-text-muted leading-snug mb-3.5 md:mb-5">
-            UV-stable, rain-resistant Texcoat and Gloss tones built for Nigerian weather.
-          </p>
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1 pb-4 md:py-6 scrollbar-none flex flex-col">
+        <div className="max-w-6xl mx-auto w-full lg:my-auto">
+          <div className="mb-3.5 md:mb-6 lg:mb-7">
+            <h1 className="font-title text-[25px] sm:text-[30px] lg:text-[42px] font-black text-text leading-[1.06] tracking-tight mb-1.5">
+              Which <span className="font-brand font-extrabold text-primary">exterior</span> area?
+            </h1>
+            <p className="font-body text-[13px] md:text-[15px] lg:text-base text-text-muted leading-snug max-w-2xl">
+              UV-stable, rain-resistant Texcoat and Gloss tones built for Nigerian weather.
+            </p>
+          </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3.5 mb-2.5 md:mb-3.5">
-            {EXTERIOR_SPACES.map((item) => {
+          {/* Mobile: 2x2 + stacked row | Desktop (lg+): Balanced 3x2 Bento Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-4 lg:gap-5">
+            {EXTERIOR_SPACES.map((item, idx) => {
               const Icon = item.icon;
               const isSelected = selectedType === item.id;
+              const isFullWidthMobile = idx === 4;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setAnswer("exteriorType", item.id)}
-                  className={`text-left p-3 md:p-4 rounded-[20px] min-h-[98px] md:min-h-[126px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
+                  className={`${
+                    isFullWidthMobile ? "col-span-2 lg:col-span-1" : ""
+                  } text-left p-3.5 md:p-5 lg:p-6 rounded-[20px] lg:rounded-[26px] ${
+                    isFullWidthMobile
+                      ? "flex items-center lg:flex-col lg:items-start lg:justify-between gap-3 lg:gap-0 lg:min-h-[178px]"
+                      : "min-h-[98px] md:min-h-[146px] lg:min-h-[178px] flex flex-col justify-between"
+                  } relative transition-all duration-200 cursor-pointer ${
                     isSelected
                       ? "atelier-card-selected"
-                      : "atelier-card hover:shadow-md"
+                      : "atelier-card hover:shadow-md hover:-translate-y-0.5"
                   }`}
                 >
-                  {isSelected && (
-                    <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center absolute top-3 right-3">
-                      <Check size={12} strokeWidth={3} />
+                  {isSelected ? (
+                    <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center absolute top-3.5 right-3.5 lg:top-5 lg:right-5 shadow-sm">
+                      <Check size={13} strokeWidth={3} />
                     </span>
+                  ) : (
+                    <span className="hidden lg:block w-5 h-5 rounded-full border border-[#D5CCC0] bg-white/80 absolute top-5 right-5" />
                   )}
+
                   <div
-                    className={`w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center transition-colors ${
+                    className={`w-9 h-9 md:w-11 md:h-11 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
                       isSelected ? "bg-primary text-white" : `${item.iconBg} ${item.iconColor}`
                     }`}
                   >
-                    <Icon size={18} strokeWidth={1.9} />
+                    <Icon size={20} strokeWidth={1.9} />
                   </div>
-                  <div className="mt-2">
-                    <div className="font-title text-[14.5px] md:text-[15.5px] font-extrabold text-text leading-tight">
+
+                  <div className={isFullWidthMobile ? "flex-1 min-w-0 lg:mt-4" : "mt-2.5 lg:mt-4"}>
+                    <div className="font-title text-[14.5px] md:text-[17px] lg:text-[19px] font-extrabold text-text leading-tight">
                       {item.id}
                     </div>
-                    <div className="font-body text-[11px] md:text-xs text-text-muted mt-0.5">
+                    <div className="font-body text-[11px] md:text-[13px] text-text-muted mt-0.5 lg:hidden">
                       {item.sub}
+                    </div>
+                    <div className="hidden lg:block font-body text-[13.5px] text-text-muted mt-1.5 leading-snug">
+                      {item.desktopDesc}
                     </div>
                   </div>
                 </button>
               );
             })}
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-3.5">
-            <button
-              type="button"
-              onClick={() => setAnswer("exteriorType", "Garage & Compound")}
-              className={`w-full text-left py-2.5 px-3.5 md:p-4 rounded-[20px] flex items-center gap-3 transition-all duration-200 cursor-pointer ${
-                selectedType === "Garage & Compound"
-                  ? "atelier-card-selected"
-                  : "atelier-card hover:shadow-md"
-              }`}
-            >
-              <div
-                className={`w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                  selectedType === "Garage & Compound"
-                    ? "bg-primary text-white"
-                    : "bg-surface-alt text-text"
-                }`}
-              >
-                <Car size={18} strokeWidth={1.9} />
+            {/* 6th Bento Slot: Weatherproof Protection Assurance Card */}
+            <div className="col-span-2 lg:col-span-1 bg-secondary-light/80 border border-secondary/18 rounded-[18px] lg:rounded-[26px] p-3.5 lg:p-6 flex lg:flex-col items-center lg:items-start lg:justify-between gap-3">
+              <div className="w-9 h-9 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl bg-secondary text-white flex items-center justify-center shrink-0">
+                <ShieldCheck size={20} />
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-title text-[14.5px] md:text-[15.5px] font-extrabold text-text leading-tight">
-                  Garage &amp; Compound
+              <div>
+                <p className="hidden lg:block font-button text-[10px] font-bold tracking-[0.09em] uppercase text-secondary mb-1">
+                  CLIMATE TUNED
+                </p>
+                <div className="hidden lg:block font-title text-[18px] font-extrabold text-text leading-tight mb-1">
+                  Nigerian Weather Guard
                 </div>
-                <div className="font-body text-[11px] md:text-xs text-text-muted mt-0.5">
-                  Driveway walls, pillars &amp; trims
-                </div>
+                <p className="font-body text-[11.5px] lg:text-[13.5px] text-secondary leading-snug">
+                  Exterior spaces optimize automatically for tropical sun fade, heavy rain &amp; algae durability.
+                </p>
               </div>
-              {selectedType === "Garage & Compound" ? (
-                <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
-                  <Check size={12} strokeWidth={3} />
-                </span>
-              ) : (
-                <ChevronRight size={15} className="text-text-soft shrink-0" />
-              )}
-            </button>
-
-            <div className="bg-secondary-light/75 border border-secondary/12 rounded-[20px] p-3 md:p-4 flex items-center gap-2.5">
-              <ShieldCheck size={18} className="text-secondary shrink-0" />
-              <p className="font-body text-[11.5px] md:text-xs text-secondary leading-snug">
-                Exterior spaces optimize automatically for sun fade &amp; rain durability.
-              </p>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="shrink-0 px-4 sm:px-6 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-6 bg-gradient-to-t from-bg via-bg/95 to-transparent">
-        <div className="max-w-md mx-auto w-full">
-          <Button onClick={handleContinue} label="Continue" disabled={!selectedType} />
-        </div>
-      </div>
+      <QuizActionBar
+        onBack={() => navigate("/step1-room")}
+        onContinue={handleContinue}
+        label="Continue"
+        disabled={!selectedType}
+        hint={
+          selectedType
+            ? `Exterior zone: ${selectedType}`
+            : "Select an exterior area to continue"
+        }
+      />
     </div>
   );
 }

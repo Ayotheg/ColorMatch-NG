@@ -155,10 +155,10 @@ export default function Auth() {
         </header>
 
         {/* Scrollable Inner Auth Content */}
-        <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col justify-between lg:justify-center lg:px-8 xl:px-12 lg:py-4">
-          <div className="w-full max-w-md mx-auto flex-1 lg:flex-initial flex flex-col justify-between lg:justify-center">
+        <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col justify-between lg:justify-center lg:px-10 xl:px-14 lg:py-6">
+          <div className="w-full max-w-md lg:max-w-[460px] mx-auto flex-1 lg:flex-initial flex flex-col justify-between lg:justify-center">
             {/* Hero Copy */}
-            <div className="px-5 lg:px-1 pt-2 pb-3 lg:pb-5">
+            <div className="px-5 lg:px-1 pt-2 pb-3 lg:pb-6">
               {mode !== "signup" && (
                 <div className="lg:hidden inline-flex items-center gap-2 py-1 pl-1.5 pr-3 rounded-full bg-[#14110F]/50 backdrop-blur-xl border border-white/20 shadow-lg mb-4">
                   <div className="flex items-center">
@@ -172,14 +172,14 @@ export default function Auth() {
                 </div>
               )}
 
-              <p className="font-button text-[9.5px] font-bold tracking-[0.09em] uppercase text-[#F2A66B] mb-1">
+              <p className="font-button text-[9.5px] lg:text-[11px] font-bold tracking-[0.09em] uppercase text-[#F2A66B] mb-1.5">
                 {mode === "signup"
                   ? "FREE STUDIO ACCOUNT"
                   : mode === "magic"
                   ? "PASSWORDLESS ACCESS"
                   : "WELCOME BACK"}
               </p>
-              <h1 className="font-title text-[30px] lg:text-[36px] font-black text-white leading-[1.04] tracking-tight">
+              <h1 className="font-title text-[30px] lg:text-[40px] font-black text-white leading-[1.03] tracking-tight">
                 {mode === "signup" ? (
                   <>
                     Create your{" "}
@@ -197,13 +197,13 @@ export default function Auth() {
                   </>
                 )}
               </h1>
-              <p className="font-body text-xs text-white/70 mt-1.5 leading-relaxed">
+              <p className="font-body text-xs lg:text-[14.5px] text-white/72 mt-2 leading-relaxed">
                 Auto-save every AI paint recommendation, room breakdown &amp; shopkeeper ticket.
               </p>
             </div>
 
             {/* Smoked Liquid Glass Form Sheet */}
-            <div className="relative z-20 mx-3 lg:mx-0 mb-3 lg:mb-0 p-4 sm:p-5 rounded-[30px] smoked-glass-sheet">
+            <div className="relative z-20 mx-3 lg:mx-0 mb-3 lg:mb-0 p-4 sm:p-5 lg:p-6 rounded-[30px] smoked-glass-sheet">
               {/* Segmented Mode Switch */}
               <div className="grid grid-cols-2 p-1 rounded-full bg-white/8 border border-white/12 mb-4">
                 <button
@@ -303,7 +303,7 @@ export default function Auth() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Full name (e.g. Ayodeji Ogunleye)"
-                      className="w-full bg-transparent text-white text-[16px] sm:text-xs font-body placeholder:text-white/45 focus:outline-none"
+                      className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
                     />
                   </label>
                 )}
@@ -316,7 +316,7 @@ export default function Auth() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email address"
-                    className="w-full bg-transparent text-white text-[16px] sm:text-xs font-body placeholder:text-white/45 focus:outline-none"
+                    className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
                   />
                 </label>
 
@@ -331,7 +331,7 @@ export default function Auth() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={mode === "signup" ? "Create password (6+ chars)" : "Password"}
-                        className="w-full bg-transparent text-white text-[16px] sm:text-xs font-body placeholder:text-white/45 focus:outline-none"
+                        className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
                       />
                     </div>
 

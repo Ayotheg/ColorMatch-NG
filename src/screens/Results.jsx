@@ -235,15 +235,15 @@ export default function Results() {
   const totalCodes = 2 + nonCeilingPairings.length;
 
   const actionControls = (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2">
+    <div className="space-y-2 lg:space-y-0 lg:flex lg:items-center lg:gap-3">
+      <div className="flex items-center gap-2 lg:flex-1">
         <button
           type="button"
           disabled={exporting}
           onClick={() => handleShareImage(false)}
-          className="flex-1 h-12 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] border border-white/20 shadow-md text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
+          className="flex-1 h-12 lg:h-[52px] rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] border border-white/20 shadow-md text-white font-button text-[11px] lg:text-xs font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
         >
-          <ImageIcon size={15} />
+          <ImageIcon size={16} />
           <span>{exporting ? "Creating PNG..." : "Share Palette Image"}</span>
         </button>
 
@@ -252,19 +252,19 @@ export default function Results() {
           disabled={exporting}
           onClick={() => handleShareImage(true)}
           aria-label="Download palette PNG"
-          className="w-12 h-12 rounded-full liquid-glass-orb text-text flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+          className="w-12 h-12 lg:w-[52px] lg:h-[52px] rounded-full liquid-glass-orb text-text flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-all cursor-pointer"
         >
-          <Download size={17} />
+          <Download size={18} />
         </button>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 lg:flex-1">
         <button
           type="button"
           onClick={findStores}
-          className="flex-1 h-11 rounded-full btn-terracotta text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
+          className="flex-1 h-11 lg:h-[52px] rounded-full btn-terracotta text-white font-button text-[11px] lg:text-xs font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
         >
-          <MapPin size={14} />
+          <MapPin size={15} />
           <span>Find Paint Shop</span>
         </button>
         <button
@@ -273,9 +273,9 @@ export default function Results() {
             resetQuiz();
             navigate("/");
           }}
-          className="h-11 px-4 rounded-full bg-white/85 border border-border text-text-muted font-heading text-xs font-semibold flex items-center gap-1.5 hover:text-primary active:scale-95 transition-all cursor-pointer"
+          className="h-11 lg:h-[52px] px-4 lg:px-5 rounded-full bg-white/85 border border-border text-text-muted font-heading text-xs lg:text-sm font-semibold flex items-center gap-1.5 hover:text-primary active:scale-95 transition-all cursor-pointer shrink-0"
         >
-          <RotateCcw size={13} />
+          <RotateCcw size={14} />
           <span>New</span>
         </button>
       </div>
@@ -286,31 +286,31 @@ export default function Results() {
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
       {toastMsg && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[100]">
-          <div className="bg-text text-white rounded-full shadow-xl py-2 px-4 flex items-center gap-2 whitespace-nowrap">
-            <CheckCircle2 size={14} className="text-[#5EC79A]" />
-            <span className="font-heading text-xs font-semibold">{toastMsg}</span>
+          <div className="bg-text text-white rounded-full shadow-xl py-2.5 px-5 flex items-center gap-2 whitespace-nowrap">
+            <CheckCircle2 size={15} className="text-[#5EC79A]" />
+            <span className="font-heading text-xs lg:text-sm font-semibold">{toastMsg}</span>
           </div>
         </div>
       )}
 
       {/* Scrollable Results Area */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-1 md:pt-4 pb-6 scrollbar-none">
-        <div className="max-w-5xl mx-auto w-full">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1 md:pt-6 pb-8 scrollbar-none">
+        <div className="max-w-6xl mx-auto w-full">
           {/* Header Row */}
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-title text-[25px] md:text-[32px] font-black text-text leading-tight">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5 lg:mb-6">
+            <div className="flex flex-wrap items-center gap-3 lg:gap-4">
+              <h1 className="font-title text-[25px] md:text-[34px] lg:text-[42px] font-black text-text leading-tight">
                 Your <span className="font-brand font-extrabold text-primary">perfect</span> match
               </h1>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-primary bg-primary-soft px-2.5 py-0.5 rounded-full">
+              <div className="flex flex-wrap items-center gap-1.5 lg:gap-2">
+                <span className="font-button text-[9px] lg:text-[10.5px] font-bold tracking-[0.08em] uppercase text-primary bg-primary-soft px-2.5 lg:px-3.5 py-0.5 lg:py-1 rounded-full">
                   {paintType}
                 </span>
-                <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/80 border border-border px-2.5 py-0.5 rounded-full">
+                <span className="font-button text-[9px] lg:text-[10.5px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/85 border border-border px-2.5 lg:px-3.5 py-0.5 lg:py-1 rounded-full">
                   {roomName}
                 </span>
                 {whoName && (
-                  <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/80 border border-border px-2.5 py-0.5 rounded-full">
+                  <span className="font-button text-[9px] lg:text-[10.5px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/85 border border-border px-2.5 lg:px-3.5 py-0.5 lg:py-1 rounded-full">
                     {whoName}
                   </span>
                 )}
@@ -320,108 +320,114 @@ export default function Results() {
             <button
               type="button"
               onClick={() => (!user ? navigate("/auth") : navigate("/saved"))}
-              className="inline-flex items-center gap-1 bg-secondary-light/90 border border-secondary/15 text-secondary px-3 py-1 rounded-full shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 bg-secondary-light/90 border border-secondary/15 text-secondary px-3 lg:px-4 py-1 lg:py-1.5 rounded-full shrink-0 hover:bg-secondary-light transition-colors cursor-pointer"
             >
-              <Cloud size={12} />
-              <span className="font-heading text-[10.5px] font-semibold">
+              <Cloud size={14} />
+              <span className="font-heading text-[10.5px] lg:text-xs font-semibold">
                 {savedRecord ? (user ? "Synced to Account" : "Saved Locally") : "Save Palette"}
               </span>
             </button>
           </div>
 
           {/* Responsive 2-Column Desktop Grid */}
-          <div className="lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+          <div className="lg:grid lg:grid-cols-12 lg:gap-8 lg:items-start">
             {/* Left Column (5 cols): Hero Swatch Card + AI Reasoning */}
-            <div className="lg:col-span-5 space-y-3 mb-3 lg:mb-0">
+            <div className="lg:col-span-5 space-y-3.5 lg:space-y-4 mb-4 lg:mb-0">
               <div
-                className="rounded-[26px] p-5 min-h-[190px] lg:min-h-[300px] relative overflow-hidden flex flex-col justify-between shadow-[0_16px_36px_rgba(45,105,145,0.20)]"
+                className="rounded-[26px] lg:rounded-[30px] p-5 lg:p-7 min-h-[190px] lg:min-h-[340px] relative overflow-hidden flex flex-col justify-between shadow-[0_18px_42px_rgba(45,105,145,0.20)]"
                 style={{ backgroundColor: data.primary.hex || "#88C0E0" }}
               >
                 <div
                   className="absolute inset-0 pointer-events-none"
                   style={{
                     background:
-                      "linear-gradient(155deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 48%, rgba(16,44,64,0.22) 100%)",
+                      "linear-gradient(155deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 48%, rgba(16,44,64,0.24) 100%)",
                   }}
                 />
 
                 <div className="flex items-center justify-between relative z-10">
-                  <div className="w-9 h-9 rounded-xl bg-white/25 backdrop-blur-md border border-white/40 text-white flex items-center justify-center">
-                    <Palette size={16} />
+                  <div className="w-9 h-9 lg:w-11 lg:h-11 rounded-xl bg-white/25 backdrop-blur-md border border-white/40 text-white flex items-center justify-center">
+                    <Palette size={18} />
                   </div>
-                  <div className="bg-white/25 backdrop-blur-md border border-white/40 px-2.5 py-1 rounded-full">
-                    <span className="font-num text-[11px] font-extrabold text-white">
+                  <div className="bg-white/25 backdrop-blur-md border border-white/40 px-3 lg:px-3.5 py-1 lg:py-1.5 rounded-full">
+                    <span className="font-num text-[11px] lg:text-[13px] font-extrabold text-white">
                       CODE {data.primary.code}
                     </span>
                   </div>
                 </div>
 
                 <div className="relative z-10 mt-6">
-                  <p className="font-button text-[8.5px] font-bold tracking-[0.09em] uppercase text-white/85 mb-0.5">
+                  <p className="font-button text-[8.5px] lg:text-[10.5px] font-bold tracking-[0.09em] uppercase text-white/85 mb-1">
                     PRIMARY WALL COLOR
                   </p>
-                  <h2 className="font-title text-[30px] lg:text-[36px] font-black text-white leading-[1.04]">
+                  <h2 className="font-title text-[30px] lg:text-[44px] font-black text-white leading-[1.02]">
                     {data.primary.name}
                   </h2>
-                  <div className="flex items-center justify-between mt-1.5">
-                    <span className="font-num text-xs font-bold text-white/90">
+                  <div className="flex items-center justify-between mt-2.5">
+                    <span className="font-num text-xs lg:text-sm font-bold text-white/95">
                       {data.primary.hex?.toUpperCase()}
                     </span>
-                    <span className="font-heading text-[10px] font-semibold text-white bg-black/15 backdrop-blur-md px-2.5 py-0.5 rounded-full">
+                    <span className="font-heading text-[10px] lg:text-xs font-semibold text-white bg-black/18 backdrop-blur-md px-3 py-1 rounded-full">
                       {brand}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="atelier-card p-4 rounded-[20px] bg-white/75">
-                <p className="font-button text-[8.5px] font-bold tracking-[0.08em] uppercase text-primary mb-1">
+              <div className="atelier-card p-4 lg:p-6 rounded-[20px] lg:rounded-[24px] bg-white/80">
+                <p className="font-button text-[8.5px] lg:text-[10px] font-bold tracking-[0.08em] uppercase text-primary mb-1.5">
                   WHY THIS WORKS
                 </p>
-                <p className="font-body text-[12.5px] text-text-muted leading-relaxed">
+                <p className="font-body text-[12.5px] lg:text-[15px] text-text-muted leading-relaxed">
                   {data.reason}
                 </p>
               </div>
             </div>
 
             {/* Right Column (7 cols): Room Pairings + Obsidian Shop Slip + Desktop Actions */}
-            <div className="lg:col-span-7 space-y-3.5">
+            <div className="lg:col-span-7 space-y-4 lg:space-y-5">
               <div>
-                <h3 className="font-title text-[15px] font-extrabold text-text mb-2">
+                <h3 className="font-title text-[15px] lg:text-[19px] font-extrabold text-text mb-2.5 lg:mb-3">
                   {getPairingsHeading(paintType)}
                 </h3>
 
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="atelier-card p-3 rounded-[18px] flex items-center gap-2.5">
-                    <div className="w-11 h-11 rounded-xl bg-white border border-black/10 shrink-0 shadow-inner" />
+                <div
+                  className={`grid gap-2.5 lg:gap-3.5 ${
+                    nonCeilingPairings.length === 0 ? "grid-cols-1" : "grid-cols-2"
+                  }`}
+                >
+                  <div className="atelier-card p-3 lg:p-4 rounded-[18px] lg:rounded-[22px] flex items-center gap-3 lg:gap-4">
+                    <div className="w-11 h-11 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl bg-white border border-black/10 shrink-0 shadow-inner" />
                     <div className="min-w-0">
-                      <p className="font-button text-[8px] font-bold tracking-[0.07em] uppercase text-text-soft">
+                      <p className="font-button text-[8px] lg:text-[10px] font-bold tracking-[0.07em] uppercase text-text-soft">
                         CEILING
                       </p>
-                      <h4 className="font-title text-[13.5px] font-extrabold text-text truncate">
+                      <h4 className="font-title text-[13.5px] lg:text-[17px] font-extrabold text-text truncate">
                         Brilliant White
                       </h4>
-                      <p className="font-num text-[10.5px] font-bold text-text-muted">Code BW</p>
+                      <p className="font-num text-[10.5px] lg:text-xs font-bold text-text-muted mt-0.5">
+                        Code BW
+                      </p>
                     </div>
                   </div>
 
                   {nonCeilingPairings.map((pairing, idx) => (
                     <div
                       key={idx}
-                      className="atelier-card p-3 rounded-[18px] flex items-center gap-2.5"
+                      className="atelier-card p-3 lg:p-4 rounded-[18px] lg:rounded-[22px] flex items-center gap-3 lg:gap-4"
                     >
                       <div
-                        className="w-11 h-11 rounded-xl border border-black/8 shrink-0 shadow-inner"
+                        className="w-11 h-11 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl border border-black/8 shrink-0 shadow-inner"
                         style={{ backgroundColor: pairing.hex || "#F5E6C8" }}
                       />
                       <div className="min-w-0">
-                        <p className="font-button text-[8px] font-bold tracking-[0.07em] uppercase text-text-soft truncate">
+                        <p className="font-button text-[8px] lg:text-[10px] font-bold tracking-[0.07em] uppercase text-text-soft truncate">
                           {pairing.smartLabel || "PAIRING"}
                         </p>
-                        <h4 className="font-title text-[13.5px] font-extrabold text-text truncate">
+                        <h4 className="font-title text-[13.5px] lg:text-[17px] font-extrabold text-text truncate">
                           {pairing.name}
                         </h4>
-                        <p className="font-num text-[10.5px] font-bold text-text-muted">
+                        <p className="font-num text-[10.5px] lg:text-xs font-bold text-text-muted mt-0.5">
                           Code {pairing.code}
                         </p>
                       </div>
@@ -431,30 +437,30 @@ export default function Results() {
               </div>
 
               {/* Obsidian Shopkeeper Mixing Ticket */}
-              <div className="rounded-[24px] p-4.5 bg-gradient-to-br from-[#221F1D] to-[#141210] text-[#F7F4EF] border border-white/10 shadow-lg">
-                <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-dashed border-white/20">
-                  <span className="font-button text-[9.5px] font-bold tracking-[0.09em] uppercase text-[#F2A66B]">
+              <div className="rounded-[24px] lg:rounded-[28px] p-4.5 lg:p-6 bg-gradient-to-br from-[#221F1D] to-[#141210] text-[#F7F4EF] border border-white/10 shadow-lg">
+                <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-dashed border-white/20">
+                  <span className="font-button text-[9.5px] lg:text-[11px] font-bold tracking-[0.09em] uppercase text-[#F2A66B]">
                     SHOW SHOP ASSISTANT · MIXING SLIP
                   </span>
-                  <span className="font-num text-[10.5px] font-bold text-white/60">
+                  <span className="font-num text-[10.5px] lg:text-xs font-bold text-white/60">
                     0{totalCodes} CODES
                   </span>
                 </div>
 
-                <div className="space-y-2 text-[13px]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-body text-white/70">Main Walls ({paintType})</span>
+                <div className="space-y-2.5 lg:space-y-3 text-[13px] lg:text-[15.5px]">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-body text-white/75">Main Walls ({paintType})</span>
                     <span className="font-num font-bold text-white text-right">
                       {data.primary.name} · {data.primary.code}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-body text-white/70">Ceiling</span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-body text-white/75">Ceiling</span>
                     <span className="font-num font-bold text-white">Brilliant White · BW</span>
                   </div>
                   {nonCeilingPairings.map((p, i) => (
-                    <div key={i} className="flex items-center justify-between gap-2">
-                      <span className="font-body text-white/70">{p.smartLabel || "Accent"}</span>
+                    <div key={i} className="flex items-center justify-between gap-3">
+                      <span className="font-body text-white/75">{p.smartLabel || "Accent"}</span>
                       <span className="font-num font-bold text-white text-right">
                         {p.name} · {p.code}
                       </span>
