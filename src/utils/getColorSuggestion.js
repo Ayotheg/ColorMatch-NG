@@ -1,152 +1,141 @@
 import { buildPrompt } from "./buildPrompt";
 
 /**
- * Calls Google Gemini API (primary) with native JSON schema enforcement,
- * or falls back to OpenRouter if only VITE_OPENROUTER_API_KEY is configured.
+ * Primary path: calls our server-side Vercel Function (/api/suggest) so
+ * GEMINI_API_KEY stays completely secret on the server (no VITE_ prefix).
+ *
+ * Local dev fallback: if running plain `npm run dev` (without `vercel dev`)
+ * and /api/suggest returns 404, falls back to local VITE_GEMINI_API_KEY or
+ * VITE_OPENROUTER_API_KEY if provided in `.env`.
  */
 export async function getColorSuggestion(quizState) {
+  const { systemPrompt, userPrompt } = buildPrompt(quizState);
+
+  // 1. Try server-side Vercel serverless function (/api/suggest) first
+  try {
+    const res = await fetch("/api/suggest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ systemPrompt, userPrompt }),
+    });
+
+    const contentType = res.headers.get("content-type") || "";
+    const isJson = contentType.includes("application/json");
+
+    if (res.ok && isJson) {
+      const data = await res.json();
+      if (data?.primary?.name && Array.isArray(data?.pairings)) {
+        return data;
+      }
+    }
+
+    // If /api/suggest exists and returned a real JSON error (not a Vite 404 HTML page),
+    // surface that error directly unless we're in local dev with a fallback key.
+    if (res.status !== 404 && isJson) {
+      const errBody = await res.json();
+      throw new Error(errBody?.error || `Server request failed (${res.status}).`);
+    }
+  } catch (err) {
+    // Re-throw real server errors; only swallow network/404 when falling back locally
+    const hasLocalKey = Boolean(
+      import.meta.env.VITE_GEMINI_API_KEY?.trim() ||
+        import.meta.env.VITE_OPENROUTER_API_KEY?.trim()
+    );
+    if (!hasLocalKey) {
+      throw new Error(
+        err?.message ||
+          "Could not reach /api/suggest. On Vercel, add GEMINI_API_KEY as a Sensitive Environment Variable. Locally, run `vercel dev` or add VITE_GEMINI_API_KEY to `.env`."
+      );
+    }
+  }
+
+  // 2. Local dev fallback (when running `npm run dev` without `vercel dev`)
   const geminiKey = import.meta.env.VITE_GEMINI_API_KEY?.trim();
   const openRouterKey = import.meta.env.VITE_OPENROUTER_API_KEY?.trim();
 
   if (geminiKey && !geminiKey.includes("your_gemini_api_key")) {
-    return callGeminiAPI(quizState, geminiKey);
+    return callGeminiDirect(systemPrompt, userPrompt, geminiKey);
   }
 
   if (openRouterKey) {
-    return callOpenRouterAPI(quizState, openRouterKey);
+    return callOpenRouterDirect(systemPrompt, userPrompt, openRouterKey);
   }
 
   throw new Error(
-    "No AI API key configured. Add VITE_GEMINI_API_KEY (recommended) or VITE_OPENROUTER_API_KEY to your .env file."
+    "No AI key configured. On Vercel, set GEMINI_API_KEY (Sensitive, no VITE_ prefix). Locally, run `vercel dev` or add VITE_GEMINI_API_KEY to `.env`."
   );
 }
 
-async function callGeminiAPI(quizState, apiKey) {
+async function callGeminiDirect(systemPrompt, userPrompt, apiKey) {
   const model = import.meta.env.VITE_GEMINI_MODEL?.trim() || "gemini-2.5-flash";
-  const { systemPrompt, userPrompt } = buildPrompt(quizState);
-
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  let response, data;
-  try {
-    response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: 1200,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            required: ["primary", "pairings", "reason"],
-            properties: {
-              primary: {
-                type: "OBJECT",
-                required: ["name", "code", "hex", "use"],
-                properties: {
-                  name: { type: "STRING" },
-                  code: { type: "STRING" },
-                  hex: { type: "STRING" },
-                  use: { type: "STRING" },
-                },
-              },
-              pairings: {
-                type: "ARRAY",
-                items: {
-                  type: "OBJECT",
-                  required: ["name", "code", "hex", "use"],
-                  properties: {
-                    name: { type: "STRING" },
-                    code: { type: "STRING" },
-                    hex: { type: "STRING" },
-                    use: { type: "STRING" },
-                  },
-                },
-              },
-              reason: { type: "STRING" },
-            },
-          },
-        },
-      }),
-    });
-    data = await response.json();
-  } catch {
-    throw new Error("Network error reaching Gemini AI — check your connection and try again.");
-  }
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+      generationConfig: {
+        temperature: 0.3,
+        maxOutputTokens: 1200,
+        responseMimeType: "application/json",
+      },
+    }),
+  });
+  const data = await response.json();
 
   if (data?.error) {
     throw new Error(`Gemini API error: ${data.error.message || JSON.stringify(data.error)}`);
   }
-
   if (!response.ok) {
-    throw new Error(`Gemini request failed (${response.status}). Please try again.`);
+    throw new Error(`Gemini request failed (${response.status}).`);
   }
 
   const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawText) {
-    throw new Error("No response from Gemini AI. Please try again.");
+  const parsed = rawText ? parseAIResponse(rawText) : null;
+  if (!parsed?.primary?.name || !Array.isArray(parsed.pairings)) {
+    throw new Error("Unexpected response format from Gemini AI.");
   }
-
-  const result = parseAIResponse(rawText) || recoverTruncatedJSON(rawText);
-  if (!result || !result.primary?.name || !Array.isArray(result.pairings)) {
-    throw new Error("Unexpected response format from Gemini AI. Please try again.");
-  }
-
-  return result;
+  return parsed;
 }
 
-async function callOpenRouterAPI(quizState, apiKey) {
-  const { systemPrompt, userPrompt } = buildPrompt(quizState);
-
-  let response, data;
-  try {
-    response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": window.location.origin,
-        "X-Title": "ColorMatch NG",
-      },
-      body: JSON.stringify({
-        model: "openrouter/free",
-        max_tokens: 1500,
-        temperature: 0.3,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-      }),
-    });
-    data = await response.json();
-  } catch {
-    throw new Error("Network error — check your connection and try again.");
-  }
+async function callOpenRouterDirect(systemPrompt, userPrompt, apiKey) {
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": window.location.origin,
+      "X-Title": "ColorMatch NG",
+    },
+    body: JSON.stringify({
+      model: "openrouter/free",
+      max_tokens: 1500,
+      temperature: 0.3,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+    }),
+  });
+  const data = await response.json();
 
   if (data?.error) {
     throw new Error(`AI service error: ${data.error?.message || JSON.stringify(data.error)}`);
   }
-
   if (!response.ok) {
-    throw new Error(`Request failed (${response.status}). Please try again.`);
+    throw new Error(`Request failed (${response.status}).`);
   }
 
   const rawText = data?.choices?.[0]?.message?.content;
-  if (!rawText) {
-    throw new Error("No response from AI. Please try again.");
+  const parsed = rawText ? parseAIResponse(rawText) : null;
+  if (!parsed?.primary?.name || !Array.isArray(parsed.pairings)) {
+    throw new Error("Incomplete suggestion from AI.");
   }
-
-  const result = parseAIResponse(rawText) || recoverTruncatedJSON(rawText);
-  if (!result || !result.primary?.name || !Array.isArray(result.pairings) || !result.reason) {
-    throw new Error("Incomplete suggestion from AI. Please try again.");
-  }
-
-  return result;
+  return parsed;
 }
 
 function parseAIResponse(raw) {
@@ -156,19 +145,6 @@ function parseAIResponse(raw) {
   } catch {
     /* continue */
   }
-
-  try {
-    const stripped = raw
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/\s*```$/i, "")
-      .trim();
-    const parsed = JSON.parse(stripped);
-    if (parsed.primary) return parsed;
-  } catch {
-    /* continue */
-  }
-
   try {
     const start = raw.indexOf("{");
     const end = raw.lastIndexOf("}");
@@ -179,30 +155,5 @@ function parseAIResponse(raw) {
   } catch {
     /* continue */
   }
-
   return null;
-}
-
-function recoverTruncatedJSON(raw) {
-  try {
-    const nameMatch = raw.match(/"name"\s*:\s*"([^"]+)"/);
-    const codeMatch = raw.match(/"code"\s*:\s*"([^"]+)"/);
-    const hexMatch = raw.match(/"hex"\s*:\s*"([^"]+)"/);
-    const reasonMatch = raw.match(/"reason"\s*:\s*"([^"]+)"/);
-
-    if (!nameMatch) return null;
-
-    return {
-      primary: {
-        name: nameMatch[1],
-        code: codeMatch?.[1] || "—",
-        hex: hexMatch?.[1] || "#88C0E0",
-        use: "Main walls",
-      },
-      pairings: [{ name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" }],
-      reason: reasonMatch?.[1] || "This color suits your space beautifully.",
-    };
-  } catch {
-    return null;
-  }
 }
