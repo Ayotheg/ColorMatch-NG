@@ -64,7 +64,7 @@ export default function Step3ColorInMind() {
   useEffect(() => {
     setNavbar({
       left: <GlassBackButton onClick={goBack} />,
-      center: <BrandLockup onClick={() => navigate("/")} />,
+      center: <BrandLockup onClick={() => navigate("/saved")} />,
       right: <GlassAccountChip />,
     });
   }, [setNavbar, navigate, quizState.room]);

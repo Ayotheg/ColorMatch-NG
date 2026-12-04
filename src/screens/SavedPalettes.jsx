@@ -46,7 +46,7 @@ export default function SavedPalettes() {
     setNavbar({
       left: (
         <div className="pl-1.5">
-          <BrandLockup onClick={() => navigate("/")} />
+          <BrandLockup onClick={() => navigate("/step1-room")} />
         </div>
       ),
       center: null,

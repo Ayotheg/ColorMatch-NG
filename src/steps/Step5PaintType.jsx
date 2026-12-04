@@ -59,7 +59,7 @@ export default function Step5PaintType() {
   useEffect(() => {
     setNavbar({
       left: <GlassBackButton onClick={() => navigate("/step4-matching")} />,
-      center: <BrandLockup onClick={() => navigate("/")} />,
+      center: <BrandLockup onClick={() => navigate("/saved")} />,
       right: <GlassAccountChip />,
     });
   }, [setNavbar, navigate]);

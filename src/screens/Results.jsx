@@ -166,7 +166,7 @@ export default function Results() {
     if (location.state?.error) {
       setNavbar({
         left: <GlassBackButton onClick={() => navigate("/step6-concerns")} />,
-        center: <BrandLockup onClick={() => navigate("/")} />,
+        center: <BrandLockup onClick={() => navigate("/saved")} />,
         right: null,
       });
       return;
@@ -178,7 +178,7 @@ export default function Results() {
           onClick={() => navigate(location.state?.fromSaved ? "/saved" : "/step6-concerns")}
         />
       ),
-      center: <BrandLockup onClick={() => navigate("/")} />,
+      center: <BrandLockup onClick={() => navigate("/saved")} />,
       right: (
         <div className="flex items-center gap-1.5">
           <button
@@ -271,7 +271,7 @@ export default function Results() {
           type="button"
           onClick={() => {
             resetQuiz();
-            navigate("/");
+            navigate("/step1-room");
           }}
           className="h-11 lg:h-[52px] px-4 lg:px-5 rounded-full bg-white/85 border border-border text-text-muted font-heading text-xs lg:text-sm font-semibold flex items-center gap-1.5 hover:text-primary active:scale-95 transition-all cursor-pointer shrink-0"
         >

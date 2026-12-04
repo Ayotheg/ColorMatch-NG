@@ -79,7 +79,7 @@ export default function Step4Matching() {
   useEffect(() => {
     setNavbar({
       left: <GlassBackButton onClick={() => navigate("/step3-color-in-mind")} />,
-      center: <BrandLockup onClick={() => navigate("/")} />,
+      center: <BrandLockup onClick={() => navigate("/saved")} />,
       right: <GlassAccountChip />,
     });
   }, [setNavbar, navigate]);

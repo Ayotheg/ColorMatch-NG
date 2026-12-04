@@ -68,7 +68,7 @@ export default function Exterior() {
   useEffect(() => {
     setNavbar({
       left: <GlassBackButton onClick={() => navigate("/step1-room")} />,
-      center: <BrandLockup onClick={() => navigate("/")} />,
+      center: <BrandLockup onClick={() => navigate("/saved")} />,
       right: <GlassAccountChip />,
     });
   }, [setNavbar, navigate]);

@@ -10,8 +10,8 @@ export default function NotFound() {
 
   useEffect(() => {
     setNavbar({
-      left: <GlassBackButton onClick={() => navigate("/")} />,
-      center: <BrandLockup onClick={() => navigate("/")} />,
+      left: <GlassBackButton onClick={() => navigate("/step1-room")} />,
+      center: <BrandLockup onClick={() => navigate("/saved")} />,
       right: null,
     });
   }, [setNavbar, navigate]);
@@ -46,7 +46,7 @@ export default function NotFound() {
         </p>
 
         <div className="w-full max-w-xs mx-auto space-y-2.5">
-          <Button label="Back to Home" onClick={() => navigate("/")} />
+          <Button label="Start Color Match" onClick={() => navigate("/step1-room")} />
           <button
             type="button"
             onClick={() => navigate("/saved")}

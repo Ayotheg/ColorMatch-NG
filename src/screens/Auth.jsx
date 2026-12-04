@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -11,8 +11,9 @@ import {
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
-import { BrandLockup, GlassBackButton } from "../components/Navbar";
+import { BrandLockup } from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
+import { useQuiz } from "../context/QuizContext";
 import authBackdrop from "../assets/atelier-auth-backdrop.jpg";
 
 function GoogleIcon() {
@@ -48,8 +49,9 @@ function AppleIcon() {
 
 export default function Auth() {
   const navigate = useNavigate();
-  const { signIn, signUp, signInWithMagicLink, signInWithProvider, isSupabaseConfigured } =
+  const { user, loading, signIn, signUp, signInWithMagicLink, signInWithProvider, isSupabaseConfigured } =
     useAuth();
+  const { resetQuiz } = useQuiz();
 
   const [mode, setMode] = useState("signin"); // 'signin' | 'signup' | 'magic'
   const [fullName, setFullName] = useState("");
@@ -59,6 +61,12 @@ export default function Auth() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+
+  useEffect(() => {
+    if (!loading && user) {
+      navigate("/saved", { replace: true });
+    }
+  }, [user, loading, navigate]);
 
   const passwordStrength =
     password.length >= 10
@@ -111,6 +119,11 @@ export default function Auth() {
     }
   };
 
+  const handleContinueAsGuest = () => {
+    resetQuiz();
+    navigate("/step1-room");
+  };
+
   return (
     <div className="relative h-full flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-1 bg-[#14110F] overflow-hidden">
       {/* Mobile-only Full-bleed Backdrop (hidden on lg+ where image sits on the right side) */}
@@ -140,15 +153,14 @@ export default function Auth() {
 
         {/* Firmly Pinned Smoked Liquid Glass Top Capsule */}
         <header className="relative z-30 shrink-0 px-3.5 sm:px-6 pt-2.5 sm:pt-4 pb-1.5">
-          <nav className="max-w-md lg:max-w-none mx-auto flex items-center justify-between px-2 py-1.5 rounded-full liquid-glass-nav-dark">
-            <GlassBackButton dark onClick={() => navigate("/")} />
-            <BrandLockup light onClick={() => navigate("/")} />
+          <nav className="max-w-md lg:max-w-none mx-auto flex items-center justify-between pl-3 pr-2 py-1.5 rounded-full liquid-glass-nav-dark">
+            <BrandLockup light />
             <button
               type="button"
-              onClick={() => navigate("/step1-room")}
-              className="liquid-glass-orb-dark h-9 px-3.5 rounded-full flex items-center gap-1 font-heading text-xs font-semibold text-white hover:bg-white/20 transition-all cursor-pointer"
+              onClick={handleContinueAsGuest}
+              className="liquid-glass-orb-dark h-9 px-3.5 sm:px-4 rounded-full flex items-center gap-1.5 font-heading text-xs sm:text-[13px] font-semibold text-white hover:bg-white/20 transition-all cursor-pointer"
             >
-              <span>Guest</span>
+              <span>Continue as Guest</span>
               <ArrowRight size={13} />
             </button>
           </nav>

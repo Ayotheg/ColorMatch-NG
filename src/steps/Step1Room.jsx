@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
+import { useAuth } from "../context/AuthContext";
 import { BrandLockup, GlassBackButton, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
 import exteriorFacadeImg from "../assets/nigerian-exterior.jpg";
@@ -59,16 +60,18 @@ export default function Step1Room() {
   const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
+  const { user } = useAuth();
 
   const selectedRoom = quizState.room;
+  const backTarget = user ? "/saved" : "/";
 
   useEffect(() => {
     setNavbar({
-      left: <GlassBackButton onClick={() => navigate("/")} />,
-      center: <BrandLockup onClick={() => navigate("/")} />,
+      left: <GlassBackButton onClick={() => navigate(backTarget)} />,
+      center: <BrandLockup onClick={() => navigate("/saved")} />,
       right: <GlassAccountChip />,
     });
-  }, [setNavbar, navigate]);
+  }, [setNavbar, navigate, backTarget]);
 
   const handleContinue = () => {
     if (selectedRoom === "Exterior") {
@@ -260,7 +263,7 @@ export default function Step1Room() {
       </div>
 
       <QuizActionBar
-        onBack={() => navigate("/")}
+        onBack={() => navigate(backTarget)}
         onContinue={handleContinue}
         label="Continue"
         disabled={!selectedRoom}

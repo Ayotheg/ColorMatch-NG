@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, User, Home, Bookmark, Plus } from "lucide-react";
+import { ArrowLeft, User, Palette, Bookmark, Plus } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useQuiz } from "../context/QuizContext";
 
@@ -114,23 +114,22 @@ function DesktopNavLinks() {
   const navigate = useNavigate();
   const { resetQuiz } = useQuiz();
 
-  const links = [
-    { path: "/", label: "Studio", icon: Home },
-    { path: "/saved", label: "Saved Palettes", icon: Bookmark },
-    { path: "/profile", label: "Profile", icon: User },
-  ];
-
   const isQuizRoute =
     pathname.startsWith("/step") ||
     pathname === "/exterior" ||
     pathname === "/loading";
 
+  const links = [
+    { path: "/step1-room", label: "Color Studio", icon: Palette, activeMatch: isQuizRoute },
+    { path: "/saved", label: "Saved Palettes", icon: Bookmark, activeMatch: pathname.startsWith("/saved") },
+    { path: "/profile", label: "Profile", icon: User, activeMatch: pathname.startsWith("/profile") },
+  ];
+
   return (
     <div className="hidden md:flex items-center gap-1.5">
       {links.map((item) => {
         const Icon = item.icon;
-        const active =
-          item.path === "/" ? pathname === "/" : pathname.startsWith(item.path);
+        const active = item.activeMatch;
         return (
           <button
             key={item.path}
@@ -185,7 +184,7 @@ function NavBar({ left, center, right, hidden = false, dark = false }) {
           {left}
           {center && (
             <div className="hidden md:flex items-center">
-              <BrandLockup light={dark} onClick={() => navigate("/")} />
+              <BrandLockup light={dark} onClick={() => navigate("/saved")} />
             </div>
           )}
         </div>

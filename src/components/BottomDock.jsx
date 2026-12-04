@@ -1,9 +1,9 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Home, Bookmark, User, Plus } from "lucide-react";
+import { Palette, Bookmark, User, Plus } from "lucide-react";
 import { useQuiz } from "../context/QuizContext";
 
 const DOCK_TABS = [
-  { id: "home", path: "/", label: "Home", icon: Home },
+  { id: "studio", path: "/step1-room", label: "Studio", icon: Palette },
   { id: "saved", path: "/saved", label: "Saved", icon: Bookmark },
   { id: "profile", path: "/profile", label: "Profile", icon: User },
 ];
@@ -31,8 +31,8 @@ export default function BottomDock() {
           {DOCK_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive =
-              tab.path === "/"
-                ? pathname === "/"
+              tab.id === "studio"
+                ? pathname.startsWith("/step") || pathname === "/exterior"
                 : pathname.startsWith(tab.path);
 
             return (

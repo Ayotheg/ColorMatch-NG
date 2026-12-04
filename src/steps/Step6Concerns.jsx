@@ -191,7 +191,7 @@ export default function Step6Concerns() {
   useEffect(() => {
     setNavbar({
       left: <GlassBackButton onClick={() => navigate("/step5-paint-type")} />,
-      center: <BrandLockup onClick={() => navigate("/")} />,
+      center: <BrandLockup onClick={() => navigate("/saved")} />,
       right: <GlassAccountChip />,
     });
   }, [setNavbar, navigate]);

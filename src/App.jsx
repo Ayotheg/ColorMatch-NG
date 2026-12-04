@@ -4,7 +4,6 @@ import Layout from "./Layout";
 import { NavbarProvider } from "./context/NavbarContext";
 import { QuizProvider } from "./context/QuizContext";
 import { AuthProvider } from "./context/AuthContext";
-import Welcome from "./screens/Welcome";
 import Auth from "./screens/Auth";
 import SavedPalettes from "./screens/SavedPalettes";
 import Profile from "./screens/Profile";
@@ -28,7 +27,7 @@ function App() {
             <BrowserRouter>
               <Routes>
                 <Route path="/" element={<Layout />}>
-                  <Route index element={<Welcome />} />
+                  <Route index element={<Auth />} />
                   <Route path="auth" element={<Auth />} />
                   <Route path="saved" element={<SavedPalettes />} />
                   <Route path="profile" element={<Profile />} />
