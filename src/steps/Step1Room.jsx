@@ -1,9 +1,55 @@
 import { useEffect } from "react";
-import { useNavbar } from "../context/NavbarContext";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Check, BedDouble, Sofa, CookingPot, Bath, Building2, Trees } from "lucide-react";
-import Button from "../components/Button";
+import {
+  Check,
+  BedDouble,
+  Sofa,
+  CookingPot,
+  Bath,
+  Building2,
+  Trees,
+  ChevronRight,
+} from "lucide-react";
+import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
+import { BrandLockup, GlassBackButton, GlassAccountChip } from "../components/Navbar";
+import Button from "../components/Button";
+import exteriorFacadeImg from "../assets/nigerian-exterior.jpg";
+
+const CORE_ROOMS = [
+  {
+    id: "Bedroom",
+    label: "Bedroom",
+    sub: "Rest & retreat",
+    icon: BedDouble,
+    iconBg: "bg-[#F9E8DB]",
+    iconColor: "text-primary",
+  },
+  {
+    id: "Living Room",
+    label: "Living Room",
+    sub: "Main social space",
+    icon: Sofa,
+    iconBg: "bg-[#E1EFE8]",
+    iconColor: "text-secondary",
+  },
+  {
+    id: "Kitchen",
+    label: "Kitchen",
+    sub: "Bright & wipeable",
+    icon: CookingPot,
+    iconBg: "bg-[#E3EFF5]",
+    iconColor: "text-[#2B6A8E]",
+  },
+  {
+    id: "Bathroom",
+    label: "Bathroom",
+    sub: "Moisture resistant",
+    icon: Bath,
+    iconBg: "bg-[#F3EBF5]",
+    iconColor: "text-[#6E4A7D]",
+  },
+];
 
 export default function Step1Room() {
   const { setNavbar } = useNavbar();
@@ -12,122 +58,174 @@ export default function Step1Room() {
 
   const selectedRoom = quizState.room;
 
-  const rooms = [
-    { id: "Bedroom", label: "Bedroom", icon: <BedDouble />, color: "text-amber-950", bgColor: "bg-white" },
-    { id: "Living Room", label: "Living Room", icon: <Sofa />, color: "text-green-800", bgColor: "bg-slate-50" },
-    { id: "Kitchen", label: "Kitchen", icon: <CookingPot />, color: "text-blue-600", bgColor: "bg-slate-50" },
-    { id: "Bathroom", label: "Bathroom", icon: <Bath />, color: "text-amber-950", bgColor: "bg-white" },
-    { id: "Office/ School", label: "Office/ School", icon: <Building2 />, color: "text-gray-700", bgColor: "bg-white", fullWidth: true, subtitle: "Professional Workspaces" },
-    { id: "Exterior", label: "Exterior", icon: <Trees />, color: "text-white", bgColor: "bg-white", fullWidth: true, subtitle: "Outdoor Spaces", image: "https://i.pinimg.com/736x/e0/90/1f/e0901fce5aa5c561965db8d07c519a71.jpg?w=500&h=300&fit=crop" },
-  ];
-
   useEffect(() => {
     setNavbar({
-      left: (
-        <button
-          onClick={() => navigate("/")}
-          className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center hover:bg-gray-50 transition-colors border border-gray-100"
-        >
-          <ArrowLeft size={18} className="text-gray-700" />
-        </button>
-      ),
-      center: (
-        <div className="flex items-center gap-1">
-          <span className="font-title font-bold text-primary text-sm tracking-tight">ColorMatch</span>
-          <span className="font-title font-bold text-primary text-sm tracking-tight">NG</span>
-        </div>
-      ),
-      right: (
-        <div className="w-10 h-10 rounded-full border-2 border-white shadow-sm overflow-hidden bg-gray-200">
-          <img 
-            src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" 
-            alt="User" 
-            className="w-full h-full object-cover" 
-          />
-        </div>
-      ),
+      left: <GlassBackButton onClick={() => navigate("/")} />,
+      center: <BrandLockup onClick={() => navigate("/")} />,
+      right: <GlassAccountChip />,
     });
   }, [setNavbar, navigate]);
 
   const handleContinue = () => {
-    if (selectedRoom === "Bedroom" || selectedRoom === "Living Room") {
+    if (selectedRoom === "Exterior") {
+      setAnswer("who", "");
+      navigate("/exterior");
+    } else if (selectedRoom === "Bedroom" || selectedRoom === "Living Room") {
       navigate("/step2-who-is-it");
     } else {
-      // Clear Step 2 answer if skipping
-      setAnswer("who", ""); 
+      setAnswer("who", "");
       navigate("/step3-color-in-mind");
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col px-6 pt-4 pb-32 bg-bg relative overflow-x-hidden">
-      {/* Title & Description */}
-      <div className="mb-10 animate-in fade-in slide-in-from-top-6 duration-700">
-        <h1 className="text-4xl font-bold font-title text-text leading-tight mb-4">
-          Which <span className="text-primary font-title">room</span> are <br /> we painting?
-        </h1>
-        <p className="text-text-muted text-[15px] font-body leading-relaxed max-w-[280px]">
-          Every space has its own vibe. Tell us where the magic is happening.
-        </p>
-      </div>
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-1 md:pt-4 pb-3 scrollbar-none">
+        <div className="max-w-3xl mx-auto w-full">
+          <h1 className="font-title text-[25px] sm:text-[28px] md:text-[32px] font-black text-text leading-[1.08] mb-1">
+            Which <span className="font-brand font-extrabold text-primary">room</span> are we painting?
+          </h1>
+          <p className="font-body text-[13px] md:text-sm text-text-muted leading-snug mb-3.5 md:mb-5">
+            Every space handles light and wear differently. Pick where we're starting.
+          </p>
 
-      {/* Room Grid */}
-      <div className="grid grid-cols-2 gap-4 mb-8">
-        {rooms.map((r, index) => (
-          <div
-            key={r.id}
-            onClick={() => setAnswer("room", r.id)}
-            className={`cursor-pointer transition-all duration-500 transform rounded-[32px] border-2 relative overflow-hidden group animate-in fade-in slide-in-from-bottom-12 duration-700 ${
-              r.fullWidth ? "col-span-2 py-5 px-6 h-36" : "p-5 min-h-[160px]"
-            } ${
-              selectedRoom === r.id
-                ? "border-primary shadow-xl scale-[1.02] -translate-y-1 bg-white"
-                : "border-transparent hover:border-primary/20 hover:scale-[1.01] shadow-sm hover:shadow-md " + r.bgColor
-            }`}
-            style={{ 
-              animationDelay: `${index * 100}ms`,
-              backgroundImage: r.image ? `url(${r.image})` : 'none',
-              backgroundSize: 'cover',
-              backgroundPosition: 'center'
-            }}
-          >
-            {/* Overlay for image rooms */}
-            {r.image && <div className={`absolute inset-0 transition-opacity duration-500 ${selectedRoom === r.id ? 'bg-black/40' : 'bg-black/30 group-hover:bg-black/20'}`} />}
+          {/* Compact 2x2 Mobile / 4-column Desktop Room Grid */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3.5 mb-2.5 md:mb-3.5">
+            {CORE_ROOMS.map((room) => {
+              const Icon = room.icon;
+              const isSelected = selectedRoom === room.id;
+              return (
+                <button
+                  key={room.id}
+                  type="button"
+                  onClick={() => setAnswer("room", room.id)}
+                  className={`text-left p-3 md:p-4 rounded-[20px] min-h-[96px] md:min-h-[126px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
+                    isSelected
+                      ? "atelier-card-selected"
+                      : "atelier-card hover:shadow-md"
+                  }`}
+                >
+                  {isSelected && (
+                    <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center absolute top-3 right-3">
+                      <Check size={12} strokeWidth={3} />
+                    </span>
+                  )}
+                  <div
+                    className={`w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center transition-colors ${
+                      isSelected ? "bg-primary text-white" : `${room.iconBg} ${room.iconColor}`
+                    }`}
+                  >
+                    <Icon size={18} strokeWidth={1.9} />
+                  </div>
+                  <div className="mt-2">
+                    <div className="font-title text-[14.5px] md:text-[15.5px] font-extrabold text-text leading-tight">
+                      {room.label}
+                    </div>
+                    <div className="font-body text-[11px] md:text-xs text-text-muted mt-0.5">
+                      {room.sub}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
 
-            <div className="flex flex-col justify-between h-full relative z-10">
-              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 ${r.image ? 'text-white' : (selectedRoom === r.id ? 'bg-primary text-white scale-110' : 'bg-white shadow-sm ' + r.color)}`}>
-                {r.icon}
+          {/* Office / School + Exterior Facade: Stacked on mobile, side-by-side on desktop */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-3.5">
+            {/* Compact Office / School Row */}
+            <button
+              type="button"
+              onClick={() => setAnswer("room", "Office/ School")}
+              className={`w-full text-left py-2.5 px-3.5 md:p-4 md:h-[108px] rounded-[20px] flex items-center gap-3 relative transition-all duration-200 cursor-pointer ${
+                selectedRoom === "Office/ School"
+                  ? "atelier-card-selected"
+                  : "atelier-card hover:shadow-md"
+              }`}
+            >
+              <div
+                className={`w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                  selectedRoom === "Office/ School"
+                    ? "bg-primary text-white"
+                    : "bg-surface-alt text-text"
+                }`}
+              >
+                <Building2 size={18} strokeWidth={1.9} />
               </div>
-              
-              <div className="mt-3">
-                <h4 className={`font-bold font-title text-base transition-colors ${r.image ? 'text-white' : (selectedRoom === r.id ? 'text-text' : 'text-text-muted')}`}>
-                  {r.label}
-                </h4>
-                {r.subtitle && (
-                  <p className={`text-[11px] mt-0.5 ${r.image ? 'text-white/80' : 'text-text-soft'}`}>
-                    {r.subtitle}
-                  </p>
+              <div className="flex-1 min-w-0">
+                <div className="font-title text-[14.5px] md:text-[15.5px] font-extrabold text-text leading-tight">
+                  Office / School
+                </div>
+                <div className="font-body text-[11px] md:text-xs text-text-muted mt-0.5">
+                  Workspaces, classrooms &amp; studios
+                </div>
+              </div>
+              {selectedRoom === "Office/ School" ? (
+                <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
+                  <Check size={12} strokeWidth={3} />
+                </span>
+              ) : (
+                <ChevronRight size={15} className="text-text-soft shrink-0" />
+              )}
+            </button>
+
+            {/* Compact Photographic Exterior Facade Card */}
+            <button
+              type="button"
+              onClick={() => setAnswer("room", "Exterior")}
+              className={`w-full text-left relative h-[96px] md:h-[108px] rounded-[20px] overflow-hidden shadow-md transition-all duration-200 cursor-pointer group ${
+                selectedRoom === "Exterior"
+                  ? "ring-2 ring-primary ring-offset-2 ring-offset-bg"
+                  : "border border-white/85 hover:shadow-lg"
+              }`}
+            >
+              <img
+                src={exteriorFacadeImg}
+                alt="Contemporary Nigerian home exterior facade"
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(90deg, rgba(20,18,16,0.82) 0%, rgba(20,18,16,0.34) 65%, rgba(20,18,16,0.12) 100%)",
+                }}
+              />
+              <div className="absolute inset-0 px-3.5 md:px-4 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-white/22 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shrink-0">
+                    <Trees size={18} strokeWidth={1.9} />
+                  </div>
+                  <div>
+                    <div className="font-title text-[15.5px] font-extrabold text-white leading-tight">
+                      Exterior &amp; Facade
+                    </div>
+                    <div className="font-body text-[11px] md:text-xs text-white/85 mt-0.5">
+                      Weatherproof Texcoat &amp; outdoor spaces
+                    </div>
+                  </div>
+                </div>
+
+                {selectedRoom === "Exterior" ? (
+                  <span className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shadow-lg shrink-0">
+                    <Check size={14} strokeWidth={3} />
+                  </span>
+                ) : (
+                  <span className="font-button text-[8.5px] font-bold tracking-[0.09em] uppercase text-white bg-white/22 backdrop-blur-md border border-white/30 px-2.5 py-1 rounded-full shrink-0">
+                    OUTDOOR
+                  </span>
                 )}
               </div>
-            </div>
-
-            {/* Active Indicator */}
-            {selectedRoom === r.id && (
-              <div className="absolute top-4 right-4 w-6 h-6 rounded-full bg-primary flex items-center justify-center animate-in zoom-in duration-300">
-                <Check size={14} className="text-white" strokeWidth={3} />
-              </div>
-            )}
+            </button>
           </div>
-        ))}
-      </div>
-
-      {/* Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-bg via-bg to-transparent z-50">
-        <div className="max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
-          <Button onClick={handleContinue} label="Continue" disabled={!selectedRoom} />
         </div>
       </div>
 
+      {/* Always-visible pinned bottom CTA with generous breathing room */}
+      <div className="shrink-0 px-4 sm:px-6 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-6 bg-gradient-to-t from-bg via-bg/95 to-transparent">
+        <div className="max-w-md mx-auto w-full">
+          <Button onClick={handleContinue} label="Continue" disabled={!selectedRoom} />
+        </div>
+      </div>
     </div>
   );
 }

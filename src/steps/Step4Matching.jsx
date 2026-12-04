@@ -1,55 +1,88 @@
-import { useEffect, useState, useRef } from "react";
-import { useNavbar } from "../context/NavbarContext";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Blinds, Grid2x2, Armchair, BrickWall, Ban, Pipette, Check, RotateCcw, DoorOpen, Fence, FlameKindling, PaintBucket } from "lucide-react";
-import Button from "../components/Button";
+import {
+  Blinds,
+  Grid2x2,
+  Armchair,
+  BrickWall,
+  Ban,
+  Pipette,
+  Check,
+  DoorOpen,
+  Fence,
+  FlameKindling,
+  PaintBucket,
+} from "lucide-react";
+import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
+import { BrandLockup, GlassBackButton, GlassAccountChip } from "../components/Navbar";
+import Button from "../components/Button";
+import { emulsionColors } from "../data/colors";
 
-// ─── Room-aware matching options ─────────────────────────────────────────────
 const MATCHING_OPTIONS = {
   default: [
-    { id: "Curtains",  icon: <Blinds size={22} />,       label: "Curtains" },
-    { id: "Furniture", icon: <Armchair size={22} />,      label: "Furniture" },
-    { id: "Tiles",     icon: <Grid2x2 size={22} />,       label: "Tiles" },
-    { id: "Wallpaper", icon: <BrickWall size={22} />,     label: "Wallpaper" },
+    { id: "Curtains", icon: Blinds, label: "Curtains" },
+    { id: "Furniture", icon: Armchair, label: "Furniture" },
+    { id: "Tiles", icon: Grid2x2, label: "Floor Tiles" },
+    { id: "Wallpaper", icon: BrickWall, label: "Wallpaper" },
   ],
   Kitchen: [
-    { id: "Tiles",     icon: <Grid2x2 size={22} />,       label: "Tiles" },
-    { id: "Cabinets",  icon: <DoorOpen size={22} />,      label: "Cabinets" },
-    { id: "Furniture", icon: <Armchair size={22} />,      label: "Furniture" },
+    { id: "Tiles", icon: Grid2x2, label: "Floor Tiles" },
+    { id: "Cabinets", icon: DoorOpen, label: "Cabinets" },
+    { id: "Furniture", icon: Armchair, label: "Dining Set" },
   ],
   Bathroom: [
-    { id: "Tiles",     icon: <Grid2x2 size={22} />,       label: "Tiles" },
-    { id: "Fixtures",  icon: <PaintBucket size={22} />,   label: "Fixtures" },
+    { id: "Tiles", icon: Grid2x2, label: "Wall Tiles" },
+    { id: "Fixtures", icon: PaintBucket, label: "Fixtures" },
   ],
   "Office/ School": [
-    { id: "Furniture", icon: <Armchair size={22} />,      label: "Furniture" },
-    { id: "Doors",     icon: <DoorOpen size={22} />,      label: "Doors" },
-    { id: "Tiles",     icon: <Grid2x2 size={22} />,       label: "Tiles" },
+    { id: "Furniture", icon: Armchair, label: "Desks & Chairs" },
+    { id: "Doors", icon: DoorOpen, label: "Doors" },
+    { id: "Tiles", icon: Grid2x2, label: "Floor Tiles" },
   ],
   Exterior: [
-    { id: "Gate/Fence", icon: <Fence size={22} />,        label: "Gate / Fence" },
-    { id: "Roof",       icon: <FlameKindling size={22} />, label: "Roof" },
-    { id: "Doors",      icon: <DoorOpen size={22} />,     label: "Doors" },
+    { id: "Gate/Fence", icon: Fence, label: "Gate / Fence" },
+    { id: "Roof", icon: FlameKindling, label: "Roof" },
+    { id: "Doors", icon: DoorOpen, label: "Doors" },
   ],
 };
+
+const CHART_FAMILIES = [
+  { id: "all", label: "Popular" },
+  { id: "white", label: "Whites" },
+  { id: "cream", label: "Creams" },
+  { id: "beige", label: "Beiges" },
+  { id: "brown", label: "Browns" },
+  { id: "grey", label: "Greys" },
+  { id: "blue", label: "Blues" },
+  { id: "green", label: "Greens" },
+  { id: "red", label: "Reds" },
+];
+
+const POPULAR_TAGS = ["popular", "versatile", "classic", "earthy"];
 
 export default function Step4Matching() {
   const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
-  
-  const selectedMatching = quizState.matching || [];
-  const selectedColor = quizState.matchingColor || "#d1b390";
-  const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
-  const [tempColor, setTempColor] = useState("#b24a03");
-  const [handlePos, setHandlePos] = useState({ x: 75, y: 25 });
-  
-  const wheelRef = useRef(null);
 
-  // Pick options based on room selected in Step 1
+  const [activeFamily, setActiveFamily] = useState("all");
+
+  const selectedMatching = quizState.matching || [];
+  const selectedColor = quizState.matchingColor || "#F5E6C8";
   const room = quizState.room || "";
   const selectionTypes = MATCHING_OPTIONS[room] || MATCHING_OPTIONS.default;
+
+  const isNothing = selectedMatching.includes("Nothing");
+  const hasRealElements = selectedMatching.some((id) => id !== "Nothing");
+
+  useEffect(() => {
+    setNavbar({
+      left: <GlassBackButton onClick={() => navigate("/step3-color-in-mind")} />,
+      center: <BrandLockup onClick={() => navigate("/")} />,
+      right: <GlassAccountChip />,
+    });
+  }, [setNavbar, navigate]);
 
   const toggleSelection = (id) => {
     if (id === "Nothing") {
@@ -58,293 +91,229 @@ export default function Step4Matching() {
       return;
     }
 
-    let newMatching = selectedMatching.filter(item => item !== "Nothing");
-    if (newMatching.includes(id)) {
-      newMatching = newMatching.filter(item => item !== id);
+    let next = selectedMatching.filter((item) => item !== "Nothing");
+    if (next.includes(id)) {
+      next = next.filter((item) => item !== id);
     } else {
-      newMatching.push(id);
+      next.push(id);
     }
 
-    if (newMatching.length === 0) {
+    if (next.length === 0) {
       setAnswer("matching", ["Nothing"]);
       setAnswer("matchingColor", "");
     } else {
-      setAnswer("matching", newMatching);
+      setAnswer("matching", next);
       if (!quizState.matchingColor) {
-        setAnswer("matchingColor", "#d1b390");
+        setAnswer("matchingColor", "#F5E6C8");
       }
     }
   };
 
-  // Clear stale matching selections when user goes back and picks a different room
-  useEffect(() => {
-    const validIds = selectionTypes.map((t) => t.id);
-    const cleaned = selectedMatching.filter((id) => id === "Nothing" || validIds.includes(id));
-    if (cleaned.length !== selectedMatching.length) {
-      setAnswer("matching", cleaned);
-    }
-  }, [room]);
+  const chartColors =
+    activeFamily === "all"
+      ? emulsionColors.filter((c) => c.tags?.some((t) => POPULAR_TAGS.includes(t)))
+      : emulsionColors.filter((c) => c.family === activeFamily);
 
-  const handleWheelInteraction = (e) => {
-    if (!wheelRef.current) return;
-    
-    const rect = wheelRef.current.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    
-    const dx = x - centerX;
-    const dy = y - centerY;
-    
-    const angle = Math.atan2(dy, dx);
-    const radius = Math.min(centerX, centerY) * 0.8; // 80% of radius
-    
-    // Calculate hue (conic-gradient starts at 12 o'clock = -90deg)
-    const hue = (angle * 180 / Math.PI + 90 + 360) % 360;
-    setTempColor(`hsl(${hue}, 100%, 50%)`);
-    
-    // Update handle position
-    const hX = 50 + (Math.cos(angle) * radius / centerX * 50);
-    const hY = 50 + (Math.sin(angle) * radius / centerY * 50);
-    setHandlePos({ x: hX, y: hY });
-  };
-
-  useEffect(() => {
-    if (!isColorPickerOpen) return;
-
-    const handleMove = (e) => {
-      if (e.buttons > 0 || e.touches) {
-        handleWheelInteraction(e);
-      }
-    };
-
-    window.addEventListener("mousemove", handleMove);
-    window.addEventListener("touchmove", handleMove);
-
-    return () => {
-      window.removeEventListener("mousemove", handleMove);
-      window.removeEventListener("touchmove", handleMove);
-    };
-  }, [isColorPickerOpen]);
-
-  // Sample colors for the grid
-  const colorOptions = [
-    "#e5d3c0", "#d1b390", "#f5f5dc", "#bdbdbd",
-    "#8b4513", "#deb887", "#fff8dc"
-  ];
-
-  useEffect(() => {
-    setNavbar({
-      left: (
-        <button
-          onClick={() => navigate("/step3-color-in-mind")}
-          className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center hover:bg-gray-50 transition-colors border border-gray-100"
-        >
-          <ArrowLeft size={18} className="text-gray-700" />
-        </button>
-      ),
-      center: (
-        <div className="flex items-center gap-1">
-          <span className="font-title font-bold text-primary text-sm tracking-tight">ColorMatch</span>
-          <span className="font-title font-bold text-primary text-sm tracking-tight">NG</span>
-        </div>
-      ),
-      right: (
-        <div className="w-10 h-10 rounded-full border-2 border-white shadow-sm overflow-hidden bg-gray-200">
-          <img 
-            src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" 
-            alt="User" 
-            className="w-full h-full object-cover" 
-          />
-        </div>
-      ),
-    });
-  }, [setNavbar, navigate]);
-
-  const hasSelection = selectedMatching.length > 0 && !selectedMatching.includes("Nothing");
+  const matchedChartItem = emulsionColors.find(
+    (c) => c.hex.toLowerCase() === selectedColor.toLowerCase()
+  );
 
   return (
-    <div className="flex-1 flex flex-col px-6 pt-4 pb-32 bg-bg relative">
-      {/* Title & Description */}
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold font-title text-text leading-[1.1]">
-          Do you have <br /> 
-          <span className="text-primary">something</span> to <br />
-          match?
-        </h1>
-        <p className="text-text-muted mt-3 text-[15px] font-body leading-relaxed">
-          {room === "Exterior"
-            ? "Select any outdoor elements we should coordinate with."
-            : room === "Bathroom"
-            ? "Select any fixtures or surfaces we should complement."
-            : room === "Kitchen"
-            ? "Select any kitchen elements we should harmonize with."
-            : "Select any elements in your space that we should harmonize with."}
-        </p>
-      </div>
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-1 md:pt-4 pb-3 scrollbar-none">
+        <div className="max-w-4xl mx-auto w-full">
+          <h1 className="font-title text-[25px] sm:text-[28px] md:text-[32px] font-black text-text leading-[1.08] mb-1">
+            Matching <span className="font-brand font-extrabold text-primary">existing</span> elements?
+          </h1>
+          <p className="font-body text-[12.5px] md:text-sm text-text-muted leading-snug mb-3 md:mb-5">
+            Select items already in your space and pick their closest shade from our paint chart.
+          </p>
 
-      {/* Grid of Selection Cards */}
-      <div className="grid grid-cols-2 gap-4 mb-4">
-        {selectionTypes.map((type) => (
           <div
-            key={type.id}
-            onClick={() => toggleSelection(type.id)}
-            className={`flex flex-col items-start p-5 rounded-2xl transition-all duration-300 border-2 h-28 justify-between relative group cursor-pointer ${
-              selectedMatching.includes(type.id)
-                ? "bg-white border-primary shadow-sm"
-                : "bg-surface-alt border-transparent hover:bg-white/50"
-            }`}
+            className={
+              hasRealElements
+                ? "md:grid md:grid-cols-12 md:gap-5 md:items-start"
+                : "max-w-3xl"
+            }
           >
-            <span className={`${selectedMatching.includes(type.id) ? "text-primary" : "text-primary/60"}`}>
-              {type.icon}
-            </span>
-            <span className={`font-bold font-title text-base ${selectedMatching.includes(type.id) ? "text-text" : "text-text-muted"}`}>
-              {type.label}
-            </span>
-            {selectedMatching.includes(type.id) && (
-              <div className="absolute top-4 right-4">
-                <Check size={16} className="text-primary" strokeWidth={3} />
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Nothing to Match Option */}
-      <div
-        onClick={() => toggleSelection("Nothing")}
-        className={`flex items-center gap-3 p-5 rounded-2xl transition-all duration-300 border-2 mb-8 cursor-pointer ${
-          selectedMatching.includes("Nothing")
-            ? "bg-white border-primary shadow-sm"
-            : "bg-surface-alt border-transparent hover:bg-white/50"
-        }`}
-      >
-        <Ban size={20} className={selectedMatching.includes("Nothing") ? "text-primary" : "text-text-muted"} />
-        <span className={`font-bold font-title text-base ${selectedMatching.includes("Nothing") ? "text-text" : "text-text-muted"}`}>
-          Nothing to match
-        </span>
-      </div>
-
-      {/* Approximate Color Section */}
-      {hasSelection && (
-        <div className="bg-surface-alt/60 p-6 rounded-[32px] mb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <h3 className="font-bold font-title text-text text-base mb-5">
-            Approximate Color
-          </h3>
-          <div className="grid grid-cols-4 gap-3">
-            {colorOptions.map((color) => (
+            {/* Left Column (or Full Width when no element picked yet): Elements + Nothing */}
+            <div className={hasRealElements ? "md:col-span-5" : ""}>
               <div
-                key={color}
-                onClick={() => setAnswer("matchingColor", color)}
-                className={`w-full aspect-square rounded-2xl transition-all duration-200 p-1.5 cursor-pointer ${
-                  selectedColor === color ? "ring-2 ring-primary ring-offset-2 bg-white" : "hover:bg-white/40"
+                className={`grid grid-cols-2 gap-2.5 md:gap-3 mb-2.5 md:mb-3 ${
+                  hasRealElements ? "md:grid-cols-2" : "md:grid-cols-4"
                 }`}
               >
-                <div 
-                  className="w-full h-full rounded-xl shadow-sm border border-black/5"
-                  style={{ backgroundColor: color }}
-                />
+                {selectionTypes.map((item) => {
+                  const Icon = item.icon;
+                  const isSelected = selectedMatching.includes(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleSelection(item.id)}
+                      className={`text-left py-3 px-3 md:p-3.5 rounded-[18px] flex items-center gap-2.5 relative transition-all duration-200 cursor-pointer ${
+                        isSelected
+                          ? "atelier-card-selected"
+                          : "atelier-card hover:shadow-sm"
+                      }`}
+                    >
+                      <div
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                          isSelected
+                            ? "bg-primary text-white"
+                            : "bg-surface-alt text-text-muted"
+                        }`}
+                      >
+                        <Icon size={17} strokeWidth={1.9} />
+                      </div>
+
+                      <div className="font-title text-[13.5px] font-extrabold text-text pr-4 truncate">
+                        {item.label}
+                      </div>
+
+                      {isSelected && (
+                        <span className="w-[18px] h-[18px] rounded-full bg-primary text-white flex items-center justify-center absolute top-2.5 right-2.5">
+                          <Check size={11} strokeWidth={3} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-            ))}
-            
-            {/* Custom Color (if selected via wheel and not in default options) */}
-            {selectedColor && !colorOptions.includes(selectedColor) && (
-              <div
-                onClick={() => setIsColorPickerOpen(true)}
-                className="w-full aspect-square rounded-2xl transition-all duration-200 p-1.5 cursor-pointer ring-2 ring-primary ring-offset-2 bg-white"
+
+              {/* Nothing to match */}
+              <button
+                type="button"
+                onClick={() => toggleSelection("Nothing")}
+                className={`w-full text-left py-2.5 px-3.5 md:py-3 rounded-[16px] flex items-center justify-between transition-all cursor-pointer mb-2.5 md:mb-0 ${
+                  isNothing
+                    ? "atelier-card-selected"
+                    : "bg-surface-alt/90 border border-border/80 hover:bg-white"
+                }`}
               >
-                <div 
-                  className="w-full h-full rounded-xl shadow-sm border border-black/5 flex items-center justify-center relative"
-                  style={{ backgroundColor: selectedColor }}
-                >
-                  <Pipette size={14} className="text-white drop-shadow-md" />
+                <div className="flex items-center gap-2">
+                  <Ban size={15} className={isNothing ? "text-primary" : "text-text-muted"} />
+                  <span
+                    className={`font-heading text-xs font-semibold ${
+                      isNothing ? "text-text" : "text-text-muted"
+                    }`}
+                  >
+                    Nothing to match — blank canvas
+                  </span>
+                </div>
+                {isNothing && (
+                  <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center">
+                    <Check size={11} strokeWidth={3} />
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {/* Right Column: Default Nigerian Paint Color Chart Picker for Existing Elements */}
+            {hasRealElements && (
+              <div className="md:col-span-7 atelier-card p-3 md:p-4 rounded-[20px] border-primary/25 bg-[#FFFDF9]">
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <div className="min-w-0">
+                    <p className="font-button text-[8.5px] font-bold tracking-[0.08em] uppercase text-primary">
+                      ELEMENT COLOR (DEFAULT CHART)
+                    </p>
+                    <div className="font-title text-[13.5px] md:text-[15px] font-extrabold text-text truncate">
+                      {matchedChartItem
+                        ? `${matchedChartItem.name} (${matchedChartItem.code})`
+                        : "Custom Element Shade"}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="inline-flex items-center gap-1 bg-surface-alt px-2.5 py-1 rounded-full font-num text-[10.5px] font-bold text-text">
+                      <Pipette size={11} className="text-primary" />
+                      <span>{selectedColor.toUpperCase()}</span>
+                    </div>
+                    <label
+                      aria-label="Pick custom element shade"
+                      className="w-6 h-6 rounded-lg border border-white shadow-sm cursor-pointer overflow-hidden relative shrink-0"
+                      style={{
+                        background:
+                          "conic-gradient(#e66465, #f6b73c, #4d9f0c, #3f87a6, #9198e5, #e66465)",
+                      }}
+                    >
+                      <input
+                        type="color"
+                        value={selectedColor}
+                        onChange={(e) => setAnswer("matchingColor", e.target.value)}
+                        className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Family Filter Strip */}
+                <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1.5 mb-2 md:flex-wrap">
+                  {CHART_FAMILIES.map((fam) => (
+                    <button
+                      key={fam.id}
+                      type="button"
+                      onClick={() => setActiveFamily(fam.id)}
+                      className={`shrink-0 font-heading text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full transition-all cursor-pointer ${
+                        activeFamily === fam.id
+                          ? "bg-primary text-white"
+                          : "bg-surface-alt text-text-muted hover:text-text"
+                      }`}
+                    >
+                      {fam.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Default Paint Chart Swatches */}
+                <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5 md:gap-2 max-h-[146px] md:max-h-[260px] overflow-y-auto scrollbar-none pr-0.5">
+                  {chartColors.map((c) => {
+                    const isActive = c.hex.toLowerCase() === selectedColor.toLowerCase();
+                    return (
+                      <button
+                        key={c.code}
+                        type="button"
+                        onClick={() => setAnswer("matchingColor", c.hex)}
+                        className={`text-left p-1 rounded-[11px] border transition-all cursor-pointer ${
+                          isActive
+                            ? "border-primary bg-primary-soft/40"
+                            : "border-black/5 bg-white hover:border-primary/30"
+                        }`}
+                      >
+                        <div
+                          className="h-7 md:h-9 rounded-[7px] w-full border border-black/8 relative mb-0.5"
+                          style={{ backgroundColor: c.hex }}
+                        >
+                          {isActive && (
+                            <span className="absolute inset-0 flex items-center justify-center">
+                              <span className="w-4 h-4 rounded-full bg-white text-primary flex items-center justify-center shadow">
+                                <Check size={10} strokeWidth={3} />
+                              </span>
+                            </span>
+                          )}
+                        </div>
+                        <div className="font-title text-[9.5px] md:text-[10px] font-bold text-text truncate leading-tight">
+                          {c.name}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
-
-            {/* Eyedropper Tool (if no custom color or we want to show it always) */}
-            {(!selectedColor || colorOptions.includes(selectedColor)) && (
-              <div
-                onClick={() => setIsColorPickerOpen(true)}
-                className="w-full aspect-square rounded-2xl bg-white/40 border border-border flex items-center justify-center hover:bg-white transition-all duration-200 text-text-muted hover:text-primary active:scale-95 shadow-sm cursor-pointer"
-              >
-                <Pipette size={22} />
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Bottom Bar with Refresh & Continue */}
-      <div className="sticky bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-bg via-bg to-transparent pointer-events-none z-50 mt-auto">
-        <div className="max-w-2xl mx-auto flex items-center gap-4 pointer-events-auto">
-          <div 
-            className="w-14 h-14 rounded-full bg-white border border-border flex items-center justify-center text-text-muted hover:text-primary transition-all duration-300 shadow-sm active:rotate-180 hover:shadow-md cursor-pointer"
-            onClick={() => {
-              setAnswer("matching", []);
-              setAnswer("matchingColor", "");
-            }}
-          >
-            <RotateCcw size={22} />
-          </div>
-          <div className="flex-1">
-            <Button to="/step5-paint-type" label="Continue" disabled={selectedMatching.length === 0} />
           </div>
         </div>
       </div>
 
-      {/* Color Picker Modal */}
-      {isColorPickerOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-md" onClick={() => setIsColorPickerOpen(false)} />
-          <div className="bg-white rounded-[32px] sm:rounded-[40px] w-full max-w-sm p-8 sm:p-10 shadow-2xl relative z-10 animate-in zoom-in-95 slide-in-from-bottom-8 duration-300 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl sm:text-2xl font-bold font-title mb-6 sm:mb-8 text-center text-text">Select Color</h2>
-            
-            <div className="relative aspect-square mb-8 sm:mb-10 rounded-full p-2 bg-white shadow-xl">
-               <div 
-                 ref={wheelRef}
-                 onMouseDown={handleWheelInteraction}
-                 onTouchStart={handleWheelInteraction}
-                 className="w-full h-full rounded-full bg-[conic-gradient(from_0deg,#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff,#ff0000)] relative cursor-crosshair"
-               >
-                  <div className="absolute inset-0 rounded-full shadow-[inset_0_0_40px_rgba(0,0,0,0.1)]" />
-                  {/* Selector handle */}
-                  <div 
-                    className="absolute w-8 h-8 rounded-full bg-white border-4 shadow-lg ring-4 ring-black/5 pointer-events-none -translate-x-1/2 -translate-y-1/2" 
-                    style={{ 
-                      left: `${handlePos.x}%`, 
-                      top: `${handlePos.y}%`,
-                      borderColor: tempColor
-                    }}
-                  />
-               </div>
-            </div>
-
-            <div className="space-y-4">
-              <div 
-                onClick={() => {
-                  setAnswer("matchingColor", tempColor);
-                  setIsColorPickerOpen(false);
-                }}
-                className="w-full py-4 sm:py-5 bg-primary text-white rounded-2xl font-bold font-button shadow-lg shadow-primary/30 hover:bg-primary-hover active:scale-[0.98] transition-all text-center cursor-pointer"
-                style={{ backgroundColor: tempColor }}
-              >
-                Apply Color
-              </div>
-              <div 
-                onClick={() => setIsColorPickerOpen(false)}
-                className="w-full py-4 sm:py-5 bg-surface-alt text-text-muted rounded-2xl font-bold font-button hover:bg-border transition-all text-center cursor-pointer"
-              >
-                Cancel
-              </div>
-            </div>
-          </div>
+      <div className="shrink-0 px-4 sm:px-6 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-6 bg-gradient-to-t from-bg via-bg/95 to-transparent">
+        <div className="max-w-md mx-auto w-full">
+          <Button
+            to="/step5-paint-type"
+            label="Continue"
+            disabled={selectedMatching.length === 0}
+          />
         </div>
-      )}
+      </div>
     </div>
   );
 }

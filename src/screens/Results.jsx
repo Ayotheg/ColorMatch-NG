@@ -1,368 +1,478 @@
 import { useEffect, useState } from "react";
-import { useNavbar } from "../context/NavbarContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  ArrowLeft, Share, Info, ChevronRight,
-  Camera, X, CheckCircle, MapPin, Palette,
-  Home, Layers
+  Share,
+  Bookmark,
+  X,
+  CheckCircle2,
+  MapPin,
+  Palette,
+  Cloud,
+  Download,
+  Image as ImageIcon,
+  RotateCcw,
 } from "lucide-react";
-import Button from "../components/Button";
+import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
+import { useAuth } from "../context/AuthContext";
+import { BrandLockup, GlassBackButton } from "../components/Navbar";
+import Button from "../components/Button";
+import { saveColorMatch, deleteColorMatch } from "../utils/matchesService";
+import { shareOrDownloadResultImage } from "../utils/generateResultCardImage";
 
-// ─── Smart label mapper ───────────────────────────────────────────────────────
-// Instead of generic "Trim & doors", map to what Nigerians actually say
 function getSmartUseLabel(use, index, paintType) {
   if (!use) return null;
-
   const u = use.toLowerCase();
-
-  // Ceiling is universal and always relevant
   if (u.includes("ceiling")) return { label: "Ceiling", show: true };
 
-  // For Texcoat (exterior) — relevant labels
   if (paintType === "Texcoat") {
-    if (u.includes("gate") || u.includes("fence")) return { label: "Gate / Fence", show: true };
-    if (u.includes("accent") || u.includes("border")) return { label: "Border / Accent Band", show: true };
-    if (u.includes("second") || u.includes("lower")) return { label: "Lower Band", show: true };
-    return { label: null, show: false };
+    if (u.includes("gate") || u.includes("fence"))
+      return { label: "Gate / Fence", show: true };
+    if (u.includes("accent") || u.includes("border"))
+      return { label: "Border / Accent", show: true };
+    if (u.includes("second") || u.includes("lower"))
+      return { label: "Lower Band", show: true };
+    return { label: "Secondary Exterior", show: true };
   }
 
-  // For Gloss — relevant since it's used for 2 colors
   if (paintType === "Gloss") {
-    if (u.includes("base") || u.includes("lower") || index === 0) return { label: "Lower Half", show: true };
-    if (u.includes("upper") || u.includes("top") || index === 1) return { label: "Upper Half", show: true };
+    if (u.includes("base") || u.includes("lower") || index === 0)
+      return { label: "Lower Half", show: true };
+    if (u.includes("upper") || u.includes("top") || index === 1)
+      return { label: "Upper Half", show: true };
     return { label: "Second Color", show: true };
   }
 
-  // For Emulsion/Satin — only show ceiling, accent wall
-  if (u.includes("accent") || u.includes("feature")) return { label: "Accent Wall", show: true };
-  if (u.includes("ceiling")) return { label: "Ceiling", show: true };
+  if (u.includes("accent") || u.includes("feature"))
+    return { label: "Accent Wall", show: true };
 
-  // Hide everything else — trim, doors etc. not relevant for Nigerian customers
-  return { label: null, show: false };
+  return { label: "Pairing", show: true };
 }
 
-// ─── Smart section heading per paint type ────────────────────────────────────
 function getPairingsHeading(paintType) {
   switch (paintType) {
-    case "Texcoat":  return "Exterior Combinations";
-    case "Gloss":    return "Two-Color Combination";
-    case "Satin":    return "Ceiling & Accent Pairing";
-    default:         return "Ceiling & Wall Pairings";
+    case "Texcoat":
+      return "Exterior Combinations";
+    case "Gloss":
+      return "Two-Color Combination";
+    case "Satin":
+      return "Ceiling & Accent Pairing";
+    default:
+      return "Room Pairings";
   }
 }
 
-// ─── Context summary line ─────────────────────────────────────────────────────
-function getContextSummary(quizState) {
-  const parts = [];
-  if (quizState.room)      parts.push(quizState.room);
-  if (quizState.who)       parts.push(quizState.who);
-  if (quizState.paintType) parts.push(quizState.paintType);
-  return parts.join(" · ");
-}
-
-// ─── Component ────────────────────────────────────────────────────────────────
 export default function Results() {
   const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const location = useLocation();
   const { quizState, resetQuiz } = useQuiz();
-  const [showToast, setShowToast] = useState(false);
+  const { user, profile } = useAuth();
 
-  const paintType = quizState.paintType || "Emulsion";
+  const initialSaved = location.state?.savedMatch || null;
+  const [savedRecord, setSavedRecord] = useState(initialSaved);
+  const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [toastMsg, setToastMsg] = useState("");
 
-  // ─── Error state ─────────────────────────────────────────────
-  if (location.state?.error) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center bg-bg px-6 text-center">
-        <div className="w-20 h-20 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-6">
-          <X size={32} />
-        </div>
-        <h1 className="text-2xl font-bold font-title text-text mb-2">Something went wrong</h1>
-        <p className="text-text-muted mb-8 max-w-[280px]">{location.state.error}</p>
-        <Button label="Try Again" onClick={() => navigate("/step6-concerns")} />
-      </div>
-    );
-  }
+  const paintType = initialSaved?.paintType || quizState.paintType || "Emulsion";
+  const roomName = initialSaved?.room || quizState.room || "Living Room";
+  const whoName = initialSaved?.who || quizState.who || "";
+  const brand = profile.preferred_brand || "Finecoat / Shield";
 
-  // ─── Result data ─────────────────────────────────────────────
   const data = location.state?.result || {
     primary: {
       name: "Sky Blue",
       code: "7082",
       hex: "#88C0E0",
-      use: "Main walls"
+      use: "Main walls",
     },
     pairings: [
-      { name: "Brilliant White", code: "BW", hex: "#FFFFFF",  use: "Ceiling" },
-      { name: "Cream",           code: "3040", hex: "#F5E6C8", use: "Accent wall" },
+      { name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" },
+      { name: "Cream", code: "3040", hex: "#F5E6C8", use: "Accent wall" },
     ],
-    reason: "Sky Blue creates a calm and airy feel — perfect for a Nigerian living room. The Brilliant White ceiling keeps the space bright, while the Cream accent wall adds warmth without being heavy."
+    reason:
+      "Sky Blue opens up low-light Nigerian living rooms while keeping a calm, airy feel. Pairing it with Brilliant White overhead and a warm Cream feature wall balances daylight with warmth.",
   };
 
-  // Filter pairings — only show ones with a relevant Nigerian label
-  const smartPairings = data.pairings
+  const smartPairings = (data.pairings || [])
     .map((pairing, index) => {
       const smart = getSmartUseLabel(pairing.use, index, paintType);
       return { ...pairing, smartLabel: smart?.label, show: smart?.show };
     })
     .filter((p) => p.show);
 
-  // Always ensure Brilliant White ceiling is first if present
-  const ceilingFirst = [
-    ...smartPairings.filter((p) => p.smartLabel === "Ceiling"),
-    ...smartPairings.filter((p) => p.smartLabel !== "Ceiling"),
-  ];
+  const nonCeilingPairings = smartPairings.filter(
+    (p) =>
+      p.smartLabel !== "Ceiling" &&
+      !p.name?.toLowerCase().includes("brilliant white")
+  );
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: "My ColorMatch NG Result",
-        text: `My perfect paint color: ${data.primary.name} (${data.primary.code}). Matched with ${data.pairings.map(p => p.name).join(" & ")}.`,
-      }).catch(() => {});
-    } else {
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 3000);
+  const showToast = (msg) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(""), 3000);
+  };
+
+  const handleToggleSave = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      if (savedRecord?.id) {
+        await deleteColorMatch({ user, matchId: savedRecord.id });
+        setSavedRecord(null);
+        showToast("Removed from saved palettes");
+      } else {
+        const rec = await saveColorMatch({ user, quizState, result: data });
+        setSavedRecord(rec);
+        showToast(user ? "Saved to your cloud vault" : "Saved locally — sign in to sync");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleShareImage = async (forceDownload = false) => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const res = await shareOrDownloadResultImage({
+        data,
+        roomName,
+        paintType,
+        brand,
+        nonCeilingPairings,
+        forceDownload,
+      });
+      if (res.method === "shared") {
+        showToast("Palette image shared!");
+      } else if (res.method === "downloaded") {
+        showToast("Palette card PNG downloaded!");
+      }
+    } catch {
+      showToast("Could not create palette image — try again");
+    } finally {
+      setExporting(false);
     }
   };
 
   const findStores = () => {
-    const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("paint shop building materials near me")}`;
-    window.open(url, "_blank");
+    const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      "paint shop building materials near me"
+    )}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   useEffect(() => {
+    if (location.state?.error) {
+      setNavbar({
+        left: <GlassBackButton onClick={() => navigate("/step6-concerns")} />,
+        center: <BrandLockup onClick={() => navigate("/")} />,
+        right: null,
+      });
+      return;
+    }
+
     setNavbar({
       left: (
-        <button
-          onClick={() => navigate("/step6-concerns")}
-          className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center hover:bg-gray-50 transition-colors border border-gray-100"
-        >
-          <ArrowLeft size={18} className="text-gray-700" />
-        </button>
-      ),
-      center: (
-        <div className="flex items-center gap-1">
-          <span className="font-title font-bold text-primary text-sm tracking-tight">ColorMatch</span>
-          <span className="font-title font-bold text-primary text-sm tracking-tight">NG</span>
-        </div>
-      ),
-      right: (
-        <button
-          onClick={handleShare}
-          className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center border border-gray-100 hover:bg-gray-50 transition-colors"
-        >
-          <Share size={18} className="text-gray-700" />
-        </button>
-      ),
-    });
-  }, [setNavbar, navigate]);
-
-  const handleStartOver = () => {
-    resetQuiz();
-    navigate("/");
-  };
-
-  return (
-    <div className="flex-1 flex flex-col bg-bg px-6 pt-6 pb-40 overflow-x-hidden relative">
-
-      {/* Toast */}
-      {showToast && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] animate-in fade-in slide-in-from-top-4 duration-500">
-          <div className="bg-white rounded-2xl shadow-2xl py-3 px-6 border border-primary/20 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-              <CheckCircle size={18} />
-            </div>
-            <span className="font-bold font-button text-sm text-text">Screenshot to save!</span>
-          </div>
-        </div>
-      )}
-
-      {/* Title */}
-      <div className="mb-6 animate-in fade-in slide-in-from-top-6 duration-700">
-        <h1 className="text-4xl font-bold font-title text-text leading-tight mb-3">
-          Here's your <br />
-          <span className="text-primary font-title">perfect match</span> 🎨
-        </h1>
-
-        {/* Context pill row */}
-        <div className="flex flex-wrap items-center gap-2 mt-3">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wider font-button">
-            <Layers size={11} />
-            {paintType}
-          </span>
-          {quizState.room && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-alt text-text-muted text-[10px] font-bold uppercase tracking-wider font-button border border-border">
-              <Home size={11} />
-              {quizState.room}
-            </span>
-          )}
-          {quizState.who && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-alt text-text-muted text-[10px] font-bold uppercase tracking-wider font-button border border-border">
-              {quizState.who}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Main Color Card */}
-      <div
-        className="rounded-[40px] p-8 aspect-[4/5] relative overflow-hidden shadow-2xl mb-6 group transition-all duration-700 hover:scale-[1.02] animate-in fade-in zoom-in-95 duration-1000"
-        style={{ backgroundColor: data.primary.hex }}
-      >
-        {/* Code badge */}
-        <div className="absolute top-8 right-8 bg-white/20 backdrop-blur-md px-3 py-1.5 rounded-xl">
-          <span className="text-[10px] font-bold text-white tracking-widest font-button">
-            Code: {data.primary.code}
-          </span>
-        </div>
-
-        {/* Palette icon top left */}
-        <div className="absolute top-8 left-8 w-10 h-10 bg-white/20 backdrop-blur-md rounded-xl flex items-center justify-center">
-          <Palette size={18} className="text-white" />
-        </div>
-
-        {/* Color name bottom */}
-        <div className="absolute bottom-10 left-8 right-8">
-          <p className="text-[10px] font-bold text-white/70 uppercase tracking-widest mb-2 font-button">
-            Primary Wall Color
-          </p>
-          <h2 className="text-4xl font-bold font-title text-white leading-tight">
-            {data.primary.name}
-          </h2>
-          <p className="text-white/60 text-sm font-body mt-1">
-            {data.primary.hex?.toUpperCase()}
-          </p>
-        </div>
-
-        {/* Abstract blobs */}
-        <div className="absolute -top-20 -left-20 w-64 h-64 bg-white/5 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute -bottom-10 -right-10 w-48 h-48 bg-black/10 rounded-full blur-2xl" />
-      </div>
-
-      {/* AI Reason Box */}
-      <div className="bg-surface-alt/50 p-5 rounded-[28px] border border-border flex gap-4 mb-8 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
-        <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center shrink-0 mt-0.5">
-          <Info size={14} className="text-white" />
-        </div>
-        <p className="text-[13px] text-text-muted leading-relaxed font-body">
-          {data.reason}
-        </p>
-      </div>
-
-      {/* Ceiling reminder — always shown, always Brilliant White */}
-      <div className="flex items-center gap-4 bg-white p-4 rounded-[28px] border-2 border-dashed border-border mb-3 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-400">
-        <div
-          className="w-16 h-16 rounded-2xl shadow-inner border border-black/10 flex-shrink-0"
-          style={{ backgroundColor: "#FFFFFF" }}
+        <GlassBackButton
+          onClick={() => navigate(location.state?.fromSaved ? "/saved" : "/step6-concerns")}
         />
-        <div className="flex-1">
-          <p className="text-[10px] font-bold text-text-soft uppercase tracking-widest mb-0.5 font-button">
-            Ceiling — Standard
-          </p>
-          <h4 className="font-bold font-title text-text text-lg">Brilliant White</h4>
-          <p className="text-[11px] text-text-soft font-body mt-0.5">
-            All Nigerian ceilings use Brilliant White
-          </p>
-        </div>
-        <div className="w-6 h-6 rounded-full bg-[#e5f9f0] flex items-center justify-center flex-shrink-0 mr-1">
-          <ChevronRight size={14} className="text-[#54b484]" />
-        </div>
-      </div>
-
-      {/* Smart Pairings — only shown if there are relevant ones */}
-      {ceilingFirst.length > 0 && (
-        <div className="mb-8 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-500">
-          <h3 className="font-bold font-title text-lg text-text px-1 mb-4">
-            {getPairingsHeading(paintType)}
-          </h3>
-
-          <div className="space-y-3">
-            {ceilingFirst
-              .filter((p) => p.smartLabel !== "Ceiling") // ceiling already shown above
-              .map((pairing, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-4 bg-white p-4 rounded-[28px] border border-border shadow-sm hover:shadow-md transition-all duration-300 group animate-in fade-in slide-in-from-right-8"
-                  style={{ animationDelay: `${600 + index * 150}ms` }}
-                >
-                  <div
-                    className="w-16 h-16 rounded-2xl shadow-inner border border-black/5 flex-shrink-0 transition-transform duration-500 group-hover:scale-105"
-                    style={{ backgroundColor: pairing.hex }}
-                  />
-                  <div className="flex-1">
-                    {pairing.smartLabel && (
-                      <p className="text-[10px] font-bold text-text-soft uppercase tracking-widest mb-0.5 font-button">
-                        {pairing.smartLabel}
-                      </p>
-                    )}
-                    <h4 className="font-bold font-title text-text text-lg">{pairing.name}</h4>
-                    <p className="text-[11px] text-text-soft font-body">Code: {pairing.code}</p>
-                  </div>
-                  <div className="w-8 h-8 rounded-full bg-surface-alt flex items-center justify-center text-text-soft mr-1">
-                    <ChevronRight size={16} />
-                  </div>
-                </div>
-              ))}
-          </div>
-        </div>
-      )}
-
-      {/* What to tell the shop assistant */}
-      <div className="bg-primary/5 border border-primary/15 rounded-[28px] p-5 mb-6 animate-in fade-in duration-700 delay-700">
-        <p className="text-[11px] font-bold font-button uppercase tracking-widest text-primary mb-3">
-          What to tell the shop assistant
-        </p>
-        <div className="space-y-2">
-          <div className="flex items-start gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0" />
-            <p className="text-[13px] font-body text-text-muted leading-relaxed">
-              <span className="font-bold text-text">{paintType}</span> paint —{" "}
-              <span className="font-bold text-text">{data.primary.name}</span> (Code: {data.primary.code}) for the walls
-            </p>
-          </div>
-          <div className="flex items-start gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0" />
-            <p className="text-[13px] font-body text-text-muted leading-relaxed">
-              <span className="font-bold text-text">Brilliant White</span> for the ceiling
-            </p>
-          </div>
-          {ceilingFirst
-            .filter((p) => p.smartLabel !== "Ceiling")
-            .map((p, i) => (
-              <div key={i} className="flex items-start gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0" />
-                <p className="text-[13px] font-body text-text-muted leading-relaxed">
-                  <span className="font-bold text-text">{p.name}</span> (Code: {p.code}){p.smartLabel ? ` — ${p.smartLabel}` : ""}
-                </p>
-              </div>
-            ))}
-        </div>
-      </div>
-
-      {/* Screenshot tip */}
-      <div className="mb-8 bg-surface-alt/30 py-4 px-6 rounded-2xl border border-dashed border-border flex items-center justify-center gap-3 animate-in fade-in duration-1000 delay-800">
-        <Camera size={16} className="text-text-soft" />
-        <p className="text-[11px] font-bold text-text-soft font-button">
-          Screenshot this page to show the shop assistant
-        </p>
-      </div>
-
-      {/* Bottom Actions */}
-      <div className="sticky bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-bg via-bg to-transparent z-50 flex flex-col gap-3 mt-auto">
-        <div className="max-w-2xl mx-auto w-full flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-1000">
-          <Button
-            label="Find Nearest Paint Shop"
-            icon={MapPin}
-            onClick={findStores}
-          />
+      ),
+      center: <BrandLockup onClick={() => navigate("/")} />,
+      right: (
+        <div className="flex items-center gap-1.5">
           <button
-            onClick={handleStartOver}
-            className="w-full py-4 text-text-muted font-bold font-button hover:text-primary transition-all active:scale-95 text-center text-sm"
+            type="button"
+            onClick={handleToggleSave}
+            aria-label={savedRecord ? "Saved" : "Save palette"}
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+              savedRecord
+                ? "bg-secondary-light text-secondary border border-secondary/20"
+                : "liquid-glass-orb text-text"
+            }`}
           >
-            Start Over
+            <Bookmark size={15} fill={savedRecord ? "currentColor" : "none"} />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleShareImage(false)}
+            aria-label="Share palette image"
+            className="w-9 h-9 rounded-full liquid-glass-orb text-text flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+          >
+            <Share size={15} />
           </button>
         </div>
+      ),
+    });
+  }, [setNavbar, navigate, savedRecord, location.state?.error, location.state?.fromSaved]);
+
+  if (location.state?.error) {
+    return (
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-6 text-center">
+        <div className="w-14 h-14 bg-red-50 text-red-500 rounded-2xl flex items-center justify-center mb-4 border border-red-100">
+          <X size={24} />
+        </div>
+        <h1 className="font-title text-xl font-black text-text mb-1.5">
+          Couldn't generate match
+        </h1>
+        <p className="font-body text-xs text-text-muted mb-6 max-w-[320px] leading-relaxed">
+          {location.state.error}
+        </p>
+        <div className="w-full max-w-xs space-y-2.5">
+          <Button label="Try Again" onClick={() => navigate("/step6-concerns")} />
+          <button
+            type="button"
+            onClick={() => navigate("/results", { replace: true })}
+            className="w-full py-2.5 font-heading text-xs font-semibold text-text-muted hover:text-primary cursor-pointer"
+          >
+            Preview Sample Palette
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const totalCodes = 2 + nonCeilingPairings.length;
+
+  const actionControls = (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={exporting}
+          onClick={() => handleShareImage(false)}
+          className="flex-1 h-12 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] border border-white/20 shadow-md text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
+        >
+          <ImageIcon size={15} />
+          <span>{exporting ? "Creating PNG..." : "Share Palette Image"}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={exporting}
+          onClick={() => handleShareImage(true)}
+          aria-label="Download palette PNG"
+          className="w-12 h-12 rounded-full liquid-glass-orb text-text flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+        >
+          <Download size={17} />
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={findStores}
+          className="flex-1 h-11 rounded-full btn-terracotta text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
+        >
+          <MapPin size={14} />
+          <span>Find Paint Shop</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            resetQuiz();
+            navigate("/");
+          }}
+          className="h-11 px-4 rounded-full bg-white/85 border border-border text-text-muted font-heading text-xs font-semibold flex items-center gap-1.5 hover:text-primary active:scale-95 transition-all cursor-pointer"
+        >
+          <RotateCcw size={13} />
+          <span>New</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
+      {toastMsg && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[100]">
+          <div className="bg-text text-white rounded-full shadow-xl py-2 px-4 flex items-center gap-2 whitespace-nowrap">
+            <CheckCircle2 size={14} className="text-[#5EC79A]" />
+            <span className="font-heading text-xs font-semibold">{toastMsg}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Scrollable Results Area */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-1 md:pt-4 pb-6 scrollbar-none">
+        <div className="max-w-5xl mx-auto w-full">
+          {/* Header Row */}
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="font-title text-[25px] md:text-[32px] font-black text-text leading-tight">
+                Your <span className="font-brand font-extrabold text-primary">perfect</span> match
+              </h1>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-primary bg-primary-soft px-2.5 py-0.5 rounded-full">
+                  {paintType}
+                </span>
+                <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/80 border border-border px-2.5 py-0.5 rounded-full">
+                  {roomName}
+                </span>
+                {whoName && (
+                  <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/80 border border-border px-2.5 py-0.5 rounded-full">
+                    {whoName}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => (!user ? navigate("/auth") : navigate("/saved"))}
+              className="inline-flex items-center gap-1 bg-secondary-light/90 border border-secondary/15 text-secondary px-3 py-1 rounded-full shrink-0 cursor-pointer"
+            >
+              <Cloud size={12} />
+              <span className="font-heading text-[10.5px] font-semibold">
+                {savedRecord ? (user ? "Synced to Account" : "Saved Locally") : "Save Palette"}
+              </span>
+            </button>
+          </div>
+
+          {/* Responsive 2-Column Desktop Grid */}
+          <div className="lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+            {/* Left Column (5 cols): Hero Swatch Card + AI Reasoning */}
+            <div className="lg:col-span-5 space-y-3 mb-3 lg:mb-0">
+              <div
+                className="rounded-[26px] p-5 min-h-[190px] lg:min-h-[300px] relative overflow-hidden flex flex-col justify-between shadow-[0_16px_36px_rgba(45,105,145,0.20)]"
+                style={{ backgroundColor: data.primary.hex || "#88C0E0" }}
+              >
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      "linear-gradient(155deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 48%, rgba(16,44,64,0.22) 100%)",
+                  }}
+                />
+
+                <div className="flex items-center justify-between relative z-10">
+                  <div className="w-9 h-9 rounded-xl bg-white/25 backdrop-blur-md border border-white/40 text-white flex items-center justify-center">
+                    <Palette size={16} />
+                  </div>
+                  <div className="bg-white/25 backdrop-blur-md border border-white/40 px-2.5 py-1 rounded-full">
+                    <span className="font-num text-[11px] font-extrabold text-white">
+                      CODE {data.primary.code}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="relative z-10 mt-6">
+                  <p className="font-button text-[8.5px] font-bold tracking-[0.09em] uppercase text-white/85 mb-0.5">
+                    PRIMARY WALL COLOR
+                  </p>
+                  <h2 className="font-title text-[30px] lg:text-[36px] font-black text-white leading-[1.04]">
+                    {data.primary.name}
+                  </h2>
+                  <div className="flex items-center justify-between mt-1.5">
+                    <span className="font-num text-xs font-bold text-white/90">
+                      {data.primary.hex?.toUpperCase()}
+                    </span>
+                    <span className="font-heading text-[10px] font-semibold text-white bg-black/15 backdrop-blur-md px-2.5 py-0.5 rounded-full">
+                      {brand}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="atelier-card p-4 rounded-[20px] bg-white/75">
+                <p className="font-button text-[8.5px] font-bold tracking-[0.08em] uppercase text-primary mb-1">
+                  WHY THIS WORKS
+                </p>
+                <p className="font-body text-[12.5px] text-text-muted leading-relaxed">
+                  {data.reason}
+                </p>
+              </div>
+            </div>
+
+            {/* Right Column (7 cols): Room Pairings + Obsidian Shop Slip + Desktop Actions */}
+            <div className="lg:col-span-7 space-y-3.5">
+              <div>
+                <h3 className="font-title text-[15px] font-extrabold text-text mb-2">
+                  {getPairingsHeading(paintType)}
+                </h3>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="atelier-card p-3 rounded-[18px] flex items-center gap-2.5">
+                    <div className="w-11 h-11 rounded-xl bg-white border border-black/10 shrink-0 shadow-inner" />
+                    <div className="min-w-0">
+                      <p className="font-button text-[8px] font-bold tracking-[0.07em] uppercase text-text-soft">
+                        CEILING
+                      </p>
+                      <h4 className="font-title text-[13.5px] font-extrabold text-text truncate">
+                        Brilliant White
+                      </h4>
+                      <p className="font-num text-[10.5px] font-bold text-text-muted">Code BW</p>
+                    </div>
+                  </div>
+
+                  {nonCeilingPairings.map((pairing, idx) => (
+                    <div
+                      key={idx}
+                      className="atelier-card p-3 rounded-[18px] flex items-center gap-2.5"
+                    >
+                      <div
+                        className="w-11 h-11 rounded-xl border border-black/8 shrink-0 shadow-inner"
+                        style={{ backgroundColor: pairing.hex || "#F5E6C8" }}
+                      />
+                      <div className="min-w-0">
+                        <p className="font-button text-[8px] font-bold tracking-[0.07em] uppercase text-text-soft truncate">
+                          {pairing.smartLabel || "PAIRING"}
+                        </p>
+                        <h4 className="font-title text-[13.5px] font-extrabold text-text truncate">
+                          {pairing.name}
+                        </h4>
+                        <p className="font-num text-[10.5px] font-bold text-text-muted">
+                          Code {pairing.code}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Obsidian Shopkeeper Mixing Ticket */}
+              <div className="rounded-[24px] p-4.5 bg-gradient-to-br from-[#221F1D] to-[#141210] text-[#F7F4EF] border border-white/10 shadow-lg">
+                <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-dashed border-white/20">
+                  <span className="font-button text-[9.5px] font-bold tracking-[0.09em] uppercase text-[#F2A66B]">
+                    SHOW SHOP ASSISTANT · MIXING SLIP
+                  </span>
+                  <span className="font-num text-[10.5px] font-bold text-white/60">
+                    0{totalCodes} CODES
+                  </span>
+                </div>
+
+                <div className="space-y-2 text-[13px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-body text-white/70">Main Walls ({paintType})</span>
+                    <span className="font-num font-bold text-white text-right">
+                      {data.primary.name} · {data.primary.code}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-body text-white/70">Ceiling</span>
+                    <span className="font-num font-bold text-white">Brilliant White · BW</span>
+                  </div>
+                  {nonCeilingPairings.map((p, i) => (
+                    <div key={i} className="flex items-center justify-between gap-2">
+                      <span className="font-body text-white/70">{p.smartLabel || "Accent"}</span>
+                      <span className="font-num font-bold text-white text-right">
+                        {p.name} · {p.code}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Desktop inline actions (cleanly aligned inside right column) */}
+              <div className="hidden lg:block pt-1">{actionControls}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile-only Firmly Pinned Bottom Action Dock */}
+      <div className="lg:hidden shrink-0 px-4 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-bg via-bg/95 to-transparent">
+        <div className="max-w-md mx-auto">{actionControls}</div>
       </div>
     </div>
   );

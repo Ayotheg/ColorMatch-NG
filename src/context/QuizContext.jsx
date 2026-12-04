@@ -4,8 +4,10 @@ const QuizContext = createContext(null);
 
 const initialState = {
   room: "",
+  exteriorType: "",
   who: "",
   colorInMind: "",
+  colorDescription: "",
   hasColorInMind: null,
   matching: [],
   matchingColor: "",
