@@ -121,7 +121,7 @@ export default function Step3ColorInMind() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search name or code (e.g. Sky Blue, 7082)..."
-            className="w-full bg-transparent text-xs font-body text-text placeholder:text-text-soft focus:outline-none"
+            className="w-full bg-transparent text-[16px] sm:text-xs font-body text-text placeholder:text-text-soft focus:outline-none"
           />
           {searchQuery && (
             <button
@@ -270,7 +270,7 @@ export default function Step3ColorInMind() {
               value={describeText}
               onChange={(e) => setAnswer("colorDescription", e.target.value)}
               placeholder="e.g. Dusty sage, warm Lagos terracotta, soft coastal cream..."
-              className="w-full bg-white border-2 border-primary/35 focus:border-primary rounded-[16px] px-3.5 py-2.5 text-xs font-body text-text placeholder:text-text-soft resize-none focus:outline-none shadow-xs"
+              className="w-full bg-white border-2 border-primary/35 focus:border-primary rounded-[16px] px-3.5 py-2.5 text-[16px] sm:text-xs font-body text-text placeholder:text-text-soft resize-none focus:outline-none shadow-xs"
             />
           </div>
         )}

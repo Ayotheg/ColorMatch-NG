@@ -298,7 +298,7 @@ export default function Auth() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Full name (e.g. Ayodeji Ogunleye)"
-                className="w-full bg-transparent text-white text-xs font-body placeholder:text-white/45 focus:outline-none"
+                className="w-full bg-transparent text-white text-[16px] sm:text-xs font-body placeholder:text-white/45 focus:outline-none"
               />
             </label>
           )}
@@ -311,7 +311,7 @@ export default function Auth() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email address"
-              className="w-full bg-transparent text-white text-xs font-body placeholder:text-white/45 focus:outline-none"
+              className="w-full bg-transparent text-white text-[16px] sm:text-xs font-body placeholder:text-white/45 focus:outline-none"
             />
           </label>
 
@@ -326,7 +326,7 @@ export default function Auth() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={mode === "signup" ? "Create password (6+ chars)" : "Password"}
-                  className="w-full bg-transparent text-white text-xs font-body placeholder:text-white/45 focus:outline-none"
+                  className="w-full bg-transparent text-white text-[16px] sm:text-xs font-body placeholder:text-white/45 focus:outline-none"
                 />
               </div>
 
