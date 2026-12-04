@@ -1,6 +1,7 @@
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, User } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft, User, Home, Bookmark, Plus } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useQuiz } from "../context/QuizContext";
 
 export function BrandMark({ light = false }) {
   return (
@@ -108,27 +109,96 @@ export function GlassAccountChip({ showLabelWhenGuest = false }) {
   );
 }
 
+function DesktopNavLinks() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { resetQuiz } = useQuiz();
+
+  const links = [
+    { path: "/", label: "Studio", icon: Home },
+    { path: "/saved", label: "Saved Palettes", icon: Bookmark },
+    { path: "/profile", label: "Profile", icon: User },
+  ];
+
+  const isQuizRoute =
+    pathname.startsWith("/step") ||
+    pathname === "/exterior" ||
+    pathname === "/loading";
+
+  return (
+    <div className="hidden md:flex items-center gap-1">
+      {links.map((item) => {
+        const Icon = item.icon;
+        const active =
+          item.path === "/" ? pathname === "/" : pathname.startsWith(item.path);
+        return (
+          <button
+            key={item.path}
+            type="button"
+            onClick={() => navigate(item.path)}
+            className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 font-heading text-xs font-semibold transition-all cursor-pointer ${
+              active
+                ? "liquid-glass-tab-active text-primary"
+                : "text-text-muted hover:text-text hover:bg-white/50"
+            }`}
+          >
+            <Icon size={14} strokeWidth={2} />
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+
+      {!isQuizRoute && (
+        <button
+          type="button"
+          onClick={() => {
+            resetQuiz();
+            navigate("/step1-room");
+          }}
+          className="ml-1.5 px-3.5 py-1.5 rounded-full btn-terracotta text-white font-button text-[10.5px] font-bold tracking-[0.06em] uppercase flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+        >
+          <Plus size={13} strokeWidth={2.5} />
+          <span>New Match</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
- * Floating Liquid Glass Capsule Top Navbar (iOS 26 / Glassmorphism 2.0)
+ * Floating Liquid Glass Capsule Top Navbar (Responsive Mobile + Desktop)
  */
 function NavBar({ left, center, right, hidden = false, dark = false }) {
+  const navigate = useNavigate();
   if (hidden) return null;
 
   return (
-    <header className="px-3.5 pt-2.5 pb-1.5 relative z-30 shrink-0">
+    <header className="px-3.5 sm:px-6 pt-2.5 sm:pt-4 pb-1.5 sm:pb-2 relative z-30 shrink-0">
       <nav
         aria-label="Top Navigation"
-        className={`flex items-center justify-between px-2 py-1.5 rounded-full relative transition-all duration-300 ${
+        className={`max-w-5xl mx-auto flex items-center justify-between px-2 sm:px-3 py-1.5 rounded-full relative transition-all duration-300 ${
           dark ? "liquid-glass-nav-dark" : "liquid-glass-nav"
         }`}
       >
-        <div className="flex items-center min-w-[36px] z-10">{left}</div>
+        {/* Left slot: mobile shows page left prop; desktop keeps back button + brand lockup */}
+        <div className="flex items-center gap-2 min-w-[36px] z-10">
+          {left}
+          {center && (
+            <div className="hidden md:flex items-center">
+              <BrandLockup light={dark} onClick={() => navigate("/")} />
+            </div>
+          )}
+        </div>
 
+        {/* Center slot: mobile shows page center prop; desktop shows unified Liquid Glass nav links */}
         {center && (
-          <div className="absolute left-1/2 -translate-x-1/2 flex items-center z-0">
+          <div className="md:hidden absolute left-1/2 -translate-x-1/2 flex items-center z-0">
             {center}
           </div>
         )}
+        <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center z-10">
+          <DesktopNavLinks />
+        </div>
 
         <div className="flex items-center justify-end min-w-[36px] z-10">
           {right}

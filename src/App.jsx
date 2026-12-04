@@ -21,36 +21,33 @@ import NotFound from "./screens/NotFound";
 
 function App() {
   return (
-    <div className="h-[100dvh] w-full overflow-hidden bg-[#EBE5DC] antialiased font-body flex justify-center sm:items-center sm:p-4">
-      {/* Main Responsive Mobile / Tablet App Frame */}
-      <div className="w-full max-w-[440px] h-full sm:max-h-[880px] sm:rounded-[38px] sm:border sm:border-white/80 bg-bg shadow-[0_24px_70px_rgba(26,20,14,0.16)] relative overflow-hidden flex flex-col mx-auto transition-all duration-300">
-        <AuthProvider>
-          <NavbarProvider>
-            <QuizProvider>
-              <BrowserRouter>
-                <Routes>
-                  <Route path="/" element={<Layout />}>
-                    <Route index element={<Welcome />} />
-                    <Route path="auth" element={<Auth />} />
-                    <Route path="saved" element={<SavedPalettes />} />
-                    <Route path="profile" element={<Profile />} />
-                    <Route path="loading" element={<Loading />} />
-                    <Route path="results" element={<Results />} />
-                    <Route path="step1-room" element={<Step1Room />} />
-                    <Route path="step2-who-is-it" element={<Step2WhoIsIt />} />
-                    <Route path="step3-color-in-mind" element={<Step3ColorInMind />} />
-                    <Route path="step4-matching" element={<Step4Matching />} />
-                    <Route path="step5-paint-type" element={<Step5PaintType />} />
-                    <Route path="step6-concerns" element={<Step6Concerns />} />
-                    <Route path="exterior" element={<Exterior />} />
-                    <Route path="*" element={<NotFound />} />
-                  </Route>
-                </Routes>
-              </BrowserRouter>
-            </QuizProvider>
-          </NavbarProvider>
-        </AuthProvider>
-      </div>
+    <div className="h-[100dvh] w-full overflow-hidden bg-bg antialiased font-body flex flex-col">
+      <AuthProvider>
+        <NavbarProvider>
+          <QuizProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<Layout />}>
+                  <Route index element={<Welcome />} />
+                  <Route path="auth" element={<Auth />} />
+                  <Route path="saved" element={<SavedPalettes />} />
+                  <Route path="profile" element={<Profile />} />
+                  <Route path="loading" element={<Loading />} />
+                  <Route path="results" element={<Results />} />
+                  <Route path="step1-room" element={<Step1Room />} />
+                  <Route path="step2-who-is-it" element={<Step2WhoIsIt />} />
+                  <Route path="step3-color-in-mind" element={<Step3ColorInMind />} />
+                  <Route path="step4-matching" element={<Step4Matching />} />
+                  <Route path="step5-paint-type" element={<Step5PaintType />} />
+                  <Route path="step6-concerns" element={<Step6Concerns />} />
+                  <Route path="exterior" element={<Exterior />} />
+                  <Route path="*" element={<NotFound />} />
+                </Route>
+              </Routes>
+            </BrowserRouter>
+          </QuizProvider>
+        </NavbarProvider>
+      </AuthProvider>
     </div>
   );
 }

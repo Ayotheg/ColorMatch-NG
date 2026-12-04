@@ -210,66 +210,70 @@ export default function Step6Concerns() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-1 pb-3 scrollbar-none">
-        <div className="flex items-end justify-between gap-2 mb-1">
-          <h1 className="font-title text-[25px] sm:text-[27px] font-black text-text leading-[1.08]">
-            Special <span className="font-brand font-extrabold text-primary">concerns</span>?
-          </h1>
-          <span className="font-num text-[11px] font-extrabold text-primary bg-primary-soft px-2.5 py-0.5 rounded-full shrink-0">
-            {String(selectedConcerns.length).padStart(2, "0")} selected
-          </span>
-        </div>
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-1 md:pt-4 pb-3 scrollbar-none">
+        <div className="max-w-4xl mx-auto w-full">
+          <div className="flex items-end justify-between gap-2 mb-1">
+            <h1 className="font-title text-[25px] sm:text-[28px] md:text-[32px] font-black text-text leading-[1.08]">
+              Special <span className="font-brand font-extrabold text-primary">concerns</span>?
+            </h1>
+            <span className="font-num text-[11px] md:text-xs font-extrabold text-primary bg-primary-soft px-2.5 py-0.5 rounded-full shrink-0">
+              {String(selectedConcerns.length).padStart(2, "0")} selected
+            </span>
+          </div>
 
-        <p className="font-body text-[12.5px] text-text-muted leading-snug mb-3.5">
-          Optional — tap any practical needs for your {room}.
-        </p>
+          <p className="font-body text-[12.5px] md:text-sm text-text-muted leading-snug mb-3.5 md:mb-5">
+            Optional — tap any practical needs for your {room}.
+          </p>
 
-        {/* Compact 2-column grid so all concerns fit on one screen */}
-        <div className="grid grid-cols-2 gap-2.5">
-          {items.map((item) => {
-            const Icon = item.icon;
-            const isSelected = selectedConcerns.includes(item.id);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => toggleConcern(item.id)}
-                className={`text-left p-3 rounded-[18px] min-h-[104px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
-                  isSelected
-                    ? "atelier-card-selected"
-                    : "atelier-card hover:shadow-sm"
-                }`}
-              >
-                {isSelected ? (
-                  <span className="w-[18px] h-[18px] rounded-full bg-primary text-white flex items-center justify-center absolute top-2.5 right-2.5">
-                    <Check size={11} strokeWidth={3} />
-                  </span>
-                ) : (
-                  <span className="w-[18px] h-[18px] rounded-full border border-[#D5CCC0] bg-white absolute top-2.5 right-2.5" />
-                )}
-
-                <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center ${item.iconBg} ${item.iconColor}`}
+          {/* Compact 2-column mobile / 3-column desktop grid */}
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 md:gap-3.5">
+            {items.map((item) => {
+              const Icon = item.icon;
+              const isSelected = selectedConcerns.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => toggleConcern(item.id)}
+                  className={`text-left p-3 md:p-4 rounded-[18px] min-h-[104px] md:min-h-[130px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
+                    isSelected
+                      ? "atelier-card-selected"
+                      : "atelier-card hover:shadow-sm"
+                  }`}
                 >
-                  <Icon size={16} strokeWidth={1.9} />
-                </div>
+                  {isSelected ? (
+                    <span className="w-[18px] h-[18px] rounded-full bg-primary text-white flex items-center justify-center absolute top-2.5 right-2.5">
+                      <Check size={11} strokeWidth={3} />
+                    </span>
+                  ) : (
+                    <span className="w-[18px] h-[18px] rounded-full border border-[#D5CCC0] bg-white absolute top-2.5 right-2.5" />
+                  )}
 
-                <div className="mt-2">
-                  <div className="font-title text-[13px] font-extrabold text-text leading-tight">
-                    {item.label}
+                  <div
+                    className={`w-8 h-8 md:w-9 md:h-9 rounded-lg flex items-center justify-center ${item.iconBg} ${item.iconColor}`}
+                  >
+                    <Icon size={16} strokeWidth={1.9} />
                   </div>
-                  <div className="font-body text-[10.5px] text-text-muted mt-0.5 leading-snug">
-                    {item.desc}
+
+                  <div className="mt-2">
+                    <div className="font-title text-[13px] md:text-[14.5px] font-extrabold text-text leading-tight">
+                      {item.label}
+                    </div>
+                    <div className="font-body text-[10.5px] md:text-xs text-text-muted mt-0.5 leading-snug">
+                      {item.desc}
+                    </div>
                   </div>
-                </div>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <div className="shrink-0 px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-bg via-bg/95 to-transparent">
-        <Button to="/loading" icon={Sparkles} label="Generate My Palette" />
+      <div className="shrink-0 px-4 sm:px-6 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-6 bg-gradient-to-t from-bg via-bg/95 to-transparent">
+        <div className="max-w-md mx-auto w-full">
+          <Button to="/loading" icon={Sparkles} label="Generate My Palette" />
+        </div>
       </div>
     </div>
   );

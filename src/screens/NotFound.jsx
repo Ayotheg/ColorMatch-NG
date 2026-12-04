@@ -20,7 +20,7 @@ export default function NotFound() {
     <div className="flex-1 flex flex-col justify-between items-center px-6 py-8 text-center">
       <div />
 
-      <div className="flex flex-col items-center w-full">
+      <div className="flex flex-col items-center w-full max-w-sm mx-auto">
         {/* Tactile Swatch Stack 404 */}
         <div className="relative w-36 h-36 mb-7 flex items-center justify-center">
           <div className="w-[122px] h-[122px] rounded-[32px] bg-primary-soft -rotate-8 absolute" />
@@ -41,11 +41,11 @@ export default function NotFound() {
           <br />
           <span className="font-brand font-extrabold text-primary">wrong swatch.</span>
         </h1>
-        <p className="font-body text-sm text-text-muted leading-relaxed max-w-[265px] mb-7">
+        <p className="font-body text-sm text-text-muted leading-relaxed max-w-[280px] mb-7">
           This page doesn't exist or your session refreshed. Let's get you back to the studio.
         </p>
 
-        <div className="w-full space-y-2.5">
+        <div className="w-full max-w-xs mx-auto space-y-2.5">
           <Button label="Back to Home" onClick={() => navigate("/")} />
           <button
             type="button"

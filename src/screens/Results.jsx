@@ -215,7 +215,7 @@ export default function Results() {
         <h1 className="font-title text-xl font-black text-text mb-1.5">
           Couldn't generate match
         </h1>
-        <p className="font-body text-xs text-text-muted mb-6 max-w-[280px] leading-relaxed">
+        <p className="font-body text-xs text-text-muted mb-6 max-w-[320px] leading-relaxed">
           {location.state.error}
         </p>
         <div className="w-full max-w-xs space-y-2.5">
@@ -234,9 +234,56 @@ export default function Results() {
 
   const totalCodes = 2 + nonCeilingPairings.length;
 
+  const actionControls = (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={exporting}
+          onClick={() => handleShareImage(false)}
+          className="flex-1 h-12 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] border border-white/20 shadow-md text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
+        >
+          <ImageIcon size={15} />
+          <span>{exporting ? "Creating PNG..." : "Share Palette Image"}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={exporting}
+          onClick={() => handleShareImage(true)}
+          aria-label="Download palette PNG"
+          className="w-12 h-12 rounded-full liquid-glass-orb text-text flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+        >
+          <Download size={17} />
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={findStores}
+          className="flex-1 h-11 rounded-full btn-terracotta text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
+        >
+          <MapPin size={14} />
+          <span>Find Paint Shop</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            resetQuiz();
+            navigate("/");
+          }}
+          className="h-11 px-4 rounded-full bg-white/85 border border-border text-text-muted font-heading text-xs font-semibold flex items-center gap-1.5 hover:text-primary active:scale-95 transition-all cursor-pointer"
+        >
+          <RotateCcw size={13} />
+          <span>New</span>
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
-      {/* Toast */}
       {toastMsg && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[100]">
           <div className="bg-text text-white rounded-full shadow-xl py-2 px-4 flex items-center gap-2 whitespace-nowrap">
@@ -246,214 +293,186 @@ export default function Results() {
         </div>
       )}
 
-      {/* Scrollable Results Content */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-1 pb-4 scrollbar-none">
-        {/* Compact Header Row */}
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <h1 className="font-title text-[25px] font-black text-text leading-tight">
-            Your <span className="font-brand font-extrabold text-primary">perfect</span> match
-          </h1>
-          <button
-            type="button"
-            onClick={() => (!user ? navigate("/auth") : navigate("/saved"))}
-            className="inline-flex items-center gap-1 bg-secondary-light/90 border border-secondary/15 text-secondary px-2.5 py-1 rounded-full shrink-0 cursor-pointer"
-          >
-            <Cloud size={12} />
-            <span className="font-heading text-[10px] font-semibold">
-              {savedRecord ? (user ? "Synced" : "Saved") : "Save"}
-            </span>
-          </button>
-        </div>
-
-        {/* Context Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 mb-3">
-          <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-primary bg-primary-soft px-2.5 py-0.5 rounded-full">
-            {paintType}
-          </span>
-          <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/80 border border-border px-2.5 py-0.5 rounded-full">
-            {roomName}
-          </span>
-          {whoName && (
-            <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/80 border border-border px-2.5 py-0.5 rounded-full">
-              {whoName}
-            </span>
-          )}
-        </div>
-
-        {/* Compact Hero Primary Swatch Card */}
-        <div
-          className="rounded-[24px] p-4 min-h-[186px] relative overflow-hidden flex flex-col justify-between shadow-[0_14px_32px_rgba(45,105,145,0.20)] mb-3"
-          style={{ backgroundColor: data.primary.hex || "#88C0E0" }}
-        >
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                "linear-gradient(155deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 48%, rgba(16,44,64,0.22) 100%)",
-            }}
-          />
-
-          <div className="flex items-center justify-between relative z-10">
-            <div className="w-9 h-9 rounded-xl bg-white/25 backdrop-blur-md border border-white/40 text-white flex items-center justify-center">
-              <Palette size={16} />
-            </div>
-            <div className="bg-white/25 backdrop-blur-md border border-white/40 px-2.5 py-1 rounded-full">
-              <span className="font-num text-[11px] font-extrabold text-white">
-                CODE {data.primary.code}
-              </span>
-            </div>
-          </div>
-
-          <div className="relative z-10 mt-6">
-            <p className="font-button text-[8.5px] font-bold tracking-[0.09em] uppercase text-white/85 mb-0.5">
-              PRIMARY WALL COLOR
-            </p>
-            <h2 className="font-title text-[30px] font-black text-white leading-[1.04]">
-              {data.primary.name}
-            </h2>
-            <div className="flex items-center justify-between mt-1.5">
-              <span className="font-num text-xs font-bold text-white/90">
-                {data.primary.hex?.toUpperCase()}
-              </span>
-              <span className="font-heading text-[10px] font-semibold text-white bg-black/15 backdrop-blur-md px-2.5 py-0.5 rounded-full">
-                {brand}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Compact AI Reasoning */}
-        <div className="atelier-card p-3.5 rounded-[18px] bg-white/75 mb-3">
-          <p className="font-button text-[8.5px] font-bold tracking-[0.08em] uppercase text-primary mb-1">
-            WHY THIS WORKS
-          </p>
-          <p className="font-body text-[12px] text-text-muted leading-relaxed">
-            {data.reason}
-          </p>
-        </div>
-
-        {/* Compact 2-Column Room Pairings */}
-        <h3 className="font-title text-[15px] font-extrabold text-text mb-2">
-          {getPairingsHeading(paintType)}
-        </h3>
-
-        <div className="grid grid-cols-2 gap-2 mb-3">
-          <div className="atelier-card p-2.5 rounded-[16px] flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-white border border-black/10 shrink-0 shadow-inner" />
-            <div className="min-w-0">
-              <p className="font-button text-[8px] font-bold tracking-[0.07em] uppercase text-text-soft">
-                CEILING
-              </p>
-              <h4 className="font-title text-[13px] font-extrabold text-text truncate">
-                Brilliant White
-              </h4>
-              <p className="font-num text-[10px] font-bold text-text-muted">Code BW</p>
-            </div>
-          </div>
-
-          {nonCeilingPairings.map((pairing, idx) => (
-            <div
-              key={idx}
-              className="atelier-card p-2.5 rounded-[16px] flex items-center gap-2.5"
-            >
-              <div
-                className="w-10 h-10 rounded-xl border border-black/8 shrink-0 shadow-inner"
-                style={{ backgroundColor: pairing.hex || "#F5E6C8" }}
-              />
-              <div className="min-w-0">
-                <p className="font-button text-[8px] font-bold tracking-[0.07em] uppercase text-text-soft truncate">
-                  {pairing.smartLabel || "PAIRING"}
-                </p>
-                <h4 className="font-title text-[13px] font-extrabold text-text truncate">
-                  {pairing.name}
-                </h4>
-                <p className="font-num text-[10px] font-bold text-text-muted">
-                  Code {pairing.code}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Obsidian Shopkeeper Mixing Ticket */}
-        <div className="rounded-[22px] p-4 bg-gradient-to-br from-[#221F1D] to-[#141210] text-[#F7F4EF] border border-white/10 shadow-lg">
-          <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-dashed border-white/20">
-            <span className="font-button text-[9px] font-bold tracking-[0.09em] uppercase text-[#F2A66B]">
-              SHOW SHOP ASSISTANT
-            </span>
-            <span className="font-num text-[10px] font-bold text-white/60">
-              0{totalCodes} CODES
-            </span>
-          </div>
-
-          <div className="space-y-1.5 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-body text-white/70">Main Walls ({paintType})</span>
-              <span className="font-num font-bold text-white text-right">
-                {data.primary.name} · {data.primary.code}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-body text-white/70">Ceiling</span>
-              <span className="font-num font-bold text-white">Brilliant White · BW</span>
-            </div>
-            {nonCeilingPairings.map((p, i) => (
-              <div key={i} className="flex items-center justify-between gap-2">
-                <span className="font-body text-white/70">{p.smartLabel || "Accent"}</span>
-                <span className="font-num font-bold text-white text-right">
-                  {p.name} · {p.code}
+      {/* Scrollable Results Area */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-1 md:pt-4 pb-6 scrollbar-none">
+        <div className="max-w-5xl mx-auto w-full">
+          {/* Header Row */}
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="font-title text-[25px] md:text-[32px] font-black text-text leading-tight">
+                Your <span className="font-brand font-extrabold text-primary">perfect</span> match
+              </h1>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-primary bg-primary-soft px-2.5 py-0.5 rounded-full">
+                  {paintType}
                 </span>
+                <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/80 border border-border px-2.5 py-0.5 rounded-full">
+                  {roomName}
+                </span>
+                {whoName && (
+                  <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/80 border border-border px-2.5 py-0.5 rounded-full">
+                    {whoName}
+                  </span>
+                )}
               </div>
-            ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => (!user ? navigate("/auth") : navigate("/saved"))}
+              className="inline-flex items-center gap-1 bg-secondary-light/90 border border-secondary/15 text-secondary px-3 py-1 rounded-full shrink-0 cursor-pointer"
+            >
+              <Cloud size={12} />
+              <span className="font-heading text-[10.5px] font-semibold">
+                {savedRecord ? (user ? "Synced to Account" : "Saved Locally") : "Save Palette"}
+              </span>
+            </button>
+          </div>
+
+          {/* Responsive 2-Column Desktop Grid */}
+          <div className="lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+            {/* Left Column (5 cols): Hero Swatch Card + AI Reasoning */}
+            <div className="lg:col-span-5 space-y-3 mb-3 lg:mb-0">
+              <div
+                className="rounded-[26px] p-5 min-h-[190px] lg:min-h-[300px] relative overflow-hidden flex flex-col justify-between shadow-[0_16px_36px_rgba(45,105,145,0.20)]"
+                style={{ backgroundColor: data.primary.hex || "#88C0E0" }}
+              >
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      "linear-gradient(155deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 48%, rgba(16,44,64,0.22) 100%)",
+                  }}
+                />
+
+                <div className="flex items-center justify-between relative z-10">
+                  <div className="w-9 h-9 rounded-xl bg-white/25 backdrop-blur-md border border-white/40 text-white flex items-center justify-center">
+                    <Palette size={16} />
+                  </div>
+                  <div className="bg-white/25 backdrop-blur-md border border-white/40 px-2.5 py-1 rounded-full">
+                    <span className="font-num text-[11px] font-extrabold text-white">
+                      CODE {data.primary.code}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="relative z-10 mt-6">
+                  <p className="font-button text-[8.5px] font-bold tracking-[0.09em] uppercase text-white/85 mb-0.5">
+                    PRIMARY WALL COLOR
+                  </p>
+                  <h2 className="font-title text-[30px] lg:text-[36px] font-black text-white leading-[1.04]">
+                    {data.primary.name}
+                  </h2>
+                  <div className="flex items-center justify-between mt-1.5">
+                    <span className="font-num text-xs font-bold text-white/90">
+                      {data.primary.hex?.toUpperCase()}
+                    </span>
+                    <span className="font-heading text-[10px] font-semibold text-white bg-black/15 backdrop-blur-md px-2.5 py-0.5 rounded-full">
+                      {brand}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="atelier-card p-4 rounded-[20px] bg-white/75">
+                <p className="font-button text-[8.5px] font-bold tracking-[0.08em] uppercase text-primary mb-1">
+                  WHY THIS WORKS
+                </p>
+                <p className="font-body text-[12.5px] text-text-muted leading-relaxed">
+                  {data.reason}
+                </p>
+              </div>
+            </div>
+
+            {/* Right Column (7 cols): Room Pairings + Obsidian Shop Slip + Desktop Actions */}
+            <div className="lg:col-span-7 space-y-3.5">
+              <div>
+                <h3 className="font-title text-[15px] font-extrabold text-text mb-2">
+                  {getPairingsHeading(paintType)}
+                </h3>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="atelier-card p-3 rounded-[18px] flex items-center gap-2.5">
+                    <div className="w-11 h-11 rounded-xl bg-white border border-black/10 shrink-0 shadow-inner" />
+                    <div className="min-w-0">
+                      <p className="font-button text-[8px] font-bold tracking-[0.07em] uppercase text-text-soft">
+                        CEILING
+                      </p>
+                      <h4 className="font-title text-[13.5px] font-extrabold text-text truncate">
+                        Brilliant White
+                      </h4>
+                      <p className="font-num text-[10.5px] font-bold text-text-muted">Code BW</p>
+                    </div>
+                  </div>
+
+                  {nonCeilingPairings.map((pairing, idx) => (
+                    <div
+                      key={idx}
+                      className="atelier-card p-3 rounded-[18px] flex items-center gap-2.5"
+                    >
+                      <div
+                        className="w-11 h-11 rounded-xl border border-black/8 shrink-0 shadow-inner"
+                        style={{ backgroundColor: pairing.hex || "#F5E6C8" }}
+                      />
+                      <div className="min-w-0">
+                        <p className="font-button text-[8px] font-bold tracking-[0.07em] uppercase text-text-soft truncate">
+                          {pairing.smartLabel || "PAIRING"}
+                        </p>
+                        <h4 className="font-title text-[13.5px] font-extrabold text-text truncate">
+                          {pairing.name}
+                        </h4>
+                        <p className="font-num text-[10.5px] font-bold text-text-muted">
+                          Code {pairing.code}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Obsidian Shopkeeper Mixing Ticket */}
+              <div className="rounded-[24px] p-4.5 bg-gradient-to-br from-[#221F1D] to-[#141210] text-[#F7F4EF] border border-white/10 shadow-lg">
+                <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-dashed border-white/20">
+                  <span className="font-button text-[9.5px] font-bold tracking-[0.09em] uppercase text-[#F2A66B]">
+                    SHOW SHOP ASSISTANT · MIXING SLIP
+                  </span>
+                  <span className="font-num text-[10.5px] font-bold text-white/60">
+                    0{totalCodes} CODES
+                  </span>
+                </div>
+
+                <div className="space-y-2 text-[13px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-body text-white/70">Main Walls ({paintType})</span>
+                    <span className="font-num font-bold text-white text-right">
+                      {data.primary.name} · {data.primary.code}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-body text-white/70">Ceiling</span>
+                    <span className="font-num font-bold text-white">Brilliant White · BW</span>
+                  </div>
+                  {nonCeilingPairings.map((p, i) => (
+                    <div key={i} className="flex items-center justify-between gap-2">
+                      <span className="font-body text-white/70">{p.smartLabel || "Accent"}</span>
+                      <span className="font-num font-bold text-white text-right">
+                        {p.name} · {p.code}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Desktop inline actions (cleanly aligned inside right column) */}
+              <div className="hidden lg:block pt-1">{actionControls}</div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Firmly Pinned Bottom Action Dock — Image Share + Shop Finder + Start Over */}
-      <div className="shrink-0 px-4 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-bg via-bg/95 to-transparent space-y-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={exporting}
-            onClick={() => handleShareImage(false)}
-            className="flex-1 h-12 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] border border-white/20 shadow-md text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
-          >
-            <ImageIcon size={15} />
-            <span>{exporting ? "Creating PNG..." : "Share Palette Image"}</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={exporting}
-            onClick={() => handleShareImage(true)}
-            aria-label="Download palette PNG"
-            className="w-12 h-12 rounded-full liquid-glass-orb text-text flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-all cursor-pointer"
-          >
-            <Download size={17} />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={findStores}
-            className="flex-1 h-11 rounded-full btn-terracotta text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
-          >
-            <MapPin size={14} />
-            <span>Find Paint Shop</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              resetQuiz();
-              navigate("/");
-            }}
-            className="h-11 px-4 rounded-full bg-white/85 border border-border text-text-muted font-heading text-xs font-semibold flex items-center gap-1.5 hover:text-primary active:scale-95 transition-all cursor-pointer"
-          >
-            <RotateCcw size={13} />
-            <span>New</span>
-          </button>
-        </div>
+      {/* Mobile-only Firmly Pinned Bottom Action Dock */}
+      <div className="lg:hidden shrink-0 px-4 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-bg via-bg/95 to-transparent">
+        <div className="max-w-md mx-auto">{actionControls}</div>
       </div>
     </div>
   );

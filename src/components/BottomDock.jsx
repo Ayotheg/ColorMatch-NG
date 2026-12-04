@@ -22,7 +22,7 @@ export default function BottomDock() {
   };
 
   return (
-    <div className="shrink-0 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] z-40 bg-gradient-to-t from-bg via-bg/90 to-transparent">
+    <div className="md:hidden shrink-0 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] z-40 bg-gradient-to-t from-bg via-bg/90 to-transparent">
       <div className="flex items-center gap-2.5 max-w-md mx-auto">
         <nav
           aria-label="Primary Tabs"

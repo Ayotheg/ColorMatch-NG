@@ -57,123 +57,130 @@ export default function Profile() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-1 pb-4 scrollbar-none">
-        <p className="font-button text-[9.5px] font-bold tracking-[0.09em] uppercase text-text-soft mb-0.5">
-          ACCOUNT SETTINGS
-        </p>
-        <h1 className="font-title text-[26px] font-black text-text mb-3.5">
-          Your <span className="font-brand font-extrabold text-primary">Profile</span>
-        </h1>
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-1 md:pt-6 pb-6 scrollbar-none">
+        <div className="max-w-4xl mx-auto w-full">
+          <p className="font-button text-[9.5px] font-bold tracking-[0.09em] uppercase text-text-soft mb-0.5">
+            ACCOUNT SETTINGS
+          </p>
+          <h1 className="font-title text-[26px] md:text-[34px] font-black text-text mb-4 md:mb-6">
+            Your <span className="font-brand font-extrabold text-primary">Profile</span>
+          </h1>
 
-        {/* Identity Card */}
-        <div className="atelier-card p-4.5 rounded-[26px] flex items-center gap-3.5 mb-5">
-          <div className="w-14 h-14 rounded-[18px] bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num text-xl font-extrabold flex items-center justify-center shadow-md shrink-0">
-            {initials}
-          </div>
-          <div className="flex-1 min-w-0">
-            <h2 className="font-title text-[18px] font-extrabold text-text truncate">
-              {user ? profile.full_name || "Studio Member" : "Walk-In Guest"}
-            </h2>
-            <p className="font-body text-xs text-text-muted truncate mt-0.5">
-              {user ? user.email : "Sign in to sync palettes across devices"}
-            </p>
-            <div className="inline-flex items-center gap-1.5 mt-2 bg-secondary-light text-secondary px-2.5 py-0.5 rounded-full font-heading text-[10.5px] font-semibold">
-              <Cloud size={12} />
-              <span>{user ? "Synced with Supabase" : "Local Guest Mode"}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Preferences */}
-        <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-text-soft mb-2 pl-1">
-          PAINT PREFERENCES
-        </p>
-        <div className="atelier-card rounded-[24px] overflow-hidden mb-5">
-          <button
-            type="button"
-            onClick={cycleBrand}
-            className="w-full px-4 py-3.5 flex items-center justify-between border-b border-black/5 hover:bg-black/[0.02] transition-colors text-left cursor-pointer"
-          >
-            <div>
-              <div className="font-heading text-[13.5px] font-semibold text-text">
-                Preferred Paint Brand
-              </div>
-              <div className="font-body text-[11.5px] text-text-muted">
-                Tap to switch catalog preference
-              </div>
-            </div>
-            <span className="font-heading text-xs font-semibold text-primary">
-              {profile.preferred_brand}
-            </span>
-          </button>
-
-          <div className="px-4 py-3.5 flex items-center justify-between border-b border-black/5">
-            <div>
-              <div className="font-heading text-[13.5px] font-semibold text-text">
-                Auto-Save Results
-              </div>
-              <div className="font-body text-[11.5px] text-text-muted">
-                Store every match in your history
-              </div>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={profile.auto_save}
-              onClick={() => updateProfile({ auto_save: !profile.auto_save })}
-              className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer flex items-center ${
-                profile.auto_save ? "bg-secondary justify-end" : "bg-border justify-start"
-              }`}
-            >
-              <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleExport}
-            className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-black/[0.02] transition-colors text-left cursor-pointer"
-          >
-            <div className="flex items-center gap-2.5">
-              <Download size={16} className="text-text-muted" />
-              <div>
-                <div className="font-heading text-[13.5px] font-semibold text-text">
-                  Export Saved Matches
+          <div className="md:grid md:grid-cols-12 md:gap-6 md:items-start">
+            {/* Left Column: Identity Card */}
+            <div className="md:col-span-5 mb-5 md:mb-0">
+              <div className="atelier-card p-5 rounded-[26px] flex items-center md:flex-col md:text-center gap-4">
+                <div className="w-14 h-14 md:w-20 md:h-20 rounded-[20px] bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num text-xl md:text-2xl font-extrabold flex items-center justify-center shadow-md shrink-0">
+                  {initials}
                 </div>
-                <div className="font-body text-[11.5px] text-text-muted">
-                  Download all your paint codes as JSON
+                <div className="flex-1 min-w-0">
+                  <h2 className="font-title text-[18px] md:text-xl font-extrabold text-text truncate">
+                    {user ? profile.full_name || "Studio Member" : "Walk-In Guest"}
+                  </h2>
+                  <p className="font-body text-xs text-text-muted truncate mt-0.5">
+                    {user ? user.email : "Sign in to sync palettes across devices"}
+                  </p>
+                  <div className="inline-flex items-center gap-1.5 mt-2.5 bg-secondary-light text-secondary px-3 py-1 rounded-full font-heading text-[10.5px] font-semibold">
+                    <Cloud size={12} />
+                    <span>{user ? "Synced with Supabase" : "Local Guest Mode"}</span>
+                  </div>
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-num text-xs font-extrabold text-text">
-                {String(savedCount).padStart(2, "0")}
-              </span>
-              <ChevronRight size={15} className="text-text-soft" />
-            </div>
-          </button>
-        </div>
 
-        {/* Auth Action */}
-        {user ? (
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="w-full h-12 rounded-full bg-[#FFF7F6] border border-[#B4473A]/20 text-[#B4473A] font-heading text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#FEECE9] active:scale-[0.98] transition-all cursor-pointer"
-          >
-            <LogOut size={16} />
-            <span>Sign Out</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => navigate("/auth")}
-            className="w-full h-12 rounded-full btn-terracotta text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
-          >
-            <LogIn size={16} />
-            <span>Sign In or Create Account</span>
-          </button>
-        )}
+            {/* Right Column: Paint Preferences & Auth Action */}
+            <div className="md:col-span-7">
+              <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-text-soft mb-2 pl-1">
+                PAINT PREFERENCES
+              </p>
+              <div className="atelier-card rounded-[24px] overflow-hidden mb-5">
+                <button
+                  type="button"
+                  onClick={cycleBrand}
+                  className="w-full px-4 py-3.5 flex items-center justify-between border-b border-black/5 hover:bg-black/[0.02] transition-colors text-left cursor-pointer"
+                >
+                  <div>
+                    <div className="font-heading text-[13.5px] font-semibold text-text">
+                      Preferred Paint Brand
+                    </div>
+                    <div className="font-body text-[11.5px] text-text-muted">
+                      Tap to switch catalog preference
+                    </div>
+                  </div>
+                  <span className="font-heading text-xs font-semibold text-primary">
+                    {profile.preferred_brand}
+                  </span>
+                </button>
+
+                <div className="px-4 py-3.5 flex items-center justify-between border-b border-black/5">
+                  <div>
+                    <div className="font-heading text-[13.5px] font-semibold text-text">
+                      Auto-Save Results
+                    </div>
+                    <div className="font-body text-[11.5px] text-text-muted">
+                      Store every match in your history
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={profile.auto_save}
+                    onClick={() => updateProfile({ auto_save: !profile.auto_save })}
+                    className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer flex items-center ${
+                      profile.auto_save ? "bg-secondary justify-end" : "bg-border justify-start"
+                    }`}
+                  >
+                    <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleExport}
+                  className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-black/[0.02] transition-colors text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Download size={16} className="text-text-muted" />
+                    <div>
+                      <div className="font-heading text-[13.5px] font-semibold text-text">
+                        Export Saved Matches
+                      </div>
+                      <div className="font-body text-[11.5px] text-text-muted">
+                        Download all your paint codes as JSON
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-num text-xs font-extrabold text-text">
+                      {String(savedCount).padStart(2, "0")}
+                    </span>
+                    <ChevronRight size={15} className="text-text-soft" />
+                  </div>
+                </button>
+              </div>
+
+              {user ? (
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="w-full h-12 rounded-full bg-[#FFF7F6] border border-[#B4473A]/20 text-[#B4473A] font-heading text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#FEECE9] active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  <LogOut size={16} />
+                  <span>Sign Out</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate("/auth")}
+                  className="w-full h-12 rounded-full btn-terracotta text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  <LogIn size={16} />
+                  <span>Sign In or Create Account</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       <BottomDock />

@@ -23,8 +23,9 @@ function ProgressBar() {
   const currentStep = currentStepObj.step;
 
   return (
-    <div className="px-4 pt-0.5 pb-2.5 relative z-10 shrink-0">
-      <div className="flex items-center justify-between mb-1.5">
+    <div className="px-4 sm:px-6 pt-0.5 pb-2.5 relative z-10 shrink-0">
+      <div className="max-w-3xl mx-auto">
+        <div className="flex items-center justify-between mb-1.5">
         <span className="font-num text-[11.5px] font-extrabold text-primary bg-white/80 border border-white/95 shadow-xs px-2.5 py-0.5 rounded-full">
           0{currentStep}
           <span className="text-text-soft font-semibold"> / 0{TOTAL_STEPS}</span>
@@ -57,6 +58,7 @@ function ProgressBar() {
             </div>
           );
         })}
+      </div>
       </div>
     </div>
   );
