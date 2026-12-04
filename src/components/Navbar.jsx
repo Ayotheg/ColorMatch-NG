@@ -115,7 +115,7 @@ function NavBar({ left, center, right, hidden = false, dark = false }) {
   if (hidden) return null;
 
   return (
-    <header className="px-3.5 pt-3.5 pb-2 relative z-30 shrink-0">
+    <header className="px-3.5 pt-2.5 pb-1.5 relative z-30 shrink-0">
       <nav
         aria-label="Top Navigation"
         className={`flex items-center justify-between px-2 py-1.5 rounded-full relative transition-all duration-300 ${

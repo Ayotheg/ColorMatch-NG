@@ -68,18 +68,16 @@ export default function Exterior() {
   };
 
   return (
-    <div className="flex-1 flex flex-col px-5 pt-1 pb-6">
-      <div className="flex-1">
-        <h1 className="font-title text-[31px] font-black text-text leading-[1.07] mb-2">
-          Which <span className="font-brand font-extrabold text-primary">exterior</span>
-          <br />
-          area?
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-1 pb-3 scrollbar-none">
+        <h1 className="font-title text-[25px] sm:text-[27px] font-black text-text leading-[1.08] mb-1">
+          Which <span className="font-brand font-extrabold text-primary">exterior</span> area?
         </h1>
-        <p className="font-body text-[14px] text-text-muted leading-relaxed mb-5">
-          We'll match UV-stable, rain-resistant Texcoat and Gloss tones built for Nigerian weather.
+        <p className="font-body text-[13px] text-text-muted leading-snug mb-3.5">
+          UV-stable, rain-resistant Texcoat and Gloss tones built for Nigerian weather.
         </p>
 
-        <div className="grid grid-cols-2 gap-3 mb-3">
+        <div className="grid grid-cols-2 gap-2.5 mb-2.5">
           {EXTERIOR_SPACES.map((item) => {
             const Icon = item.icon;
             const isSelected = selectedType === item.id;
@@ -88,29 +86,29 @@ export default function Exterior() {
                 key={item.id}
                 type="button"
                 onClick={() => setAnswer("exteriorType", item.id)}
-                className={`text-left p-4 rounded-[24px] min-h-[138px] flex flex-col justify-between relative transition-all duration-300 cursor-pointer ${
+                className={`text-left p-3 rounded-[20px] min-h-[98px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
                   isSelected
-                    ? "atelier-card-selected -translate-y-0.5"
+                    ? "atelier-card-selected"
                     : "atelier-card hover:shadow-md"
                 }`}
               >
                 {isSelected && (
-                  <span className="w-[22px] h-[22px] rounded-full bg-primary text-white flex items-center justify-center absolute top-3.5 right-3.5">
-                    <Check size={13} strokeWidth={3} />
+                  <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center absolute top-3 right-3">
+                    <Check size={12} strokeWidth={3} />
                   </span>
                 )}
                 <div
-                  className={`w-[42px] h-[42px] rounded-[14px] flex items-center justify-center transition-colors ${
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
                     isSelected ? "bg-primary text-white" : `${item.iconBg} ${item.iconColor}`
                   }`}
                 >
-                  <Icon size={20} strokeWidth={1.85} />
+                  <Icon size={18} strokeWidth={1.9} />
                 </div>
-                <div className="mt-3.5">
-                  <div className="font-title text-[15.5px] font-extrabold text-text">
+                <div className="mt-2">
+                  <div className="font-title text-[14.5px] font-extrabold text-text leading-tight">
                     {item.id}
                   </div>
-                  <div className="font-body text-[11.5px] text-text-muted mt-0.5">
+                  <div className="font-body text-[11px] text-text-muted mt-0.5">
                     {item.sub}
                   </div>
                 </div>
@@ -119,52 +117,50 @@ export default function Exterior() {
           })}
         </div>
 
-        {/* Full-width Garage & Compound */}
         <button
           type="button"
           onClick={() => setAnswer("exteriorType", "Garage & Compound")}
-          className={`w-full text-left p-3.5 px-4 rounded-[24px] flex items-center gap-3.5 mb-4 transition-all duration-300 cursor-pointer ${
+          className={`w-full text-left py-2.5 px-3.5 rounded-[20px] flex items-center gap-3 mb-3 transition-all duration-200 cursor-pointer ${
             selectedType === "Garage & Compound"
               ? "atelier-card-selected"
               : "atelier-card hover:shadow-md"
           }`}
         >
           <div
-            className={`w-[42px] h-[42px] rounded-[14px] flex items-center justify-center shrink-0 transition-colors ${
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
               selectedType === "Garage & Compound"
                 ? "bg-primary text-white"
                 : "bg-surface-alt text-text"
             }`}
           >
-            <Car size={20} strokeWidth={1.85} />
+            <Car size={18} strokeWidth={1.9} />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="font-title text-[15.5px] font-extrabold text-text">
+            <div className="font-title text-[14.5px] font-extrabold text-text leading-tight">
               Garage &amp; Compound
             </div>
-            <div className="font-body text-xs text-text-muted mt-0.5">
+            <div className="font-body text-[11px] text-text-muted">
               Driveway walls, pillars &amp; trims
             </div>
           </div>
           {selectedType === "Garage & Compound" ? (
-            <span className="w-[22px] h-[22px] rounded-full bg-primary text-white flex items-center justify-center shrink-0">
-              <Check size={13} strokeWidth={3} />
+            <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
+              <Check size={12} strokeWidth={3} />
             </span>
           ) : (
-            <ChevronRight size={16} className="text-text-soft shrink-0" />
+            <ChevronRight size={15} className="text-text-soft shrink-0" />
           )}
         </button>
 
-        {/* Weatherproof info pill */}
-        <div className="bg-secondary-light/75 border border-secondary/12 rounded-[18px] p-3.5 flex items-center gap-3">
-          <ShieldCheck size={19} className="text-secondary shrink-0" />
-          <p className="font-body text-xs text-secondary leading-snug">
-            Exterior projects skip room-occupant profiling and optimize for sun fade &amp; rain durability.
+        <div className="bg-secondary-light/75 border border-secondary/12 rounded-[16px] p-3 flex items-center gap-2.5">
+          <ShieldCheck size={17} className="text-secondary shrink-0" />
+          <p className="font-body text-[11.5px] text-secondary leading-snug">
+            Exterior spaces optimize automatically for sun fade &amp; rain durability.
           </p>
         </div>
       </div>
 
-      <div className="sticky bottom-0 pt-4 pb-1 mt-4 z-30">
+      <div className="shrink-0 px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-bg via-bg/95 to-transparent">
         <Button onClick={handleContinue} label="Continue" disabled={!selectedType} />
       </div>
     </div>

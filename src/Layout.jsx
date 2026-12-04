@@ -9,7 +9,7 @@ function Layout() {
   const isFullBleed = pathname === "/auth";
 
   return (
-    <div className="flex-1 flex flex-col relative h-full overflow-hidden">
+    <div className="flex-1 min-h-0 flex flex-col relative h-full overflow-hidden">
       {!isFullBleed && (
         <>
           <div className="ambient-bloom-warm" />
@@ -18,14 +18,16 @@ function Layout() {
         </>
       )}
 
-      {!isFullBleed && <NavBar {...navbarProps} />}
+      {/* Firmly pinned Liquid Glass Top Navbar & ProgressBar — never scrolls away */}
+      {!isFullBleed && (
+        <div className="shrink-0 relative z-30">
+          <NavBar {...navbarProps} />
+          <ProgressBar />
+        </div>
+      )}
 
-      <main
-        className={`flex-1 flex flex-col relative z-10 overflow-y-auto overflow-x-hidden scrollbar-none ${
-          isFullBleed ? "h-full" : ""
-        }`}
-      >
-        {!isFullBleed && <ProgressBar />}
+      {/* Controlled viewport slot — each screen manages its own inner scroll + pinned bottom CTA/dock */}
+      <main className="flex-1 min-h-0 flex flex-col relative z-10 overflow-hidden">
         <Outlet />
       </main>
     </div>

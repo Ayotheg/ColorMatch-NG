@@ -1,11 +1,6 @@
 /**
  * Vercel Serverless Function: POST /api/suggest
  * Keeps GEMINI_API_KEY (and optional OPENROUTER_API_KEY) 100% server-side.
- *
- * Set these as Sensitive Environment Variables in Vercel (NO VITE_ prefix):
- *   GEMINI_API_KEY=...
- *   GEMINI_MODEL=gemini-2.5-flash (optional)
- *   OPENROUTER_API_KEY=... (optional fallback)
  */
 
 const RESPONSE_SCHEMA = {
@@ -54,8 +49,8 @@ export default async function handler(req, res) {
     }
   }
 
-  const systemPrompt = String(body?.systemPrompt || "").slice(0, 4000);
-  const userPrompt = String(body?.userPrompt || "").slice(0, 8000);
+  const systemPrompt = String(body?.systemPrompt || "").slice(0, 5000);
+  const userPrompt = String(body?.userPrompt || "").slice(0, 10000);
 
   if (!systemPrompt || !userPrompt) {
     return res.status(400).json({ error: "Missing prompt payload" });
@@ -91,18 +86,25 @@ async function callGemini(systemPrompt, userPrompt, apiKey) {
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
+  const generationConfig = {
+    temperature: 0.3,
+    maxOutputTokens: 2048,
+    responseMimeType: "application/json",
+    responseSchema: RESPONSE_SCHEMA,
+  };
+
+  // Disable thinking token overhead on Gemini 2.5 models so JSON is fast and never truncated
+  if (model.includes("2.5")) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       system_instruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 1200,
-        responseMimeType: "application/json",
-        responseSchema: RESPONSE_SCHEMA,
-      },
+      generationConfig,
     }),
   });
 
@@ -116,16 +118,25 @@ async function callGemini(systemPrompt, userPrompt, apiKey) {
     throw new Error(`Gemini request failed (${response.status}).`);
   }
 
-  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const rawText =
+    parts
+      .filter((p) => typeof p?.text === "string" && !p.thought)
+      .map((p) => p.text)
+      .join("")
+      .trim() ||
+    parts.find((p) => typeof p?.text === "string")?.text?.trim() ||
+    "";
+
   if (!rawText) {
-    throw new Error("Empty response from Gemini AI.");
+    throw new Error("Empty response from Gemini AI. Please try again.");
   }
 
-  const parsed = parseAIResponse(rawText);
-  if (!parsed?.primary?.name || !Array.isArray(parsed.pairings)) {
-    throw new Error("Unexpected JSON shape from Gemini AI.");
+  const normalized = normalizeSuggestion(parseAIResponse(rawText) || recoverTruncatedJSON(rawText));
+  if (!normalized) {
+    throw new Error("Could not parse Gemini AI palette response. Please try again.");
   }
-  return parsed;
+  return normalized;
 }
 
 async function callOpenRouter(systemPrompt, userPrompt, apiKey) {
@@ -138,7 +149,7 @@ async function callOpenRouter(systemPrompt, userPrompt, apiKey) {
     },
     body: JSON.stringify({
       model: "openrouter/free",
-      max_tokens: 1500,
+      max_tokens: 1800,
       temperature: 0.3,
       messages: [
         { role: "system", content: systemPrompt },
@@ -155,44 +166,112 @@ async function callOpenRouter(systemPrompt, userPrompt, apiKey) {
     throw new Error(`AI request failed (${response.status}).`);
   }
 
-  const rawText = data?.choices?.[0]?.message?.content;
-  const parsed = rawText ? parseAIResponse(rawText) : null;
-  if (!parsed?.primary?.name || !Array.isArray(parsed.pairings)) {
-    throw new Error("Unexpected JSON shape from AI.");
+  const rawText = data?.choices?.[0]?.message?.content || "";
+  const normalized = normalizeSuggestion(parseAIResponse(rawText) || recoverTruncatedJSON(rawText));
+  if (!normalized) {
+    throw new Error("Could not parse AI palette response. Please try again.");
   }
-  return parsed;
+  return normalized;
+}
+
+function normalizeSuggestion(obj) {
+  if (!obj || typeof obj !== "object") return null;
+
+  const rawPrimary = obj.primary || obj.primary_color || obj.primaryColor || obj.main;
+  if (!rawPrimary || !rawPrimary.name) return null;
+
+  const primary = {
+    name: String(rawPrimary.name).trim(),
+    code: String(rawPrimary.code || "—").trim(),
+    hex: sanitizeHex(rawPrimary.hex) || "#88C0E0",
+    use: String(rawPrimary.use || "Main walls").trim(),
+  };
+
+  const rawPairings = Array.isArray(obj.pairings)
+    ? obj.pairings
+    : Array.isArray(obj.secondary)
+    ? obj.secondary
+    : [];
+
+  const pairings = rawPairings
+    .filter((p) => p && p.name)
+    .map((p) => ({
+      name: String(p.name).trim(),
+      code: String(p.code || "—").trim(),
+      hex: sanitizeHex(p.hex) || "#F5E6C8",
+      use: String(p.use || "Accent wall").trim(),
+    }));
+
+  if (pairings.length === 0) {
+    pairings.push({ name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" });
+  }
+
+  const reason =
+    String(obj.reason || obj.explanation || "").trim() ||
+    `${primary.name} pairs cleanly with a Brilliant White ceiling to give your space a balanced, refined Nigerian finish.`;
+
+  return { primary, pairings, reason };
+}
+
+function sanitizeHex(val) {
+  if (typeof val !== "string") return "";
+  const trimmed = val.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toUpperCase();
+  if (/^[0-9a-fA-F]{6}$/.test(trimmed)) return `#${trimmed.toUpperCase()}`;
+  return "";
 }
 
 function parseAIResponse(raw) {
+  if (!raw) return null;
   try {
     const parsed = JSON.parse(raw.trim());
-    if (parsed.primary) return parsed;
+    if (parsed) return parsed;
   } catch {
     /* continue */
   }
-
   try {
     const stripped = raw
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/i, "")
       .replace(/\s*```$/i, "")
       .trim();
-    const parsed = JSON.parse(stripped);
-    if (parsed.primary) return parsed;
+    return JSON.parse(stripped);
   } catch {
     /* continue */
   }
-
   try {
     const start = raw.indexOf("{");
     const end = raw.lastIndexOf("}");
     if (start !== -1 && end !== -1 && end > start) {
-      const parsed = JSON.parse(raw.slice(start, end + 1));
-      if (parsed.primary) return parsed;
+      return JSON.parse(raw.slice(start, end + 1));
     }
   } catch {
     /* continue */
   }
-
   return null;
+}
+
+function recoverTruncatedJSON(raw) {
+  if (!raw) return null;
+  try {
+    const nameMatch = raw.match(/"name"\s*:\s*"([^"]+)"/);
+    const codeMatch = raw.match(/"code"\s*:\s*"([^"]+)"/);
+    const hexMatch = raw.match(/"hex"\s*:\s*"([^"]+)"/);
+    const reasonMatch = raw.match(/"reason"\s*:\s*"([^"]+)"/);
+    if (!nameMatch) return null;
+    return {
+      primary: {
+        name: nameMatch[1],
+        code: codeMatch?.[1] || "—",
+        hex: hexMatch?.[1] || "#88C0E0",
+        use: "Main walls",
+      },
+      pairings: [{ name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" }],
+      reason:
+        reasonMatch?.[1] ||
+        "This shade balances light and warmth beautifully for your room.",
+    };
+  } catch {
+    return null;
+  }
 }

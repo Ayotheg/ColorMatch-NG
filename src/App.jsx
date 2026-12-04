@@ -21,9 +21,9 @@ import NotFound from "./screens/NotFound";
 
 function App() {
   return (
-    <div className="min-h-screen bg-[#EBE5DC] antialiased font-body flex justify-center sm:py-4">
+    <div className="h-[100dvh] w-full overflow-hidden bg-[#EBE5DC] antialiased font-body flex justify-center sm:items-center sm:p-4">
       {/* Main Responsive Mobile / Tablet App Frame */}
-      <div className="w-full max-w-[440px] h-screen sm:h-[calc(100vh-2rem)] sm:max-h-[920px] sm:rounded-[38px] sm:border sm:border-white/80 bg-bg shadow-[0_24px_70px_rgba(26,20,14,0.16)] relative overflow-hidden flex flex-col mx-auto transition-all duration-300">
+      <div className="w-full max-w-[440px] h-full sm:max-h-[880px] sm:rounded-[38px] sm:border sm:border-white/80 bg-bg shadow-[0_24px_70px_rgba(26,20,14,0.16)] relative overflow-hidden flex flex-col mx-auto transition-all duration-300">
         <AuthProvider>
           <NavbarProvider>
             <QuizProvider>

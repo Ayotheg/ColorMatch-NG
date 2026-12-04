@@ -1,17 +1,72 @@
 import { buildPrompt } from "./buildPrompt";
+import { emulsionColors, texcoatColors } from "../data/colors";
+
+const ALL_CATALOG_COLORS = [...emulsionColors, ...texcoatColors];
+
+function enrichColorWithCatalog(colorObj) {
+  if (!colorObj) return colorObj;
+  const match = ALL_CATALOG_COLORS.find(
+    (c) =>
+      (colorObj.code && c.code.toLowerCase() === String(colorObj.code).toLowerCase()) ||
+      (colorObj.name && c.name.toLowerCase() === String(colorObj.name).toLowerCase())
+  );
+
+  if (!match) return colorObj;
+
+  return {
+    ...colorObj,
+    code: colorObj.code && colorObj.code !== "—" ? colorObj.code : match.code,
+    hex:
+      colorObj.hex && /^#[0-9a-fA-F]{6}$/.test(colorObj.hex)
+        ? colorObj.hex.toUpperCase()
+        : match.hex.toUpperCase(),
+  };
+}
+
+function finalizeResult(raw) {
+  if (!raw?.primary?.name) return null;
+  const primary = enrichColorWithCatalog({
+    name: String(raw.primary.name).trim(),
+    code: String(raw.primary.code || "—").trim(),
+    hex: raw.primary.hex || "#88C0E0",
+    use: raw.primary.use || "Main walls",
+  });
+
+  const pairings = (Array.isArray(raw.pairings) ? raw.pairings : [])
+    .filter((p) => p && p.name)
+    .map((p) =>
+      enrichColorWithCatalog({
+        name: String(p.name).trim(),
+        code: String(p.code || "—").trim(),
+        hex: p.hex || "#F5E6C8",
+        use: p.use || "Accent wall",
+      })
+    );
+
+  if (pairings.length === 0) {
+    pairings.push({ name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" });
+  }
+
+  return {
+    primary,
+    pairings,
+    reason:
+      String(raw.reason || "").trim() ||
+      `${primary.name} pairs cleanly with a Brilliant White ceiling to suit your room's light and daily use.`,
+  };
+}
 
 /**
  * Primary path: calls our server-side Vercel Function (/api/suggest) so
  * GEMINI_API_KEY stays completely secret on the server (no VITE_ prefix).
  *
- * Local dev fallback: if running plain `npm run dev` (without `vercel dev`)
- * and /api/suggest returns 404, falls back to local VITE_GEMINI_API_KEY or
- * VITE_OPENROUTER_API_KEY if provided in `.env`.
+ * Local dev fallback: only runs when /api/suggest does not exist (HTTP 404 on plain `npm run dev`).
  */
 export async function getColorSuggestion(quizState) {
   const { systemPrompt, userPrompt } = buildPrompt(quizState);
 
-  // 1. Try server-side Vercel serverless function (/api/suggest) first
+  let endpointMissing = false;
+
   try {
     const res = await fetch("/api/suggest", {
       method: "POST",
@@ -24,32 +79,27 @@ export async function getColorSuggestion(quizState) {
 
     if (res.ok && isJson) {
       const data = await res.json();
-      if (data?.primary?.name && Array.isArray(data?.pairings)) {
-        return data;
-      }
+      const finalized = finalizeResult(data);
+      if (finalized) return finalized;
+      throw new Error("AI returned an unexpected format. Please try again.");
     }
 
-    // If /api/suggest exists and returned a real JSON error (not a Vite 404 HTML page),
-    // surface that error directly unless we're in local dev with a fallback key.
-    if (res.status !== 404 && isJson) {
+    if (res.status === 404) {
+      endpointMissing = true;
+    } else if (isJson) {
       const errBody = await res.json();
-      throw new Error(errBody?.error || `Server request failed (${res.status}).`);
+      throw new Error(errBody?.error || `Server error (${res.status}). Please try again.`);
+    } else {
+      throw new Error(`Server error (${res.status}). Please try again.`);
     }
   } catch (err) {
-    // Re-throw real server errors; only swallow network/404 when falling back locally
-    const hasLocalKey = Boolean(
-      import.meta.env.VITE_GEMINI_API_KEY?.trim() ||
-        import.meta.env.VITE_OPENROUTER_API_KEY?.trim()
-    );
-    if (!hasLocalKey) {
-      throw new Error(
-        err?.message ||
-          "Could not reach /api/suggest. On Vercel, add GEMINI_API_KEY as a Sensitive Environment Variable. Locally, run `vercel dev` or add VITE_GEMINI_API_KEY to `.env`."
-      );
+    if (!endpointMissing) {
+      // Surface real /api/suggest errors directly instead of falling back to stale client keys
+      throw err;
     }
   }
 
-  // 2. Local dev fallback (when running `npm run dev` without `vercel dev`)
+  // Local Vite dev fallback (only reached if /api/suggest returned 404)
   const geminiKey = import.meta.env.VITE_GEMINI_API_KEY?.trim();
   const openRouterKey = import.meta.env.VITE_OPENROUTER_API_KEY?.trim();
 
@@ -62,7 +112,7 @@ export async function getColorSuggestion(quizState) {
   }
 
   throw new Error(
-    "No AI key configured. On Vercel, set GEMINI_API_KEY (Sensitive, no VITE_ prefix). Locally, run `vercel dev` or add VITE_GEMINI_API_KEY to `.env`."
+    "No AI key configured. On Vercel, add GEMINI_API_KEY as a Sensitive Environment Variable. Locally, run `vercel dev` or add VITE_GEMINI_API_KEY to `.env`."
   );
 }
 
@@ -72,17 +122,22 @@ async function callGeminiDirect(systemPrompt, userPrompt, apiKey) {
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
+  const generationConfig = {
+    temperature: 0.3,
+    maxOutputTokens: 2048,
+    responseMimeType: "application/json",
+  };
+  if (model.includes("2.5")) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       system_instruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 1200,
-        responseMimeType: "application/json",
-      },
+      generationConfig,
     }),
   });
   const data = await response.json();
@@ -94,12 +149,19 @@ async function callGeminiDirect(systemPrompt, userPrompt, apiKey) {
     throw new Error(`Gemini request failed (${response.status}).`);
   }
 
-  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  const parsed = rawText ? parseAIResponse(rawText) : null;
-  if (!parsed?.primary?.name || !Array.isArray(parsed.pairings)) {
-    throw new Error("Unexpected response format from Gemini AI.");
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const rawText =
+    parts
+      .filter((p) => typeof p?.text === "string" && !p.thought)
+      .map((p) => p.text)
+      .join("")
+      .trim() || "";
+
+  const finalized = finalizeResult(parseAIResponse(rawText) || recoverTruncatedJSON(rawText));
+  if (!finalized) {
+    throw new Error("Could not parse Gemini AI response. Please try again.");
   }
-  return parsed;
+  return finalized;
 }
 
 async function callOpenRouterDirect(systemPrompt, userPrompt, apiKey) {
@@ -113,7 +175,7 @@ async function callOpenRouterDirect(systemPrompt, userPrompt, apiKey) {
     },
     body: JSON.stringify({
       model: "openrouter/free",
-      max_tokens: 1500,
+      max_tokens: 1800,
       temperature: 0.3,
       messages: [
         { role: "system", content: systemPrompt },
@@ -130,18 +192,28 @@ async function callOpenRouterDirect(systemPrompt, userPrompt, apiKey) {
     throw new Error(`Request failed (${response.status}).`);
   }
 
-  const rawText = data?.choices?.[0]?.message?.content;
-  const parsed = rawText ? parseAIResponse(rawText) : null;
-  if (!parsed?.primary?.name || !Array.isArray(parsed.pairings)) {
-    throw new Error("Incomplete suggestion from AI.");
+  const rawText = data?.choices?.[0]?.message?.content || "";
+  const finalized = finalizeResult(parseAIResponse(rawText) || recoverTruncatedJSON(rawText));
+  if (!finalized) {
+    throw new Error("Could not parse AI response. Please try again.");
   }
-  return parsed;
+  return finalized;
 }
 
 function parseAIResponse(raw) {
+  if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw.trim());
-    if (parsed.primary) return parsed;
+    return JSON.parse(raw.trim());
+  } catch {
+    /* continue */
+  }
+  try {
+    const stripped = raw
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim();
+    return JSON.parse(stripped);
   } catch {
     /* continue */
   }
@@ -149,11 +221,35 @@ function parseAIResponse(raw) {
     const start = raw.indexOf("{");
     const end = raw.lastIndexOf("}");
     if (start !== -1 && end !== -1 && end > start) {
-      const parsed = JSON.parse(raw.slice(start, end + 1));
-      if (parsed.primary) return parsed;
+      return JSON.parse(raw.slice(start, end + 1));
     }
   } catch {
     /* continue */
   }
   return null;
+}
+
+function recoverTruncatedJSON(raw) {
+  if (!raw) return null;
+  try {
+    const nameMatch = raw.match(/"name"\s*:\s*"([^"]+)"/);
+    const codeMatch = raw.match(/"code"\s*:\s*"([^"]+)"/);
+    const hexMatch = raw.match(/"hex"\s*:\s*"([^"]+)"/);
+    const reasonMatch = raw.match(/"reason"\s*:\s*"([^"]+)"/);
+    if (!nameMatch) return null;
+    return {
+      primary: {
+        name: nameMatch[1],
+        code: codeMatch?.[1] || "—",
+        hex: hexMatch?.[1] || "#88C0E0",
+        use: "Main walls",
+      },
+      pairings: [{ name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" }],
+      reason:
+        reasonMatch?.[1] ||
+        "This shade balances light and warmth beautifully for your room.",
+    };
+  } catch {
+    return null;
+  }
 }

@@ -112,12 +112,12 @@ export default function SavedPalettes() {
   };
 
   return (
-    <div className="flex-1 flex flex-col">
-      <div className="flex-1 px-5 pt-2 pb-6">
-        <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-text-soft mb-1">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-1 pb-4 scrollbar-none">
+        <p className="font-button text-[9.5px] font-bold tracking-[0.09em] uppercase text-text-soft mb-0.5">
           {user ? "CLOUD COLOR VAULT" : "LOCAL STUDIO VAULT"}
         </p>
-        <h1 className="font-title text-[29px] font-black text-text mb-4">
+        <h1 className="font-title text-[26px] font-black text-text mb-3">
           Your <span className="font-brand font-extrabold text-primary">Palettes</span>
         </h1>
 

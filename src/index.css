@@ -38,7 +38,11 @@
 
 @layer base {
   html,
-  body {
+  body,
+  #root {
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
     background-color: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-body);

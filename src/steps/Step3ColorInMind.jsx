@@ -54,19 +54,16 @@ export default function Step3ColorInMind() {
   const [searchQuery, setSearchQuery] = useState("");
   const [describeMode, setDescribeMode] = useState(hasColorInMind === "describe");
 
-  const handleBack = () => {
-    if (quizState.room === "Exterior") {
-      navigate("/exterior");
-    } else if (quizState.room === "Bedroom" || quizState.room === "Living Room") {
-      navigate("/step2-who-is-it");
-    } else {
-      navigate("/step1-room");
-    }
-  };
-
   useEffect(() => {
+    const goBack = () => {
+      if (quizState.room === "Exterior") navigate("/exterior");
+      else if (quizState.room === "Bedroom" || quizState.room === "Living Room")
+        navigate("/step2-who-is-it");
+      else navigate("/step1-room");
+    };
+
     setNavbar({
-      left: <GlassBackButton onClick={handleBack} />,
+      left: <GlassBackButton onClick={goBack} />,
       center: <BrandLockup onClick={() => navigate("/")} />,
       right: <GlassAccountChip />,
     });
@@ -107,20 +104,18 @@ export default function Step3ColorInMind() {
       : "Continue";
 
   return (
-    <div className="flex-1 flex flex-col px-5 pt-1 pb-6">
-      <div className="flex-1">
-        <h1 className="font-title text-[31px] font-black text-text leading-[1.07] mb-2">
-          Have a <span className="font-brand font-extrabold text-primary">color</span>
-          <br />
-          in mind?
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-1 pb-3 scrollbar-none">
+        <h1 className="font-title text-[25px] sm:text-[27px] font-black text-text leading-[1.08] mb-1">
+          Have a <span className="font-brand font-extrabold text-primary">color</span> in mind?
         </h1>
-        <p className="font-body text-[14px] text-text-muted leading-relaxed mb-4">
-          Pick from the Nigerian Finecoat/Shield chart, describe a mood, or let AI decide.
+        <p className="font-body text-[12.5px] text-text-muted leading-snug mb-3">
+          Pick from the Nigerian paint chart, describe a mood, or let AI decide.
         </p>
 
-        {/* Always-visible Frosted Pill Search */}
-        <label className="flex items-center gap-2.5 bg-white/85 backdrop-blur-md border border-white shadow-xs rounded-full px-4 py-2.5 mb-3 focus-within:border-primary transition-all">
-          <Search size={15} className="text-text-soft shrink-0" />
+        {/* Compact Search */}
+        <label className="flex items-center gap-2 bg-white/85 backdrop-blur-md border border-white shadow-xs rounded-full px-3.5 py-2 mb-2.5 focus-within:border-primary transition-all">
+          <Search size={14} className="text-text-soft shrink-0" />
           <input
             type="text"
             value={searchQuery}
@@ -134,20 +129,20 @@ export default function Step3ColorInMind() {
               onClick={() => setSearchQuery("")}
               className="text-text-soft hover:text-text cursor-pointer"
             >
-              <X size={14} />
+              <X size={13} />
             </button>
           )}
         </label>
 
         {/* Family Pills */}
         {!searchQuery && (
-          <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 mb-3.5">
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 mb-2.5">
             {FAMILIES.map((fam) => (
               <button
                 key={fam.id}
                 type="button"
                 onClick={() => setActiveFamily(fam.id)}
-                className={`shrink-0 font-heading text-[11.5px] font-semibold px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
+                className={`shrink-0 font-heading text-[11px] font-semibold px-3 py-1 rounded-full transition-all cursor-pointer ${
                   activeFamily === fam.id
                     ? "bg-primary text-white shadow-sm"
                     : "bg-white/80 text-text-muted border border-border/80 hover:text-text"
@@ -159,10 +154,10 @@ export default function Step3ColorInMind() {
           </div>
         )}
 
-        {/* 3x3 Swatch Grid */}
+        {/* Compact 4-column Swatch Grid (fits 8-12 colors without scrolling!) */}
         {filteredColors.length === 0 ? (
-          <div className="atelier-card p-6 rounded-[22px] text-center mb-4">
-            <p className="font-body text-sm text-text-muted">
+          <div className="atelier-card p-4 rounded-[18px] text-center mb-3">
+            <p className="font-body text-xs text-text-muted">
               No chart colors matched —{" "}
               <button
                 type="button"
@@ -170,12 +165,12 @@ export default function Step3ColorInMind() {
                 className="text-primary font-semibold underline cursor-pointer"
               >
                 describe your color vibe
-              </button>{" "}
-              instead.
+              </button>
+              .
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2.5 mb-4">
+          <div className="grid grid-cols-4 gap-2 mb-3">
             {filteredColors.map((item) => {
               const isSelected = selectedColor === item.name && hasColorInMind === true;
               return (
@@ -183,28 +178,28 @@ export default function Step3ColorInMind() {
                   key={item.code}
                   type="button"
                   onClick={() => handleColorPick(item.name)}
-                  className={`text-left p-2 rounded-[18px] transition-all duration-200 cursor-pointer ${
+                  className={`text-left p-1.5 rounded-[14px] transition-all duration-200 cursor-pointer ${
                     isSelected
-                      ? "atelier-card-selected -translate-y-0.5"
-                      : "atelier-card hover:shadow-md"
+                      ? "atelier-card-selected"
+                      : "atelier-card hover:shadow-sm"
                   }`}
                 >
                   <div
-                    className="aspect-square rounded-[12px] w-full border border-black/6 relative mb-1.5 shadow-inner"
+                    className="aspect-square rounded-[9px] w-full border border-black/6 relative mb-1 shadow-inner"
                     style={{ backgroundColor: item.hex }}
                   >
                     {isSelected && (
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="w-6 h-6 rounded-full bg-white text-primary flex items-center justify-center shadow-md">
-                          <Check size={13} strokeWidth={3} />
+                        <span className="w-5 h-5 rounded-full bg-white text-primary flex items-center justify-center shadow-md">
+                          <Check size={11} strokeWidth={3} />
                         </span>
                       </div>
                     )}
                   </div>
-                  <div className="font-title text-[11.5px] font-bold text-text truncate">
+                  <div className="font-title text-[10.5px] font-bold text-text truncate leading-tight">
                     {item.name}
                   </div>
-                  <div className="font-num text-[10.5px] font-bold text-text-soft">
+                  <div className="font-num text-[9.5px] font-bold text-text-soft">
                     {item.code}
                   </div>
                 </button>
@@ -213,87 +208,75 @@ export default function Step3ColorInMind() {
           </div>
         )}
 
-        {/* OR Separator */}
-        <div className="separator-or my-4">OR CHOOSE ANOTHER WAY</div>
-
-        {/* Describe your vibe */}
-        <div className="space-y-2.5">
+        {/* Compact Quick Alternatives */}
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={handleDescribeMode}
-            className={`w-full text-left p-3.5 rounded-[20px] flex items-center gap-3 transition-all cursor-pointer ${
-              describeMode ? "atelier-card-selected" : "atelier-card hover:shadow-md"
+            className={`text-left p-2.5 rounded-[16px] flex items-center gap-2 transition-all cursor-pointer ${
+              describeMode ? "atelier-card-selected" : "atelier-card hover:shadow-sm"
             }`}
           >
             <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                 describeMode ? "bg-primary text-white" : "bg-primary-soft text-primary"
               }`}
             >
-              <PenLine size={18} />
+              <PenLine size={15} />
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="font-title text-[14.5px] font-extrabold text-text">
-                Describe your color vibe
+            <div className="min-w-0">
+              <div className="font-title text-[12px] font-extrabold text-text leading-tight">
+                Describe vibe
               </div>
-              <div className="font-body text-[11.5px] text-text-muted truncate">
-                "Dusty sage", "warm Lagos terracotta"...
+              <div className="font-body text-[10px] text-text-muted truncate">
+                Type mood
               </div>
             </div>
-            <ChevronRight
-              size={16}
-              className={describeMode ? "text-primary" : "text-text-soft"}
-            />
           </button>
 
-          {describeMode && (
-            <div className="pt-0.5 pb-1">
-              <textarea
-                rows={3}
-                value={describeText}
-                onChange={(e) => setAnswer("colorDescription", e.target.value)}
-                placeholder="Describe the mood or shade you're picturing..."
-                className="w-full bg-white border-2 border-primary/35 focus:border-primary rounded-[18px] px-4 py-3 text-xs font-body text-text placeholder:text-text-soft resize-none focus:outline-none shadow-xs"
-              />
-            </div>
-          )}
-
-          {/* Let AI decide */}
           <button
             type="button"
             onClick={handleNoPreference}
-            className={`w-full text-left p-3.5 rounded-[20px] flex items-center gap-3 transition-all cursor-pointer ${
+            className={`text-left p-2.5 rounded-[16px] flex items-center gap-2 transition-all cursor-pointer ${
               hasColorInMind === false
                 ? "atelier-card-selected"
-                : "atelier-card hover:shadow-md"
+                : "atelier-card hover:shadow-sm"
             }`}
           >
             <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                 hasColorInMind === false
                   ? "bg-primary text-white"
                   : "bg-secondary-light text-secondary"
               }`}
             >
-              <Sparkles size={18} />
+              <Sparkles size={15} />
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="font-title text-[14.5px] font-extrabold text-text">
-                No preference — let AI decide
+            <div className="min-w-0">
+              <div className="font-title text-[12px] font-extrabold text-text leading-tight">
+                Let AI decide
               </div>
-              <div className="font-body text-[11.5px] text-text-muted">
-                Curated from your room &amp; lighting context
+              <div className="font-body text-[10px] text-text-muted truncate">
+                Auto-match
               </div>
             </div>
-            <ChevronRight
-              size={16}
-              className={hasColorInMind === false ? "text-primary" : "text-text-soft"}
-            />
           </button>
         </div>
+
+        {describeMode && (
+          <div className="mt-2.5">
+            <textarea
+              rows={2}
+              value={describeText}
+              onChange={(e) => setAnswer("colorDescription", e.target.value)}
+              placeholder="e.g. Dusty sage, warm Lagos terracotta, soft coastal cream..."
+              className="w-full bg-white border-2 border-primary/35 focus:border-primary rounded-[16px] px-3.5 py-2.5 text-xs font-body text-text placeholder:text-text-soft resize-none focus:outline-none shadow-xs"
+            />
+          </div>
+        )}
       </div>
 
-      <div className="sticky bottom-0 pt-4 pb-1 mt-4 z-30">
+      <div className="shrink-0 px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-bg via-bg/95 to-transparent">
         <Button to="/step4-matching" label={ctaLabel} disabled={!canContinue} />
       </div>
     </div>

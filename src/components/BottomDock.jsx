@@ -22,8 +22,8 @@ export default function BottomDock() {
   };
 
   return (
-    <div className="sticky bottom-0 left-0 right-0 px-4 pt-2 pb-5 z-40 pointer-events-none mt-auto">
-      <div className="flex items-center gap-2.5 max-w-md mx-auto pointer-events-auto">
+    <div className="shrink-0 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] z-40 bg-gradient-to-t from-bg via-bg/90 to-transparent">
+      <div className="flex items-center gap-2.5 max-w-md mx-auto">
         <nav
           aria-label="Primary Tabs"
           className="flex-1 flex items-center justify-between p-1.5 rounded-full liquid-glass-dock"

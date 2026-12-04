@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Blinds,
@@ -17,6 +17,7 @@ import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { BrandLockup, GlassBackButton, GlassAccountChip } from "../components/Navbar";
 import Button from "../components/Button";
+import { emulsionColors } from "../data/colors";
 
 const MATCHING_OPTIONS = {
   default: [
@@ -46,22 +47,29 @@ const MATCHING_OPTIONS = {
   ],
 };
 
-const QUICK_TONES = [
-  { hex: "#D1B390", label: "Warm Oak / Linen" },
-  { hex: "#8D6E63", label: "Walnut / Brown Wood" },
-  { hex: "#E8E2D8", label: "Cream Porcelain Tile" },
-  { hex: "#4B5563", label: "Charcoal / Slate" },
-  { hex: "#1E4D3B", label: "Deep Forest Green" },
-  { hex: "#2C3E50", label: "Navy / Midnight" },
+const CHART_FAMILIES = [
+  { id: "all", label: "Popular" },
+  { id: "white", label: "Whites" },
+  { id: "cream", label: "Creams" },
+  { id: "beige", label: "Beiges" },
+  { id: "brown", label: "Browns" },
+  { id: "grey", label: "Greys" },
+  { id: "blue", label: "Blues" },
+  { id: "green", label: "Greens" },
+  { id: "red", label: "Reds" },
 ];
+
+const POPULAR_TAGS = ["popular", "versatile", "classic", "earthy"];
 
 export default function Step4Matching() {
   const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
 
+  const [activeFamily, setActiveFamily] = useState("all");
+
   const selectedMatching = quizState.matching || [];
-  const selectedColor = quizState.matchingColor || "#D1B390";
+  const selectedColor = quizState.matchingColor || "#F5E6C8";
   const room = quizState.room || "";
   const selectionTypes = MATCHING_OPTIONS[room] || MATCHING_OPTIONS.default;
 
@@ -75,16 +83,6 @@ export default function Step4Matching() {
       right: <GlassAccountChip />,
     });
   }, [setNavbar, navigate]);
-
-  useEffect(() => {
-    const validIds = selectionTypes.map((t) => t.id);
-    const cleaned = selectedMatching.filter(
-      (id) => id === "Nothing" || validIds.includes(id)
-    );
-    if (cleaned.length !== selectedMatching.length) {
-      setAnswer("matching", cleaned);
-    }
-  }, [room]);
 
   const toggleSelection = (id) => {
     if (id === "Nothing") {
@@ -106,29 +104,32 @@ export default function Step4Matching() {
     } else {
       setAnswer("matching", next);
       if (!quizState.matchingColor) {
-        setAnswer("matchingColor", "#D1B390");
+        setAnswer("matchingColor", "#F5E6C8");
       }
     }
   };
 
-  const activeToneName =
-    QUICK_TONES.find((t) => t.hex.toLowerCase() === selectedColor.toLowerCase())?.label ||
-    "Custom Element Shade";
+  const chartColors =
+    activeFamily === "all"
+      ? emulsionColors.filter((c) => c.tags?.some((t) => POPULAR_TAGS.includes(t)))
+      : emulsionColors.filter((c) => c.family === activeFamily);
+
+  const matchedChartItem = emulsionColors.find(
+    (c) => c.hex.toLowerCase() === selectedColor.toLowerCase()
+  );
 
   return (
-    <div className="flex-1 flex flex-col px-5 pt-1 pb-6">
-      <div className="flex-1">
-        <h1 className="font-title text-[31px] font-black text-text leading-[1.07] mb-2">
-          Matching <span className="font-brand font-extrabold text-primary">existing</span>
-          <br />
-          elements?
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-1 pb-3 scrollbar-none">
+        <h1 className="font-title text-[25px] sm:text-[27px] font-black text-text leading-[1.08] mb-1">
+          Matching <span className="font-brand font-extrabold text-primary">existing</span> elements?
         </h1>
-        <p className="font-body text-[14px] text-text-muted leading-relaxed mb-5">
-          Select anything already in the room so our palette harmonizes with it seamlessly.
+        <p className="font-body text-[12.5px] text-text-muted leading-snug mb-3">
+          Select items already in your space and pick their closest shade from our paint chart.
         </p>
 
-        {/* Multi-select grid */}
-        <div className="grid grid-cols-2 gap-3 mb-3">
+        {/* Compact 2x2 Element Grid */}
+        <div className="grid grid-cols-2 gap-2.5 mb-2.5">
           {selectionTypes.map((item) => {
             const Icon = item.icon;
             const isSelected = selectedMatching.includes(item.id);
@@ -137,94 +138,125 @@ export default function Step4Matching() {
                 key={item.id}
                 type="button"
                 onClick={() => toggleSelection(item.id)}
-                className={`text-left p-4 rounded-[24px] min-h-[110px] flex flex-col justify-between relative transition-all duration-300 cursor-pointer ${
+                className={`text-left py-3 px-3 rounded-[18px] flex items-center gap-2.5 relative transition-all duration-200 cursor-pointer ${
                   isSelected
-                    ? "atelier-card-selected -translate-y-0.5"
-                    : "atelier-card hover:shadow-md"
+                    ? "atelier-card-selected"
+                    : "atelier-card hover:shadow-sm"
                 }`}
               >
-                {isSelected ? (
-                  <span className="w-[22px] h-[22px] rounded-full bg-primary text-white flex items-center justify-center absolute top-3.5 right-3.5">
-                    <Check size={13} strokeWidth={3} />
-                  </span>
-                ) : (
-                  <span className="w-[22px] h-[22px] rounded-full border border-[#D5CCC0] bg-white/80 absolute top-3.5 right-3.5" />
-                )}
-
                 <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                     isSelected
-                      ? "bg-primary-soft text-primary"
+                      ? "bg-primary text-white"
                       : "bg-surface-alt text-text-muted"
                   }`}
                 >
-                  <Icon size={20} strokeWidth={1.85} />
+                  <Icon size={17} strokeWidth={1.9} />
                 </div>
 
-                <div className="font-title text-[15.5px] font-extrabold text-text mt-2.5">
+                <div className="font-title text-[13.5px] font-extrabold text-text pr-4 truncate">
                   {item.label}
                 </div>
+
+                {isSelected && (
+                  <span className="w-[18px] h-[18px] rounded-full bg-primary text-white flex items-center justify-center absolute top-2.5 right-2.5">
+                    <Check size={11} strokeWidth={3} />
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* Inline Element Tone Selector */}
+        {/* Default Nigerian Paint Color Chart Picker for Existing Elements */}
         {hasRealElements && (
-          <div className="atelier-card p-4 rounded-[22px] border-primary/25 bg-[#FFFDF9] mb-3">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div>
-                <p className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-primary">
-                  ELEMENT TONE
+          <div className="atelier-card p-3 rounded-[20px] border-primary/25 bg-[#FFFDF9] mb-2.5">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="min-w-0">
+                <p className="font-button text-[8.5px] font-bold tracking-[0.08em] uppercase text-primary">
+                  ELEMENT COLOR (DEFAULT CHART)
                 </p>
-                <div className="font-title text-[15px] font-extrabold text-text mt-0.5">
-                  {activeToneName}
+                <div className="font-title text-[13.5px] font-extrabold text-text truncate">
+                  {matchedChartItem
+                    ? `${matchedChartItem.name} (${matchedChartItem.code})`
+                    : "Custom Element Shade"}
                 </div>
               </div>
-              <div className="inline-flex items-center gap-1.5 bg-surface-alt px-3 py-1.5 rounded-full font-num text-[11.5px] font-bold text-text">
-                <Pipette size={13} className="text-primary" />
-                <span>{selectedColor.toUpperCase()}</span>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div className="inline-flex items-center gap-1 bg-surface-alt px-2.5 py-1 rounded-full font-num text-[10.5px] font-bold text-text">
+                  <Pipette size={11} className="text-primary" />
+                  <span>{selectedColor.toUpperCase()}</span>
+                </div>
+                <label
+                  aria-label="Pick custom element shade"
+                  className="w-6 h-6 rounded-lg border border-white shadow-sm cursor-pointer overflow-hidden relative shrink-0"
+                  style={{
+                    background:
+                      "conic-gradient(#e66465, #f6b73c, #4d9f0c, #3f87a6, #9198e5, #e66465)",
+                  }}
+                >
+                  <input
+                    type="color"
+                    value={selectedColor}
+                    onChange={(e) => setAnswer("matchingColor", e.target.value)}
+                    className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                  />
+                </label>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {QUICK_TONES.map((tone) => {
-                  const isActive =
-                    tone.hex.toLowerCase() === selectedColor.toLowerCase();
-                  return (
-                    <button
-                      key={tone.hex}
-                      type="button"
-                      aria-label={tone.label}
-                      onClick={() => setAnswer("matchingColor", tone.hex)}
-                      className={`w-7 h-7 rounded-[9px] transition-all cursor-pointer ${
-                        isActive
-                          ? "ring-2 ring-primary ring-offset-2 ring-offset-white scale-105"
-                          : "border border-black/10 hover:scale-105"
-                      }`}
-                      style={{ backgroundColor: tone.hex }}
-                    />
-                  );
-                })}
-              </div>
+            {/* Family Filter Strip */}
+            <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1.5 mb-2">
+              {CHART_FAMILIES.map((fam) => (
+                <button
+                  key={fam.id}
+                  type="button"
+                  onClick={() => setActiveFamily(fam.id)}
+                  className={`shrink-0 font-heading text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full transition-all cursor-pointer ${
+                    activeFamily === fam.id
+                      ? "bg-primary text-white"
+                      : "bg-surface-alt text-text-muted hover:text-text"
+                  }`}
+                >
+                  {fam.label}
+                </button>
+              ))}
+            </div>
 
-              {/* Native Color Wheel Input styled as Conic Rainbow Swatch */}
-              <label
-                aria-label="Pick custom element color"
-                className="w-7 h-7 rounded-[9px] border border-white shadow-sm cursor-pointer overflow-hidden relative shrink-0"
-                style={{
-                  background:
-                    "conic-gradient(#e66465, #f6b73c, #4d9f0c, #3f87a6, #9198e5, #e66465)",
-                }}
-              >
-                <input
-                  type="color"
-                  value={selectedColor}
-                  onChange={(e) => setAnswer("matchingColor", e.target.value)}
-                  className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                />
-              </label>
+            {/* Default Paint Chart Swatches */}
+            <div className="grid grid-cols-4 gap-1.5 max-h-[146px] overflow-y-auto scrollbar-none pr-0.5">
+              {chartColors.map((c) => {
+                const isActive = c.hex.toLowerCase() === selectedColor.toLowerCase();
+                return (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => setAnswer("matchingColor", c.hex)}
+                    className={`text-left p-1 rounded-[11px] border transition-all cursor-pointer ${
+                      isActive
+                        ? "border-primary bg-primary-soft/40"
+                        : "border-black/5 bg-white hover:border-primary/30"
+                    }`}
+                  >
+                    <div
+                      className="h-7 rounded-[7px] w-full border border-black/8 relative mb-0.5"
+                      style={{ backgroundColor: c.hex }}
+                    >
+                      {isActive && (
+                        <span className="absolute inset-0 flex items-center justify-center">
+                          <span className="w-4 h-4 rounded-full bg-white text-primary flex items-center justify-center shadow">
+                            <Check size={10} strokeWidth={3} />
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-title text-[9.5px] font-bold text-text truncate leading-tight">
+                      {c.name}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -233,16 +265,16 @@ export default function Step4Matching() {
         <button
           type="button"
           onClick={() => toggleSelection("Nothing")}
-          className={`w-full text-left p-3.5 px-4 rounded-[18px] flex items-center justify-between transition-all cursor-pointer ${
+          className={`w-full text-left py-2.5 px-3.5 rounded-[16px] flex items-center justify-between transition-all cursor-pointer ${
             isNothing
               ? "atelier-card-selected"
               : "bg-surface-alt/90 border border-border/80 hover:bg-white"
           }`}
         >
-          <div className="flex items-center gap-2.5">
-            <Ban size={17} className={isNothing ? "text-primary" : "text-text-muted"} />
+          <div className="flex items-center gap-2">
+            <Ban size={15} className={isNothing ? "text-primary" : "text-text-muted"} />
             <span
-              className={`font-heading text-[13px] font-semibold ${
+              className={`font-heading text-xs font-semibold ${
                 isNothing ? "text-text" : "text-text-muted"
               }`}
             >
@@ -251,13 +283,13 @@ export default function Step4Matching() {
           </div>
           {isNothing && (
             <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center">
-              <Check size={12} strokeWidth={3} />
+              <Check size={11} strokeWidth={3} />
             </span>
           )}
         </button>
       </div>
 
-      <div className="sticky bottom-0 pt-4 pb-1 mt-4 z-30">
+      <div className="shrink-0 px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-bg via-bg/95 to-transparent">
         <Button
           to="/step5-paint-type"
           label="Continue"

@@ -10,7 +10,7 @@ const OCCUPANTS = [
   {
     id: "Family with Kids",
     tag: "HIGH DURABILITY",
-    desc: "Wipeable, deeper stain-hiding finishes",
+    desc: "Wipeable, stain-hiding finishes",
     icon: Users,
     iconBg: "bg-[#F9E8DB]",
     iconColor: "text-primary",
@@ -18,7 +18,7 @@ const OCCUPANTS = [
   {
     id: "Adults Only",
     tag: "MATTE LUXURY",
-    desc: "Rich matte textures & moody depth",
+    desc: "Rich matte & moody depth",
     icon: Heart,
     iconBg: "bg-[#E1EFE8]",
     iconColor: "text-secondary",
@@ -26,7 +26,7 @@ const OCCUPANTS = [
   {
     id: "Elderly & Calm",
     tag: "ACCESSIBLE",
-    desc: "Glare-free, warm high-visibility contrast",
+    desc: "Glare-free warm contrast",
     icon: Sun,
     iconBg: "bg-[#FBF1DC]",
     iconColor: "text-[#A66E14]",
@@ -34,7 +34,7 @@ const OCCUPANTS = [
   {
     id: "Guests & Hosting",
     tag: "IMPRESSIVE",
-    desc: "Statement tones built for traffic",
+    desc: "Statement tones for traffic",
     icon: Sparkles,
     iconBg: "bg-[#E3EFF5]",
     iconColor: "text-[#2B6A8E]",
@@ -57,18 +57,16 @@ export default function Step2WhoIsIt() {
   }, [setNavbar, navigate]);
 
   return (
-    <div className="flex-1 flex flex-col px-5 pt-1 pb-6">
-      <div className="flex-1">
-        <h1 className="font-title text-[31px] font-black text-text leading-[1.07] mb-2">
-          Who is this
-          <br />
-          <span className="font-brand font-extrabold text-primary">room</span> for?
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-1 pb-3 scrollbar-none">
+        <h1 className="font-title text-[25px] sm:text-[27px] font-black text-text leading-[1.08] mb-1">
+          Who is this <span className="font-brand font-extrabold text-primary">room</span> for?
         </h1>
-        <p className="font-body text-[14px] text-text-muted leading-relaxed mb-5">
-          We calibrate sheen, scrub-resistance, and shade depth around the people living here.
+        <p className="font-body text-[13px] text-text-muted leading-snug mb-3.5">
+          We calibrate sheen, scrub-resistance, and shade depth around who uses it.
         </p>
 
-        <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="grid grid-cols-2 gap-2.5 mb-3">
           {OCCUPANTS.map((item) => {
             const Icon = item.icon;
             const isSelected = selectedWho === item.id;
@@ -77,40 +75,40 @@ export default function Step2WhoIsIt() {
                 key={item.id}
                 type="button"
                 onClick={() => setAnswer("who", item.id)}
-                className={`text-left p-4 rounded-[24px] min-h-[180px] flex flex-col justify-between relative transition-all duration-300 cursor-pointer ${
+                className={`text-left p-3.5 rounded-[20px] min-h-[132px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
                   isSelected
-                    ? "atelier-card-selected -translate-y-0.5"
+                    ? "atelier-card-selected"
                     : "atelier-card hover:shadow-md"
                 }`}
               >
                 {isSelected ? (
-                  <span className="w-[22px] h-[22px] rounded-full bg-primary text-white flex items-center justify-center absolute top-3.5 right-3.5">
-                    <Check size={13} strokeWidth={3} />
+                  <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center absolute top-3 right-3">
+                    <Check size={12} strokeWidth={3} />
                   </span>
                 ) : (
-                  <span className="w-[22px] h-[22px] rounded-full border border-[#D5CCC0] bg-white/80 absolute top-3.5 right-3.5" />
+                  <span className="w-5 h-5 rounded-full border border-[#D5CCC0] bg-white/80 absolute top-3 right-3" />
                 )}
 
                 <div
-                  className={`w-[42px] h-[42px] rounded-[14px] flex items-center justify-center transition-colors ${
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
                     isSelected ? "bg-primary text-white" : `${item.iconBg} ${item.iconColor}`
                   }`}
                 >
-                  <Icon size={20} strokeWidth={1.85} />
+                  <Icon size={18} strokeWidth={1.9} />
                 </div>
 
-                <div className="mt-3">
+                <div className="mt-2.5">
                   <span
-                    className={`font-button text-[8.5px] font-extrabold tracking-[0.08em] uppercase ${
+                    className={`font-button text-[8px] font-extrabold tracking-[0.08em] uppercase ${
                       isSelected ? "text-primary" : "text-text-soft"
                     }`}
                   >
                     {item.tag}
                   </span>
-                  <div className="font-title text-[15.5px] font-extrabold text-text mt-1 leading-snug">
+                  <div className="font-title text-[14.5px] font-extrabold text-text mt-0.5 leading-tight">
                     {item.id}
                   </div>
-                  <p className="font-body text-[11.5px] text-text-muted mt-1 leading-snug">
+                  <p className="font-body text-[11px] text-text-muted mt-0.5 leading-snug">
                     {item.desc}
                   </p>
                 </div>
@@ -119,17 +117,17 @@ export default function Step2WhoIsIt() {
           })}
         </div>
 
-        <div className="bg-white/70 backdrop-blur-md border border-white/95 rounded-[18px] p-3.5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
-            <ShieldCheck size={18} />
+        <div className="bg-white/70 backdrop-blur-md border border-white/95 rounded-[16px] p-3 flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+            <ShieldCheck size={16} />
           </div>
-          <p className="font-body text-xs text-text-muted leading-snug">
-            Homes with young children automatically receive satin &amp; mid-tone recommendations that hide fingerprints.
+          <p className="font-body text-[11.5px] text-text-muted leading-snug">
+            Homes with kids get satin &amp; mid-tone suggestions that hide marks.
           </p>
         </div>
       </div>
 
-      <div className="sticky bottom-0 pt-4 pb-1 mt-4 z-30">
+      <div className="shrink-0 px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-bg via-bg/95 to-transparent">
         <Button to="/step3-color-in-mind" label="Continue" disabled={!selectedWho} />
       </div>
     </div>

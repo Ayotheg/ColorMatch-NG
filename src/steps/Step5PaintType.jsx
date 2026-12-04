@@ -11,8 +11,8 @@ const PAINT_FINISHES = [
     id: "Emulsion",
     title: "Emulsion",
     tag: "Budget Friendly",
-    sub: "MATTE · INTERIOR STANDARD",
-    desc: "Soft flat finish that hides wall imperfections. Ideal for bedrooms & living rooms.",
+    sub: "MATTE FINISH",
+    desc: "Flat finish that hides wall flaws. Great for bedrooms & lounges.",
     icon: Layers,
     iconBg: "bg-[#F9E8DB]",
     iconColor: "text-primary",
@@ -21,8 +21,8 @@ const PAINT_FINISHES = [
     id: "Satin",
     title: "Satin",
     tag: "Best for Kids",
-    sub: "SOFT SHEEN · WIPEABLE",
-    desc: "Silky, scrub-resistant finish that resists stains without trapping heat.",
+    sub: "WIPEABLE SHEEN",
+    desc: "Silky, scrub-resistant coat that resists stains without trapping heat.",
     icon: Sparkles,
     iconBg: "bg-[#E1EFE8]",
     iconColor: "text-secondary",
@@ -31,8 +31,8 @@ const PAINT_FINISHES = [
     id: "Texcoat",
     title: "Texcoat",
     tag: "Exterior Only",
-    sub: "TEXTURED · WEATHERPROOF",
-    desc: "Thick sand-textured coating built to survive intense Nigerian sun & rain.",
+    sub: "WEATHERPROOF",
+    desc: "Thick textured coat built for Nigerian sun & heavy rain.",
     icon: ShieldCheck,
     iconBg: "bg-[#EFEAE2]",
     iconColor: "text-[#5A5248]",
@@ -41,8 +41,8 @@ const PAINT_FINISHES = [
     id: "Gloss",
     title: "Gloss",
     tag: "Trims & Doors",
-    sub: "HIGH SHINE · BOLD",
-    desc: "Mirror-like durable coat for trims, doors, metal gates & school walls.",
+    sub: "HIGH SHINE",
+    desc: "Mirror-like durable coat for trims, doors, gates & schools.",
     icon: Droplet,
     iconBg: "bg-[#E3EFF5]",
     iconColor: "text-[#2B6A8E]",
@@ -65,18 +65,17 @@ export default function Step5PaintType() {
   }, [setNavbar, navigate]);
 
   return (
-    <div className="flex-1 flex flex-col px-5 pt-1 pb-6">
-      <div className="flex-1">
-        <h1 className="font-title text-[31px] font-black text-text leading-[1.07] mb-2">
-          Choose your
-          <br />
-          <span className="font-brand font-extrabold text-primary">paint finish</span>
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-1 pb-3 scrollbar-none">
+        <h1 className="font-title text-[25px] sm:text-[27px] font-black text-text leading-[1.08] mb-1">
+          Choose your <span className="font-brand font-extrabold text-primary">paint finish</span>
         </h1>
-        <p className="font-body text-[14px] text-text-muted leading-relaxed mb-5">
-          Select the sheen and texture that fits how this space is used every day.
+        <p className="font-body text-[13px] text-text-muted leading-snug mb-3.5">
+          Pick the sheen and texture that fits how this space is used every day.
         </p>
 
-        <div className="space-y-2.5">
+        {/* Compact 2x2 Grid — all 4 finishes visible with zero scrolling */}
+        <div className="grid grid-cols-2 gap-2.5">
           {PAINT_FINISHES.map((finish) => {
             const Icon = finish.icon;
             const isSelected = selectedPaintType === finish.id;
@@ -85,49 +84,42 @@ export default function Step5PaintType() {
                 key={finish.id}
                 type="button"
                 onClick={() => setAnswer("paintType", finish.id)}
-                className={`w-full text-left p-4 rounded-[22px] relative transition-all duration-300 cursor-pointer ${
+                className={`text-left p-3.5 rounded-[20px] min-h-[158px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
                   isSelected
-                    ? "atelier-card-selected -translate-y-0.5"
+                    ? "atelier-card-selected"
                     : "atelier-card hover:shadow-md"
                 }`}
               >
                 {isSelected ? (
-                  <span className="w-[22px] h-[22px] rounded-full bg-primary text-white flex items-center justify-center absolute top-4 right-4">
-                    <Check size={13} strokeWidth={3} />
+                  <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center absolute top-3 right-3">
+                    <Check size={12} strokeWidth={3} />
                   </span>
                 ) : (
-                  <span className="w-[22px] h-[22px] rounded-full border border-[#D5CCC0] bg-white/80 absolute top-4 right-4" />
+                  <span className="w-5 h-5 rounded-full border border-[#D5CCC0] bg-white/80 absolute top-3 right-3" />
                 )}
 
-                <div className="flex items-start gap-3.5">
-                  <div
-                    className={`w-[42px] h-[42px] rounded-[14px] flex items-center justify-center shrink-0 transition-colors ${
-                      isSelected
-                        ? "bg-primary text-white"
-                        : `${finish.iconBg} ${finish.iconColor}`
-                    }`}
-                  >
-                    <Icon size={20} strokeWidth={1.85} />
-                  </div>
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+                    isSelected
+                      ? "bg-primary text-white"
+                      : `${finish.iconBg} ${finish.iconColor}`
+                  }`}
+                >
+                  <Icon size={18} strokeWidth={1.9} />
+                </div>
 
-                  <div className="flex-1 pr-7">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-title text-[17px] font-extrabold text-text">
-                        {finish.title}
-                      </span>
-                      <span
-                        className={`font-heading text-[10px] font-semibold px-2 py-0.5 rounded-full ${finish.iconBg} ${finish.iconColor}`}
-                      >
-                        {finish.tag}
-                      </span>
-                    </div>
-                    <p className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-text-soft mt-1">
-                      {finish.sub}
-                    </p>
-                    <p className="font-body text-[12.5px] text-text-muted leading-snug mt-1.5">
-                      {finish.desc}
-                    </p>
+                <div className="mt-2.5">
+                  <span
+                    className={`inline-block font-heading text-[9px] font-semibold px-2 py-0.5 rounded-full mb-1 ${finish.iconBg} ${finish.iconColor}`}
+                  >
+                    {finish.tag}
+                  </span>
+                  <div className="font-title text-[16px] font-extrabold text-text leading-tight">
+                    {finish.title}
                   </div>
+                  <p className="font-body text-[11px] text-text-muted leading-snug mt-1">
+                    {finish.desc}
+                  </p>
                 </div>
               </button>
             );
@@ -135,7 +127,7 @@ export default function Step5PaintType() {
         </div>
       </div>
 
-      <div className="sticky bottom-0 pt-4 pb-1 mt-4 z-30">
+      <div className="shrink-0 px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-bg via-bg/95 to-transparent">
         <Button
           to="/step6-concerns"
           label="Continue"

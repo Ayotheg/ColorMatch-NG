@@ -112,7 +112,7 @@ export default function Auth() {
   };
 
   return (
-    <div className="relative min-h-full flex-1 flex flex-col justify-between bg-[#14110F] overflow-hidden">
+    <div className="relative h-full flex-1 min-h-0 flex flex-col bg-[#14110F] overflow-hidden">
       {/* Full-bleed Architectural Terracotta Archway Backdrop */}
       <img
         src={authBackdrop}
@@ -127,46 +127,47 @@ export default function Auth() {
         }}
       />
 
-      {/* Top Smoked Liquid Glass Floating Capsule */}
-      <div className="relative z-20">
-        <header className="px-3.5 pt-4 pb-2">
-          <nav className="flex items-center justify-between px-2 py-1.5 rounded-full liquid-glass-nav-dark">
-            <GlassBackButton dark onClick={() => navigate("/")} />
-            <BrandLockup light onClick={() => navigate("/")} />
-            <button
-              type="button"
-              onClick={() => navigate("/step1-room")}
-              className="liquid-glass-orb-dark h-9 px-3.5 rounded-full flex items-center gap-1 font-heading text-xs font-semibold text-white hover:bg-white/20 transition-all cursor-pointer"
-            >
-              <span>Guest</span>
-              <ArrowRight size={13} />
-            </button>
-          </nav>
-        </header>
+      {/* Firmly Pinned Smoked Liquid Glass Top Capsule */}
+      <header className="relative z-30 shrink-0 px-3.5 pt-2.5 pb-1.5">
+        <nav className="flex items-center justify-between px-2 py-1.5 rounded-full liquid-glass-nav-dark">
+          <GlassBackButton dark onClick={() => navigate("/")} />
+          <BrandLockup light onClick={() => navigate("/")} />
+          <button
+            type="button"
+            onClick={() => navigate("/step1-room")}
+            className="liquid-glass-orb-dark h-9 px-3.5 rounded-full flex items-center gap-1 font-heading text-xs font-semibold text-white hover:bg-white/20 transition-all cursor-pointer"
+          >
+            <span>Guest</span>
+            <ArrowRight size={13} />
+          </button>
+        </nav>
+      </header>
 
+      {/* Scrollable Inner Auth Content */}
+      <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col justify-between">
         {/* Hero Copy + Live Synced Palette Pill */}
-        <div className="px-5 pt-3 pb-4">
+        <div className="px-5 pt-2 pb-3">
           {mode !== "signup" && (
-            <div className="inline-flex items-center gap-2.5 py-1.5 pl-2 pr-3.5 rounded-full bg-[#14110F]/50 backdrop-blur-xl border border-white/20 shadow-lg mb-8">
+            <div className="inline-flex items-center gap-2 py-1 pl-1.5 pr-3 rounded-full bg-[#14110F]/50 backdrop-blur-xl border border-white/20 shadow-lg mb-4">
               <div className="flex items-center">
-                <span className="w-5 h-5 rounded-full bg-[#88C0E0] border-[1.5px] border-white" />
-                <span className="w-5 h-5 rounded-full bg-[#F5E6C8] border-[1.5px] border-white -ml-1.5" />
-                <span className="w-5 h-5 rounded-full bg-secondary border-[1.5px] border-white -ml-1.5" />
+                <span className="w-4 h-4 rounded-full bg-[#88C0E0] border-[1.5px] border-white" />
+                <span className="w-4 h-4 rounded-full bg-[#F5E6C8] border-[1.5px] border-white -ml-1.5" />
+                <span className="w-4 h-4 rounded-full bg-secondary border-[1.5px] border-white -ml-1.5" />
               </div>
-              <span className="font-num text-[11px] font-bold text-white/90">
+              <span className="font-num text-[10.5px] font-bold text-white/90">
                 Palettes synced · <span className="text-[#F2A66B]">Cloud Vault</span>
               </span>
             </div>
           )}
 
-          <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-[#F2A66B] mb-1.5">
+          <p className="font-button text-[9.5px] font-bold tracking-[0.09em] uppercase text-[#F2A66B] mb-1">
             {mode === "signup"
               ? "FREE STUDIO ACCOUNT"
               : mode === "magic"
               ? "PASSWORDLESS ACCESS"
               : "WELCOME BACK"}
           </p>
-          <h1 className="font-title text-[34px] font-black text-white leading-[1.03] tracking-tight">
+          <h1 className="font-title text-[30px] font-black text-white leading-[1.04] tracking-tight">
             {mode === "signup" ? (
               <>
                 Create your
@@ -188,15 +189,14 @@ export default function Auth() {
             )}
           </h1>
           {mode === "signup" && (
-            <p className="font-body text-[13px] text-white/75 mt-2 max-w-[300px] leading-relaxed">
+            <p className="font-body text-xs text-white/75 mt-1.5 max-w-[290px] leading-relaxed">
               Auto-save every AI paint recommendation, room breakdown &amp; shopkeeper ticket.
             </p>
           )}
         </div>
-      </div>
 
       {/* Smoked Liquid Glass Sheet */}
-      <div className="relative z-20 mx-3 mb-4 p-5 rounded-[34px] smoked-glass-sheet">
+      <div className="relative z-20 mx-3 mb-3 p-4 rounded-[30px] smoked-glass-sheet">
         {/* Glass Segmented Mode Switch */}
         <div className="grid grid-cols-2 p-1 rounded-full bg-white/8 border border-white/12 mb-4">
           <button
@@ -397,6 +397,7 @@ export default function Auth() {
             </p>
           )}
         </div>
+      </div>
       </div>
     </div>
   );
