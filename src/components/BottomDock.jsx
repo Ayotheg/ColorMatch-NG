@@ -1,9 +1,10 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Palette, Bookmark, User, Plus } from "lucide-react";
+import { Palette, Camera, Bookmark, User, Plus } from "lucide-react";
 import { useQuiz } from "../context/QuizContext";
 
 const DOCK_TABS = [
   { id: "studio", path: "/step1-room", label: "Studio", icon: Palette },
+  { id: "chat", path: "/chat", label: "AI Chat", icon: Camera },
   { id: "saved", path: "/saved", label: "Saved", icon: Bookmark },
   { id: "profile", path: "/profile", label: "Profile", icon: User },
 ];

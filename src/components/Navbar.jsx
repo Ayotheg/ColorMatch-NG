@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, User, Palette, Bookmark, Plus } from "lucide-react";
+import { ArrowLeft, User, Palette, Bookmark, Plus, Camera } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useQuiz } from "../context/QuizContext";
 
@@ -120,13 +120,14 @@ function DesktopNavLinks() {
     pathname === "/loading";
 
   const links = [
-    { path: "/step1-room", label: "Color Studio", icon: Palette, activeMatch: isQuizRoute },
-    { path: "/saved", label: "Saved Palettes", icon: Bookmark, activeMatch: pathname.startsWith("/saved") },
+    { path: "/step1-room", label: "Studio", icon: Palette, activeMatch: isQuizRoute },
+    { path: "/chat", label: "AI Room Chat", icon: Camera, activeMatch: pathname.startsWith("/chat") },
+    { path: "/saved", label: "Saved", icon: Bookmark, activeMatch: pathname.startsWith("/saved") },
     { path: "/profile", label: "Profile", icon: User, activeMatch: pathname.startsWith("/profile") },
   ];
 
   return (
-    <div className="hidden md:flex items-center gap-1.5">
+    <div className="hidden md:flex items-center gap-1 whitespace-nowrap">
       {links.map((item) => {
         const Icon = item.icon;
         const active = item.activeMatch;
@@ -135,7 +136,7 @@ function DesktopNavLinks() {
             key={item.path}
             type="button"
             onClick={() => navigate(item.path)}
-            className={`px-4 py-2 rounded-full flex items-center gap-2 font-heading text-[13px] lg:text-sm font-semibold transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-full flex items-center gap-1.5 font-heading text-[13px] lg:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               active
                 ? "liquid-glass-tab-active text-primary"
                 : "text-text-muted hover:text-text hover:bg-white/50"
@@ -147,14 +148,14 @@ function DesktopNavLinks() {
         );
       })}
 
-      {!isQuizRoute && (
+      {!isQuizRoute && !pathname.startsWith("/chat") && (
         <button
           type="button"
           onClick={() => {
             resetQuiz();
             navigate("/step1-room");
           }}
-          className="ml-2 px-4 py-2 rounded-full btn-terracotta text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+          className="ml-1.5 px-4 py-2 rounded-full btn-terracotta text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 transition-all cursor-pointer"
         >
           <Plus size={14} strokeWidth={2.5} />
           <span>New Match</span>

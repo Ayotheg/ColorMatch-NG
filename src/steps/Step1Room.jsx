@@ -9,6 +9,8 @@ import {
   Building2,
   Trees,
   ChevronRight,
+  Camera,
+  Sparkles,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
@@ -89,13 +91,39 @@ export default function Step1Room() {
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1 pb-4 md:py-6 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
-          <div className="mb-3.5 md:mb-6 lg:mb-7">
-            <h1 className="font-title text-[25px] sm:text-[30px] lg:text-[42px] font-black text-text leading-[1.06] tracking-tight mb-1.5">
-              Which <span className="font-brand font-extrabold text-primary">room</span> are we painting?
-            </h1>
-            <p className="font-body text-[13px] md:text-[15px] lg:text-base text-text-muted leading-snug max-w-xl">
-              Every space handles light and wear differently. Pick where we're starting.
-            </p>
+          <div className="mb-3.5 md:mb-6 lg:mb-7 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-2.5 lg:gap-6">
+            <div>
+              <h1 className="font-title text-[25px] sm:text-[30px] lg:text-[42px] font-black text-text leading-[1.06] tracking-tight mb-1.5">
+                Which <span className="font-brand font-extrabold text-primary">room</span> are we painting?
+              </h1>
+              <p className="font-body text-[13px] md:text-[15px] lg:text-base text-text-muted leading-snug max-w-xl">
+                Every space handles light and wear differently. Pick where we're starting.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate("/chat")}
+              className="w-full lg:w-auto shrink-0 py-2 px-3.5 lg:py-2.5 lg:px-4 rounded-2xl lg:rounded-full bg-gradient-to-r from-[#231F1D] to-[#171513] text-white border border-white/15 shadow-md hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-between lg:justify-center gap-2.5 cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <span className="w-7 h-7 rounded-full bg-primary/25 text-[#F29B56] flex items-center justify-center shrink-0">
+                  <Camera size={14} />
+                </span>
+                <span className="text-left leading-tight">
+                  <span className="block font-heading text-[11.5px] lg:text-xs font-semibold text-white">
+                    Don&apos;t want to select? Show AI your room
+                  </span>
+                  <span className="hidden lg:block font-body text-[10.5px] text-white/65">
+                    Live camera or photo chat · Instant paint codes
+                  </span>
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1 font-button text-[9.5px] font-bold tracking-[0.07em] uppercase text-[#F2A66B] shrink-0">
+                <Sparkles size={11} />
+                <span>Try AI</span>
+              </span>
+            </button>
           </div>
 
           {/* Mobile: compact 2x2 + stacked rows | Desktop (lg+): Editorial 12-col Bento Grid */}
