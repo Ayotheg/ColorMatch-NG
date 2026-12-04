@@ -1,6 +1,8 @@
-import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useNavbar } from "../context/NavbarContext";
+import { BrandLockup, GlassBackButton } from "../components/Navbar";
+import Button from "../components/Button";
 
 export default function NotFound() {
   const navigate = useNavigate();
@@ -8,84 +10,55 @@ export default function NotFound() {
 
   useEffect(() => {
     setNavbar({
-      left: null,
-      center: (
-        <div className="flex items-center gap-1">
-          <span className="font-title font-bold text-primary text-sm tracking-tight">ColorMatch</span>
-          <span className="font-title font-bold text-primary text-sm tracking-tight">NG</span>
-        </div>
-      ),
+      left: <GlassBackButton onClick={() => navigate("/")} />,
+      center: <BrandLockup onClick={() => navigate("/")} />,
       right: null,
     });
-  }, [setNavbar]);
+  }, [setNavbar, navigate]);
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center bg-bg px-6 relative overflow-hidden min-h-[80vh]">
+    <div className="flex-1 flex flex-col justify-between items-center px-6 py-8 text-center">
+      <div />
 
-      {/* Background blobs — matches Welcome screen style */}
-      <div className="absolute -top-20 -right-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-20 -left-20 w-64 h-64 bg-secondary/5 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Paint splash illustration */}
-      <div className="relative mb-8 animate-in fade-in zoom-in-75 duration-700">
-        {/* Big paint swatch */}
-        <div className="w-36 h-36 rounded-[40px] bg-primary/10 flex items-center justify-center relative shadow-inner">
-          {/* Inner swatch */}
-          <div className="w-20 h-20 rounded-[24px] bg-primary/20 flex items-center justify-center">
-            <div className="w-10 h-10 rounded-[14px] bg-primary/40" />
+      <div className="flex flex-col items-center w-full">
+        {/* Tactile Swatch Stack 404 */}
+        <div className="relative w-36 h-36 mb-7 flex items-center justify-center">
+          <div className="w-[122px] h-[122px] rounded-[32px] bg-primary-soft -rotate-8 absolute" />
+          <div className="w-[122px] h-[122px] rounded-[32px] bg-white/85 backdrop-blur-xl border border-white shadow-lg relative flex flex-col items-center justify-center">
+            <span className="font-num text-[40px] font-extrabold text-primary leading-none">
+              404
+            </span>
+            <span className="font-button text-[8.5px] font-bold tracking-[0.08em] uppercase text-text-soft mt-1">
+              CODE NOT FOUND
+            </span>
           </div>
-
-          {/* Floating mini swatches */}
-          <div
-            className="absolute -top-3 -right-3 w-10 h-10 rounded-2xl shadow-md animate-bounce"
-            style={{ backgroundColor: "#88C0E0", animationDuration: "2s" }}
-          />
-          <div
-            className="absolute -bottom-2 -left-4 w-8 h-8 rounded-xl shadow-md animate-bounce"
-            style={{ backgroundColor: "#90C880", animationDuration: "2.4s", animationDelay: "0.3s" }}
-          />
-          <div
-            className="absolute top-2 -left-5 w-6 h-6 rounded-lg shadow-md animate-bounce"
-            style={{ backgroundColor: "#F5E6C8", animationDuration: "1.8s", animationDelay: "0.6s" }}
-          />
+          <span className="absolute top-1 right-1 w-7 h-7 rounded-[10px] bg-[#88C0E0] border-2 border-white shadow-sm" />
+          <span className="absolute bottom-2 left-1.5 w-6 h-6 rounded-[9px] bg-secondary border-2 border-white" />
         </div>
 
-        {/* 404 badge */}
-        <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-primary text-white font-title font-bold text-xs px-4 py-1.5 rounded-full shadow-lg whitespace-nowrap">
-          404 — Page Not Found
-        </div>
-      </div>
-
-      {/* Text */}
-      <div className="text-center mt-8 mb-10 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-200">
-        <h1 className="text-4xl font-bold font-title text-text leading-tight mb-3">
-          Wrong wall,<br />
-          <span className="text-primary font-title">wrong color.</span>
+        <h1 className="font-title text-[32px] font-black text-text leading-tight mb-2.5">
+          Wrong wall,
+          <br />
+          <span className="font-brand font-extrabold text-primary">wrong swatch.</span>
         </h1>
-        <p className="text-text-muted font-body text-[15px] leading-relaxed max-w-[260px] mx-auto">
-          This page doesn't exist. Let's get you back to finding your perfect Nigerian paint match.
+        <p className="font-body text-sm text-text-muted leading-relaxed max-w-[265px] mb-7">
+          This page doesn't exist or your session refreshed. Let's get you back to the studio.
         </p>
+
+        <div className="w-full space-y-2.5">
+          <Button label="Back to Home" onClick={() => navigate("/")} />
+          <button
+            type="button"
+            onClick={() => navigate("/saved")}
+            className="w-full h-12 rounded-full bg-white/80 border border-border text-text font-heading text-sm font-semibold hover:bg-white transition-all cursor-pointer"
+          >
+            View Saved Palettes
+          </button>
+        </div>
       </div>
 
-      {/* Actions */}
-      <div className="w-full max-w-sm flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-400">
-        <button
-          onClick={() => navigate("/")}
-          className="w-full py-4 px-6 bg-primary text-white font-bold font-button rounded-[999px] shadow-lg hover:bg-primary-hover active:scale-95 transition-all duration-200 text-[15px]"
-        >
-          Go to Home →
-        </button>
-        <button
-          onClick={() => navigate(-1)}
-          className="w-full py-4 px-6 bg-surface-alt text-text-muted font-bold font-button rounded-[999px] border border-border hover:text-primary hover:border-primary/30 active:scale-95 transition-all duration-200 text-[15px]"
-        >
-          Go Back
-        </button>
-      </div>
-
-      {/* Bottom hint */}
-      <p className="absolute bottom-8 text-[11px] font-body text-text-soft text-center">
-        If you refreshed the page mid-quiz, start fresh from Home.
+      <p className="font-body text-[11.5px] text-text-soft">
+        ColorMatch NG · Earthen Digital Atelier
       </p>
     </div>
   );

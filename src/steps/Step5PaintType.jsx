@@ -1,9 +1,53 @@
 import { useEffect } from "react";
-import { useNavbar } from "../context/NavbarContext";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Check, Sparkle, LayoutGrid, Sparkles, Waves } from "lucide-react";
-import Button from "../components/Button";
+import { Layers, Sparkles, ShieldCheck, Droplet, Check } from "lucide-react";
+import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
+import { BrandLockup, GlassBackButton, GlassAccountChip } from "../components/Navbar";
+import Button from "../components/Button";
+
+const PAINT_FINISHES = [
+  {
+    id: "Emulsion",
+    title: "Emulsion",
+    tag: "Budget Friendly",
+    sub: "MATTE · INTERIOR STANDARD",
+    desc: "Soft flat finish that hides wall imperfections. Ideal for bedrooms & living rooms.",
+    icon: Layers,
+    iconBg: "bg-[#F9E8DB]",
+    iconColor: "text-primary",
+  },
+  {
+    id: "Satin",
+    title: "Satin",
+    tag: "Best for Kids",
+    sub: "SOFT SHEEN · WIPEABLE",
+    desc: "Silky, scrub-resistant finish that resists stains without trapping heat.",
+    icon: Sparkles,
+    iconBg: "bg-[#E1EFE8]",
+    iconColor: "text-secondary",
+  },
+  {
+    id: "Texcoat",
+    title: "Texcoat",
+    tag: "Exterior Only",
+    sub: "TEXTURED · WEATHERPROOF",
+    desc: "Thick sand-textured coating built to survive intense Nigerian sun & rain.",
+    icon: ShieldCheck,
+    iconBg: "bg-[#EFEAE2]",
+    iconColor: "text-[#5A5248]",
+  },
+  {
+    id: "Gloss",
+    title: "Gloss",
+    tag: "Trims & Doors",
+    sub: "HIGH SHINE · BOLD",
+    desc: "Mirror-like durable coat for trims, doors, metal gates & school walls.",
+    icon: Droplet,
+    iconBg: "bg-[#E3EFF5]",
+    iconColor: "text-[#2B6A8E]",
+  },
+];
 
 export default function Step5PaintType() {
   const { setNavbar } = useNavbar();
@@ -12,129 +56,91 @@ export default function Step5PaintType() {
 
   const selectedPaintType = quizState.paintType;
 
-  const paintTypes = [
-    {
-      id: "Emulsion",
-      title: "Emulsion",
-      subtitle: "Standard/Matte Finish",
-      description: "Perfect for living rooms and bedrooms. Hides walls imperfection beautifully",
-      icon: <Waves />,
-      color: "text-amber-900",
-      bgColor: "bg-white",
-    },
-    {
-      id: "Satin",
-      title: "Satin",
-      subtitle: "Smooth/Wipeable",
-      description: "Durability with a soft glow. Great for kitchens and high traffic corridors",
-      icon: <Sparkles />,
-      color: "text-emerald-700",
-      bgColor: "bg-gray-200",
-    },
-    {
-      id: "Texcoat",
-      title: "Texcoat",
-      subtitle: "Textured Outdoor",
-      description: "Rugged and weather-resistant. Ideal for Nigerian exterior facades",
-      icon: <LayoutGrid />,
-      color: "text-stone-800",
-      bgColor: "bg-white",
-    },
-    {
-      id: "Gloss",
-      title: "Gloss",
-      subtitle: "Shiny / Bold",
-      description: "High-reflectivity finish. Best for wood, metal, and feature details.",
-      icon: <Sparkle />,
-      color: "text-blue-600",
-      bgColor: "bg-gray-200",
-    },
-  ];
-
   useEffect(() => {
     setNavbar({
-      left: (
-        <button
-          onClick={() => navigate("/step4-matching")}
-          className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center hover:bg-gray-50 transition-colors border border-gray-100"
-        >
-          <ArrowLeft size={18} className="text-gray-700" />
-        </button>
-      ),
-      center: (
-        <div className="flex items-center gap-1">
-          <span className="font-title font-bold text-primary text-sm tracking-tight">ColorMatch</span>
-          <span className="font-title font-bold text-primary text-sm tracking-tight">NG</span>
-        </div>
-      ),
-      right: (
-        <div className="w-10 h-10 rounded-full border-2 border-white shadow-sm overflow-hidden bg-gray-200">
-          <img 
-            src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" 
-            alt="User" 
-            className="w-full h-full object-cover" 
-          />
-        </div>
-      ),
+      left: <GlassBackButton onClick={() => navigate("/step4-matching")} />,
+      center: <BrandLockup onClick={() => navigate("/")} />,
+      right: <GlassAccountChip />,
     });
   }, [setNavbar, navigate]);
 
   return (
-    <div className="flex-1 flex flex-col relative px-6 pt-4 pb-32 overflow-x-hidden">
-      <div className="flex-1 animate-in fade-in slide-in-from-left-8 duration-700">
-        <h1 className="text-5xl font-heading font-semibold px-1 leading-tight text-text">
-          What type of <br /> 
-          <span className="text-primary font-title">paint finish</span> do <br /> 
-          you want?
+    <div className="flex-1 flex flex-col px-5 pt-1 pb-6">
+      <div className="flex-1">
+        <h1 className="font-title text-[31px] font-black text-text leading-[1.07] mb-2">
+          Choose your
+          <br />
+          <span className="font-brand font-extrabold text-primary">paint finish</span>
         </h1>
-        <p className="text-gray-500 text-base py-4 px-2 font-body">
-          Choose the texture and sheen that best <br />
-          fits your environment and lifestyle
+        <p className="font-body text-[14px] text-text-muted leading-relaxed mb-5">
+          Select the sheen and texture that fits how this space is used every day.
         </p>
-      </div>
 
-      <div className="space-y-5 mt-4">
-        {paintTypes.map((type, index) => (
-          <div 
-            key={type.id}
-            onClick={() => setAnswer("paintType", type.id)}
-            className={`cursor-pointer transition-all duration-500 transform ${type.bgColor} px-6 py-5 leading-6 font-button rounded-[32px] border-2 group relative overflow-hidden ${
-              selectedPaintType === type.id 
-                ? "border-primary shadow-xl scale-[1.02] -translate-y-1" 
-                : "border-transparent hover:border-primary/20 hover:scale-[1.01] shadow-sm hover:shadow-md"
-            } animate-in fade-in slide-in-from-bottom-12 duration-700`}
-            style={{ animationDelay: `${index * 100}ms` }}
-          >
-            {/* Background Glow Effect */}
-            <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-gradient-to-br from-white/0 via-white/5 to-white/20`} />
-            
-            <div className="flex flex-col relative z-10">
-              <div className="flex items-center justify-between mb-2">
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 ${selectedPaintType === type.id ? 'bg-primary text-white scale-110' : 'bg-white shadow-sm ' + type.color}`}>
-                  {type.icon}
-                </div>
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all duration-500 ${selectedPaintType === type.id ? 'bg-primary border-primary rotate-0' : 'border-gray-200 rotate-90'}`}>
-                  {selectedPaintType === type.id && <Check size={14} className="text-white" strokeWidth={3} />}
-                </div>
-              </div>
-              
-              <h1 className="font-bold text-2xl font-title text-text mb-0.5"> 
-                {type.title}
-              </h1>
-              <h2 className={`font-semibold font-heading text-sm uppercase tracking-wider mb-2 ${type.color}`}>{type.subtitle}</h2>
-              <p className="font-body text-gray-500 text-[13px] leading-relaxed opacity-90">{type.description}</p>
-            </div>
+        <div className="space-y-2.5">
+          {PAINT_FINISHES.map((finish) => {
+            const Icon = finish.icon;
+            const isSelected = selectedPaintType === finish.id;
+            return (
+              <button
+                key={finish.id}
+                type="button"
+                onClick={() => setAnswer("paintType", finish.id)}
+                className={`w-full text-left p-4 rounded-[22px] relative transition-all duration-300 cursor-pointer ${
+                  isSelected
+                    ? "atelier-card-selected -translate-y-0.5"
+                    : "atelier-card hover:shadow-md"
+                }`}
+              >
+                {isSelected ? (
+                  <span className="w-[22px] h-[22px] rounded-full bg-primary text-white flex items-center justify-center absolute top-4 right-4">
+                    <Check size={13} strokeWidth={3} />
+                  </span>
+                ) : (
+                  <span className="w-[22px] h-[22px] rounded-full border border-[#D5CCC0] bg-white/80 absolute top-4 right-4" />
+                )}
 
-            {/* Selection Indicator bar */}
-            <div className={`absolute left-0 top-0 bottom-0 w-1.5 transition-all duration-500 ${selectedPaintType === type.id ? 'bg-primary' : 'bg-transparent'}`} />
-          </div>
-        ))}
-      </div>
-      
-      <div className="sticky bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-bg via-bg to-transparent pointer-events-none z-50 mt-auto">
-        <div className="max-w-2xl mx-auto pointer-events-auto animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-500">
-          <Button to="/step6-concerns" label="Continue" disabled={!selectedPaintType} />
+                <div className="flex items-start gap-3.5">
+                  <div
+                    className={`w-[42px] h-[42px] rounded-[14px] flex items-center justify-center shrink-0 transition-colors ${
+                      isSelected
+                        ? "bg-primary text-white"
+                        : `${finish.iconBg} ${finish.iconColor}`
+                    }`}
+                  >
+                    <Icon size={20} strokeWidth={1.85} />
+                  </div>
+
+                  <div className="flex-1 pr-7">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-title text-[17px] font-extrabold text-text">
+                        {finish.title}
+                      </span>
+                      <span
+                        className={`font-heading text-[10px] font-semibold px-2 py-0.5 rounded-full ${finish.iconBg} ${finish.iconColor}`}
+                      >
+                        {finish.tag}
+                      </span>
+                    </div>
+                    <p className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-text-soft mt-1">
+                      {finish.sub}
+                    </p>
+                    <p className="font-body text-[12.5px] text-text-muted leading-snug mt-1.5">
+                      {finish.desc}
+                    </p>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
+      </div>
+
+      <div className="sticky bottom-0 pt-4 pb-1 mt-4 z-30">
+        <Button
+          to="/step6-concerns"
+          label="Continue"
+          disabled={!selectedPaintType}
+        />
       </div>
     </div>
   );

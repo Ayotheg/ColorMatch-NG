@@ -1,26 +1,140 @@
-import "../index.css";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, User } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+
+export function BrandMark({ light = false }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect
+        x="2"
+        y="3"
+        width="11"
+        height="15"
+        rx="3.5"
+        fill={light ? "#E0732C" : "#B24A03"}
+      />
+      <rect
+        x="8.5"
+        y="6"
+        width="11"
+        height="15"
+        rx="3.5"
+        fill={light ? "#3B8C6E" : "#1E4D3B"}
+        fillOpacity="0.95"
+      />
+      <circle cx="14" cy="17.5" r="1.5" fill={light ? "#FFFFFF" : "#F6F3EE"} />
+    </svg>
+  );
+}
+
+export function BrandLockup({ light = false, onClick }) {
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className="flex items-center gap-1.5 px-1.5 cursor-pointer select-none"
+    >
+      <BrandMark light={light} />
+      <span
+        className={`font-brand font-extrabold text-[15.5px] tracking-tight ${
+          light ? "text-white" : "text-text"
+        }`}
+      >
+        ColorMatch{" "}
+        <span className={light ? "text-[#F29552]" : "text-primary"}>NG</span>
+      </span>
+    </Tag>
+  );
+}
+
+export function GlassBackButton({ onClick, dark = false }) {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={onClick || (() => navigate(-1))}
+      aria-label="Go back"
+      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+        dark
+          ? "liquid-glass-orb-dark text-white hover:bg-white/20"
+          : "liquid-glass-orb text-text hover:scale-[1.03]"
+      }`}
+    >
+      <ArrowLeft size={17} strokeWidth={2.1} />
+    </button>
+  );
+}
+
+export function GlassAccountChip({ showLabelWhenGuest = false }) {
+  const { user, initials } = useAuth();
+  const navigate = useNavigate();
+
+  if (user) {
+    return (
+      <button
+        type="button"
+        onClick={() => navigate("/profile")}
+        aria-label="Your profile"
+        className="w-9 h-9 rounded-full bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num font-extrabold text-xs flex items-center justify-center border-[1.5px] border-white/95 shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
+      >
+        {initials}
+      </button>
+    );
+  }
+
+  if (showLabelWhenGuest) {
+    return (
+      <button
+        type="button"
+        onClick={() => navigate("/auth")}
+        className="liquid-glass-orb h-9 px-3.5 rounded-full flex items-center gap-1.5 font-heading text-xs font-semibold text-text hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+      >
+        <User size={15} strokeWidth={2} />
+        <span>Sign In</span>
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => navigate("/auth")}
+      aria-label="Sign in"
+      className="liquid-glass-orb w-9 h-9 rounded-full flex items-center justify-center text-text hover:scale-105 active:scale-95 transition-all cursor-pointer"
+    >
+      <User size={16} strokeWidth={2} />
+    </button>
+  );
+}
 
 /**
- * Reusable Navbar — purely presentational, driven by props.
- *
- * Props:
- *  - left   : JSX to render on the left side
- *  - center : JSX to render in the center (absolutely positioned)
- *  - right  : JSX to render on the right side
+ * Floating Liquid Glass Capsule Top Navbar (iOS 26 / Glassmorphism 2.0)
  */
-function NavBar({ left, center, right }) {
+function NavBar({ left, center, right, hidden = false, dark = false }) {
+  if (hidden) return null;
+
   return (
-    <div className="bg-transparent py-5 px-5 flex items-center justify-between relative pointer-events-auto">
-      <div className="flex items-center">{left}</div>
+    <header className="px-3.5 pt-3.5 pb-2 relative z-30 shrink-0">
+      <nav
+        aria-label="Top Navigation"
+        className={`flex items-center justify-between px-2 py-1.5 rounded-full relative transition-all duration-300 ${
+          dark ? "liquid-glass-nav-dark" : "liquid-glass-nav"
+        }`}
+      >
+        <div className="flex items-center min-w-[36px] z-10">{left}</div>
 
-      {center && (
-        <div className="absolute left-1/2 -translate-x-1/2">
-          {center}
+        {center && (
+          <div className="absolute left-1/2 -translate-x-1/2 flex items-center z-0">
+            {center}
+          </div>
+        )}
+
+        <div className="flex items-center justify-end min-w-[36px] z-10">
+          {right}
         </div>
-      )}
-
-      <div className="flex items-center">{right}</div>
-    </div>
+      </nav>
+    </header>
   );
 }
 

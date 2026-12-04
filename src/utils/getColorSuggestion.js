@@ -1,35 +1,125 @@
 import { buildPrompt } from "./buildPrompt";
 
+/**
+ * Calls Google Gemini API (primary) with native JSON schema enforcement,
+ * or falls back to OpenRouter if only VITE_OPENROUTER_API_KEY is configured.
+ */
 export async function getColorSuggestion(quizState) {
-  const apiKey = import.meta.env.VITE_OPENROUTER_API_KEY;
+  const geminiKey = import.meta.env.VITE_GEMINI_API_KEY?.trim();
+  const openRouterKey = import.meta.env.VITE_OPENROUTER_API_KEY?.trim();
 
-  if (!apiKey) {
-    throw new Error(
-      "OpenRouter API key is missing. Add VITE_OPENROUTER_API_KEY to your .env file and restart."
-    );
+  if (geminiKey && !geminiKey.includes("your_gemini_api_key")) {
+    return callGeminiAPI(quizState, geminiKey);
   }
 
+  if (openRouterKey) {
+    return callOpenRouterAPI(quizState, openRouterKey);
+  }
+
+  throw new Error(
+    "No AI API key configured. Add VITE_GEMINI_API_KEY (recommended) or VITE_OPENROUTER_API_KEY to your .env file."
+  );
+}
+
+async function callGeminiAPI(quizState, apiKey) {
+  const model = import.meta.env.VITE_GEMINI_MODEL?.trim() || "gemini-2.5-flash";
   const { systemPrompt, userPrompt } = buildPrompt(quizState);
 
-  console.log("[ColorMatch] Sending to OpenRouter...");
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  let response, data;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 1200,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            required: ["primary", "pairings", "reason"],
+            properties: {
+              primary: {
+                type: "OBJECT",
+                required: ["name", "code", "hex", "use"],
+                properties: {
+                  name: { type: "STRING" },
+                  code: { type: "STRING" },
+                  hex: { type: "STRING" },
+                  use: { type: "STRING" },
+                },
+              },
+              pairings: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  required: ["name", "code", "hex", "use"],
+                  properties: {
+                    name: { type: "STRING" },
+                    code: { type: "STRING" },
+                    hex: { type: "STRING" },
+                    use: { type: "STRING" },
+                  },
+                },
+              },
+              reason: { type: "STRING" },
+            },
+          },
+        },
+      }),
+    });
+    data = await response.json();
+  } catch {
+    throw new Error("Network error reaching Gemini AI — check your connection and try again.");
+  }
+
+  if (data?.error) {
+    throw new Error(`Gemini API error: ${data.error.message || JSON.stringify(data.error)}`);
+  }
+
+  if (!response.ok) {
+    throw new Error(`Gemini request failed (${response.status}). Please try again.`);
+  }
+
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!rawText) {
+    throw new Error("No response from Gemini AI. Please try again.");
+  }
+
+  const result = parseAIResponse(rawText) || recoverTruncatedJSON(rawText);
+  if (!result || !result.primary?.name || !Array.isArray(result.pairings)) {
+    throw new Error("Unexpected response format from Gemini AI. Please try again.");
+  }
+
+  return result;
+}
+
+async function callOpenRouterAPI(quizState, apiKey) {
+  const { systemPrompt, userPrompt } = buildPrompt(quizState);
 
   let response, data;
   try {
     response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${apiKey}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         "HTTP-Referer": window.location.origin,
         "X-Title": "ColorMatch NG",
       },
       body: JSON.stringify({
         model: "openrouter/free",
-        max_tokens: 1500, // increased — previous 900 was cutting off the JSON
+        max_tokens: 1500,
         temperature: 0.3,
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user",   content: userPrompt   },
+          { role: "user", content: userPrompt },
         ],
       }),
     });
@@ -38,13 +128,8 @@ export async function getColorSuggestion(quizState) {
     throw new Error("Network error — check your connection and try again.");
   }
 
-  console.log("[ColorMatch] FULL DATA:", JSON.stringify(data, null, 2));
-
-  // ─── API ERROR CHECK ──────────────────────────────────────
   if (data?.error) {
-    const msg = data.error?.message || JSON.stringify(data.error);
-    console.error("[ColorMatch] API error:", msg);
-    throw new Error(`AI service error: ${msg}`);
+    throw new Error(`AI service error: ${data.error?.message || JSON.stringify(data.error)}`);
   }
 
   if (!response.ok) {
@@ -52,57 +137,26 @@ export async function getColorSuggestion(quizState) {
   }
 
   const rawText = data?.choices?.[0]?.message?.content;
-
   if (!rawText) {
     throw new Error("No response from AI. Please try again.");
   }
 
-  // ─── TRUNCATION CHECK ─────────────────────────────────────
-  // Detect if the response was cut off before JSON closed
-  const finishReason = data?.choices?.[0]?.finish_reason;
-  if (finishReason === "length") {
-    console.warn("[ColorMatch] Response was truncated — trying to recover...");
-    // Try to recover by completing the truncated JSON
-    const recovered = recoverTruncatedJSON(rawText);
-    if (recovered) {
-      console.log("[ColorMatch] ✅ Recovered truncated JSON");
-      return recovered;
-    }
-    throw new Error("AI response was cut off. Please try again.");
-  }
-
-  console.log("[ColorMatch] Raw response:", rawText);
-
-  // ─── PARSE ────────────────────────────────────────────────
-  const result = parseAIResponse(rawText);
-
-  if (!result) {
-    console.error("[ColorMatch] All parse strategies failed for:", rawText);
-    throw new Error("AI returned an unexpected format. Please try again.");
-  }
-
-  // ─── VALIDATE ─────────────────────────────────────────────
-  if (!result.primary?.name || !Array.isArray(result.pairings) || !result.reason) {
-    console.error("[ColorMatch] Invalid result shape:", result);
+  const result = parseAIResponse(rawText) || recoverTruncatedJSON(rawText);
+  if (!result || !result.primary?.name || !Array.isArray(result.pairings) || !result.reason) {
     throw new Error("Incomplete suggestion from AI. Please try again.");
   }
 
-  console.log("[ColorMatch] ✅ Result:", result);
   return result;
 }
 
-/**
- * parseAIResponse
- * Multiple strategies to handle different model output formats.
- */
 function parseAIResponse(raw) {
-  // Strategy 1: Direct parse
   try {
     const parsed = JSON.parse(raw.trim());
     if (parsed.primary) return parsed;
-  } catch { /* continue */ }
+  } catch {
+    /* continue */
+  }
 
-  // Strategy 2: Strip markdown fences
   try {
     const stripped = raw
       .replace(/^```json\s*/i, "")
@@ -111,9 +165,10 @@ function parseAIResponse(raw) {
       .trim();
     const parsed = JSON.parse(stripped);
     if (parsed.primary) return parsed;
-  } catch { /* continue */ }
+  } catch {
+    /* continue */
+  }
 
-  // Strategy 3: Extract outermost { ... }
   try {
     const start = raw.indexOf("{");
     const end = raw.lastIndexOf("}");
@@ -121,61 +176,30 @@ function parseAIResponse(raw) {
       const parsed = JSON.parse(raw.slice(start, end + 1));
       if (parsed.primary) return parsed;
     }
-  } catch { /* continue */ }
-
-  // Strategy 4: Regex for full object with required keys
-  try {
-    const match = raw.match(/\{[\s\S]*?"primary"[\s\S]*?"pairings"[\s\S]*?"reason"[\s\S]*?\}/);
-    if (match) {
-      const parsed = JSON.parse(match[0]);
-      if (parsed.primary) return parsed;
-    }
-  } catch { /* continue */ }
-
-  // Strategy 5: Fix common JSON mistakes
-  try {
-    const start = raw.indexOf("{");
-    const end = raw.lastIndexOf("}");
-    if (start !== -1 && end !== -1) {
-      const fixed = raw
-        .slice(start, end + 1)
-        .replace(/'/g, '"')
-        .replace(/,\s*}/g, "}")
-        .replace(/,\s*]/g, "]")
-        .replace(/([{,]\s*)(\w+)\s*:/g, '$1"$2":');
-      const parsed = JSON.parse(fixed);
-      if (parsed.primary) return parsed;
-    }
-  } catch { /* continue */ }
+  } catch {
+    /* continue */
+  }
 
   return null;
 }
 
-/**
- * recoverTruncatedJSON
- * When the AI runs out of tokens mid-response, try to salvage
- * whatever was returned and fill in missing fields with defaults.
- */
 function recoverTruncatedJSON(raw) {
   try {
-    // Extract whatever partial data we have
-    const nameMatch  = raw.match(/"name"\s*:\s*"([^"]+)"/);
-    const codeMatch  = raw.match(/"code"\s*:\s*"([^"]+)"/);
-    const hexMatch   = raw.match(/"hex"\s*:\s*"([^"]+)"/);
+    const nameMatch = raw.match(/"name"\s*:\s*"([^"]+)"/);
+    const codeMatch = raw.match(/"code"\s*:\s*"([^"]+)"/);
+    const hexMatch = raw.match(/"hex"\s*:\s*"([^"]+)"/);
     const reasonMatch = raw.match(/"reason"\s*:\s*"([^"]+)"/);
 
-    if (!nameMatch) return null; // nothing useful to salvage
+    if (!nameMatch) return null;
 
     return {
       primary: {
         name: nameMatch[1],
         code: codeMatch?.[1] || "—",
-        hex:  hexMatch?.[1]  || "#cccccc",
-        use:  "Main walls",
+        hex: hexMatch?.[1] || "#88C0E0",
+        use: "Main walls",
       },
-      pairings: [
-        { name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" },
-      ],
+      pairings: [{ name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" }],
       reason: reasonMatch?.[1] || "This color suits your space beautifully.",
     };
   } catch {

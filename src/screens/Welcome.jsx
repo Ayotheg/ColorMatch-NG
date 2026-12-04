@@ -1,120 +1,208 @@
 import { useEffect, useState } from "react";
-import "../index.css";
+import { useNavigate } from "react-router-dom";
+import { HelpCircle, Cloud, X, Sparkles, Palette, Bookmark } from "lucide-react";
 import Button from "../components/Button";
+import BottomDock from "../components/BottomDock";
+import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import { useNavbar } from "../context/NavbarContext";
-import { Menu, X, HelpCircle, Sparkles } from "lucide-react";
+import { useQuiz } from "../context/QuizContext";
+import { useAuth } from "../context/AuthContext";
+import livingRoomImg from "../assets/nigerian-living-room.jpg";
 
 export default function Welcome() {
   const { setNavbar } = useNavbar();
+  const { resetQuiz } = useQuiz();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   useEffect(() => {
     setNavbar({
       left: (
-        <div className="flex items-center gap-1">
-          <span className="font-title font-bold text-primary text-sm tracking-tight">ColorMatch</span>
-          <span className="font-title font-bold text-primary text-sm tracking-tight">NG</span>
+        <div className="pl-1.5">
+          <BrandLockup onClick={() => navigate("/")} />
         </div>
       ),
-      right: (
-        <button className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center border border-gray-100 hover:bg-gray-50 transition-colors">
-          <Menu size={20} className="text-gray-700" />
-        </button>
-      ),
+      center: null,
+      right: <GlassAccountChip showLabelWhenGuest />,
     });
-  }, [setNavbar]);
+  }, [setNavbar, navigate, user]);
+
+  const handleStartMatch = () => {
+    resetQuiz();
+    navigate("/step1-room");
+  };
 
   return (
-    <div className="flex-1 flex flex-col relative overflow-hidden h-full">
-      {/* Background Elements */}
-      <div className="bg-gradient-blob"></div>
-      
-      <div className="pillars-container opacity-60 md:opacity-100">
-        <div className="pillar pillar-left"></div>
-        <div className="pillar pillar-middle"></div>
-        <div className="pillar pillar-right"></div>
-      </div>
+    <div className="flex-1 flex flex-col relative">
+      <div className="flex-1 flex flex-col px-5 pt-2.5 pb-4">
+        <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-secondary mb-2">
+          NIGERIAN PAINT ATELIER
+        </p>
 
-      {/* Main Content Layout */}
-      <div className="flex flex-col z-10 px-6 sm:px-10 lg:px-20 pt-8 pb-32 relative w-full h-full justify-start overflow-y-auto">
-        
-        {/* Badge */}
-        <span className="font-button text-gray-700 text-[10px] md:text-xs bg-[#cbe0ea] rounded-lg py-1.5 px-3 font-bold w-max mb-6 tracking-wide shadow-sm animate-in fade-in slide-in-from-top-4 duration-700">
-          NIGERIAN CRAFTMANSHIP
-        </span>
-        
-        {/* Header content */}
-        <div className="animate-in fade-in slide-in-from-left-8 duration-1000">
-          <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold mb-4 tracking-tight leading-none text-gray-900 drop-shadow-sm font-heading">
-            Pure<span className="text-primary font-title"> Tone.</span>
-          </h1>
-          
-          <p className="font-heading text-gray-600 text-base md:text-xl font-medium max-w-xs md:max-w-md mb-8 md:mb-12 leading-relaxed">
-            Find your perfect paint color <br className="hidden sm:block" /> in seconds.
-          </p>
-        </div>
+        <h1 className="font-title text-[39px] font-black leading-[1.02] text-text mb-3">
+          Pure <span className="font-brand font-extrabold text-primary">Tone.</span>
+          <br />
+          Mixed Right.
+        </h1>
 
-        {/* Color Cards */}
-        <div className="flex flex-row items-center gap-8 sm:gap-6 md:gap-20 mb-8 flex-wrap animate-in fade-in slide-in-from-bottom-12 duration-1000 delay-300">
-          <div className="bg-white w-42 h-42 sm:w-36 sm:h-36 md:w-55 md:h-55 rounded-3xl shadow-md hover:shadow-lg transition-all p-2.5 md:p-3 flex flex-col justify-between transform -rotate-3 hover:rotate-0 hover:-translate-y-2 cursor-pointer border border-gray-100">
-            <div className="bg-primary w-full h-30 sm:h-24 md:h-38 rounded-2xl shadow-inner"></div>
-            <h4 className="font-button text-[9px] sm:text-[10px] md:text-xs text-center text-gray-500 font-semibold tracking-wider uppercase mb-1 drop-shadow-sm">RICH BROWN</h4>
-          </div>
-          <div className="ml-auto mt-[-50px]">
-            <div className="bg-white w-42 h-42 sm:w-36 sm:h-36 md:w-55 md:h-55 rounded-3xl shadow-md hover:shadow-lg transition-all p-2.5 md:p-3 flex flex-col justify-between mt-8 sm:mt-12 md:mt-16 transform rotate-3 hover:rotate-0 hover:-translate-y-2 cursor-pointer border border-gray-100">
-              <div className="bg-[#11412e] w-full h-30 sm:h-24 md:h-38 rounded-2xl shadow-inner"></div>
-              <h4 className="font-button text-[9px] sm:text-[10px] md:text-xs text-center text-gray-500 font-semibold tracking-wider uppercase mb-1 drop-shadow-sm">NATIONAL GREEN</h4>
+        <p className="font-body text-[14px] text-text-muted leading-[1.5] max-w-[300px] mb-5">
+          Answer 6 quick questions for verified Finecoat &amp; Shield paint codes — saved straight to your studio.
+        </p>
+
+        {/* Architectural Room Hero + Floating Liquid Glass Paint Chips */}
+        <div
+          onClick={handleStartMatch}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => e.key === "Enter" && handleStartMatch()}
+          className="relative h-[264px] rounded-[30px] overflow-hidden shadow-[0_18px_42px_rgba(26,20,14,0.14)] border-2 border-white/90 mb-5 cursor-pointer group"
+        >
+          <img
+            src={livingRoomImg}
+            alt="Modern Nigerian living room in Sky Blue and Warm Cream"
+            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/70" />
+
+          {/* Floating Top-Left Frosted Swatch Pill */}
+          <div className="absolute top-3.5 left-3.5 inline-flex items-center gap-2 py-1.5 pl-1.5 pr-3 rounded-full bg-white/75 backdrop-blur-xl border border-white/90 shadow-lg">
+            <span className="w-6 h-6 rounded-full bg-primary border-2 border-white shadow-inner" />
+            <div className="leading-tight">
+              <div className="font-button text-[8px] font-extrabold tracking-[0.08em] uppercase text-text">
+                RICH BROWN
+              </div>
+              <div className="font-num text-[10px] font-extrabold text-text-muted">
+                Code 5018
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-      
 
-      {/* Fixed CTA at bottom */}
-      <div className="absolute bottom-28 left-0 right-0 flex justify-center z-40 animate-in fade-in duration-1000 delay-700">
-        <div 
-          onClick={() => setIsHelpOpen(true)}
-          className="text-gray-500 text-sm font-bold font-button cursor-pointer hover:text-primary transition-all py-2 px-6 bg-white/40 backdrop-blur-sm rounded-full border border-white/50 shadow-sm flex items-center gap-2 group"
-        >
-          <HelpCircle size={16} className="text-primary group-hover:scale-110 transition-transform" />
-          Need Help?
-        </div>
-      </div>
-      <Button to="/step1-room" label="Match my Color" fixed />
+          {/* Floating Top-Right Smoked Swatch Chip */}
+          <div className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 py-1.5 pl-1.5 pr-2.5 rounded-full bg-[#141210]/55 backdrop-blur-xl border border-white/25 text-white">
+            <span className="w-[18px] h-[18px] rounded-full bg-secondary border-[1.5px] border-white/85" />
+            <span className="font-num text-[10.5px] font-bold">6041</span>
+          </div>
 
-      {/* Help Modal */}
-      {isHelpOpen && (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 animate-in fade-in duration-300">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-md" onClick={() => setIsHelpOpen(false)} />
-          <div className="bg-white rounded-t-[40px] sm:rounded-[40px] w-full max-w-sm p-8 sm:p-10 shadow-2xl relative z-10 animate-in slide-in-from-bottom-full sm:zoom-in-95 duration-500 overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-primary via-primary-light to-secondary" />
-            
-            <div className="flex justify-between items-center mb-8">
-              <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
-                <Sparkles size={24} />
+          {/* Bottom Frosted Caption Bar */}
+          <div className="absolute bottom-3 left-3 right-3 px-3.5 py-2.5 rounded-[20px] bg-[#141210]/55 backdrop-blur-xl border border-white/20 flex items-center justify-between">
+            <div>
+              <div className="font-button text-[8.5px] font-bold tracking-[0.09em] uppercase text-white/75">
+                CURATED ROOM MATCH
               </div>
-              <button 
+              <div className="font-title text-[15.5px] font-extrabold text-white mt-0.5">
+                Sky Blue &amp; Warm Cream
+              </div>
+            </div>
+            <span className="font-num text-[11.5px] font-extrabold text-white bg-[#88C0E0]/35 border border-white/35 px-2.5 py-1 rounded-full">
+              7082
+            </span>
+          </div>
+        </div>
+
+        {/* Primary CTA inside Liquid Glass Cradle */}
+        <div className="mb-3">
+          <Button label="Match My Color" onClick={handleStartMatch} glassCradle />
+        </div>
+
+        {/* Quick secondary links */}
+        <div className="flex items-center justify-center gap-4 pt-0.5">
+          <button
+            type="button"
+            onClick={() => setIsHelpOpen(true)}
+            className="inline-flex items-center gap-1.5 font-heading text-xs font-semibold text-text-muted hover:text-primary transition-colors cursor-pointer"
+          >
+            <HelpCircle size={14} className="text-primary" />
+            <span>How it works</span>
+          </button>
+          <span className="w-1 h-1 rounded-full bg-text-soft/60" />
+          <button
+            type="button"
+            onClick={() => navigate(user ? "/saved" : "/auth")}
+            className="inline-flex items-center gap-1.5 font-heading text-xs font-semibold text-text-muted hover:text-secondary transition-colors cursor-pointer"
+          >
+            <Cloud size={14} className="text-secondary" />
+            <span>{user ? "Synced to Account" : "Guest or Account Sync"}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Floating Liquid Glass Bottom Dock */}
+      <BottomDock />
+
+      {/* How It Works Glass Modal */}
+      {isHelpOpen && (
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-3 sm:p-6">
+          <div
+            className="absolute inset-0 bg-[#141210]/45 backdrop-blur-md"
+            onClick={() => setIsHelpOpen(false)}
+          />
+          <div className="relative z-10 w-full max-w-[390px] rounded-[34px] bg-white/92 backdrop-blur-2xl border border-white p-7 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between mb-5">
+              <div className="w-11 h-11 rounded-2xl bg-primary-soft text-primary flex items-center justify-center">
+                <Sparkles size={20} />
+              </div>
+              <button
+                type="button"
                 onClick={() => setIsHelpOpen(false)}
-                className="w-10 h-10 rounded-full bg-surface-alt flex items-center justify-center text-text-muted hover:bg-border transition-colors"
+                aria-label="Close help modal"
+                className="w-9 h-9 rounded-full liquid-glass-orb flex items-center justify-center text-text-muted hover:text-text cursor-pointer"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            <h2 className="text-3xl font-bold font-title mb-4 text-text leading-tight">Find your vibe in <span className="text-primary">seconds.</span></h2>
-            <p className="font-body text-text-muted text-base leading-relaxed mb-8">
-              Just answer a few quick questions about your space and preferences. 
-              Our AI artist will then curate the perfect Nigerian-tailored paint match for your project!
+            <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-primary mb-1.5">
+              3 SIMPLE STEPS
             </p>
+            <h2 className="font-title text-[26px] font-black text-text leading-tight mb-4">
+              Your palette in <span className="font-brand text-primary">seconds.</span>
+            </h2>
 
-            <div className="space-y-4">
-              <div 
-                onClick={() => setIsHelpOpen(false)}
-                className="w-full py-5 bg-primary text-white rounded-2xl font-bold font-button shadow-lg shadow-primary/30 hover:bg-primary-hover active:scale-[0.98] transition-all text-center cursor-pointer"
-              >
-                Let's Start!
+            <div className="space-y-3 mb-6">
+              <div className="flex items-start gap-3 p-3 rounded-2xl bg-bg/90 border border-border/60">
+                <span className="font-num text-xs font-extrabold text-primary bg-primary-soft w-7 h-7 rounded-xl flex items-center justify-center shrink-0">
+                  01
+                </span>
+                <div>
+                  <div className="font-title text-sm font-bold text-text">Describe your space</div>
+                  <p className="font-body text-xs text-text-muted mt-0.5">
+                    Room type, light levels, existing tiles/curtains, and finish preference.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-3 rounded-2xl bg-bg/90 border border-border/60">
+                <span className="font-num text-xs font-extrabold text-secondary bg-secondary-light w-7 h-7 rounded-xl flex items-center justify-center shrink-0">
+                  <Palette size={14} />
+                </span>
+                <div>
+                  <div className="font-title text-sm font-bold text-text">Get verified paint codes</div>
+                  <p className="font-body text-xs text-text-muted mt-0.5">
+                    Matched directly to real Finecoat / Shield Nigerian paint charts.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-3 rounded-2xl bg-bg/90 border border-border/60">
+                <span className="font-num text-xs font-extrabold text-primary bg-primary-soft w-7 h-7 rounded-xl flex items-center justify-center shrink-0">
+                  <Bookmark size={14} />
+                </span>
+                <div>
+                  <div className="font-title text-sm font-bold text-text">Save &amp; show the shopkeeper</div>
+                  <p className="font-body text-xs text-text-muted mt-0.5">
+                    Create a free account to keep every palette synced, or share straight to WhatsApp.
+                  </p>
+                </div>
               </div>
             </div>
+
+            <Button
+              label="Start Matching Now"
+              onClick={() => {
+                setIsHelpOpen(false);
+                handleStartMatch();
+              }}
+              glassCradle={false}
+            />
           </div>
         </div>
       )}

@@ -1,59 +1,151 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Check, Palette } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
+import { useAuth } from "../context/AuthContext";
 import { getColorSuggestion } from "../utils/getColorSuggestion";
+import { saveColorMatch } from "../utils/matchesService";
 
 export default function Loading() {
   const navigate = useNavigate();
   const { setNavbar } = useNavbar();
   const { quizState } = useQuiz();
+  const { user, profile } = useAuth();
+  const [phase, setPhase] = useState(1);
 
   useEffect(() => {
-    // Hide navbar elements during loading
-    setNavbar({ left: null, center: null, right: null });
+    setNavbar({ hidden: true });
+
+    const t1 = setTimeout(() => setPhase(2), 650);
+    const t2 = setTimeout(() => setPhase(3), 1300);
+
+    let cancelled = false;
 
     async function fetchResult() {
-      console.log("Fetching color suggestion for quizState:", quizState);
       try {
         const result = await getColorSuggestion(quizState);
-        console.log("Successfully got result:", result);
-        navigate("/results", { state: { result } });
+        if (cancelled) return;
+
+        let savedMatch = null;
+        if (profile.auto_save !== false) {
+          try {
+            savedMatch = await saveColorMatch({ user, quizState, result });
+          } catch (saveErr) {
+            console.warn("[ColorMatch] Auto-save skipped:", saveErr);
+          }
+        }
+
+        navigate("/results", {
+          replace: true,
+          state: { result, savedMatch },
+        });
       } catch (error) {
-        console.error("Failed to get color suggestion:", error);
+        if (cancelled) return;
         setTimeout(() => {
-           navigate("/results", { state: { error: error.message } });
-        }, 2000);
+          if (!cancelled) {
+            navigate("/results", {
+              replace: true,
+              state: { error: error.message },
+            });
+          }
+        }, 1400);
       }
     }
 
-
     fetchResult();
-  }, [navigate, setNavbar, quizState]);
 
+    return () => {
+      cancelled = true;
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [navigate, setNavbar, quizState, user, profile.auto_save]);
+
+  const contextSummary = [
+    quizState.room || "Living Room",
+    quizState.who || (quizState.room === "Exterior" ? "Weatherproof" : "Family"),
+    quizState.paintType || "Emulsion",
+  ].join(" · ");
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center bg-bg relative overflow-hidden">
-      <div className="flex flex-col items-center gap-8 relative z-10">
-        {/* Animated Spinner */}
-        <div className="relative">
-          <div className="w-20 h-20 border-4 border-primary/20 border-t-primary rounded-full animate-spin"></div>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-10 h-10 bg-primary/10 rounded-full animate-pulse"></div>
+    <div className="flex-1 flex flex-col justify-between items-center px-6 py-10 text-center">
+      <div />
+
+      <div className="flex flex-col items-center">
+        {/* Multi-ring Atelier Loader */}
+        <div className="relative w-32 h-32 flex items-center justify-center mb-8">
+          <div className="absolute inset-0 rounded-full border-2 border-dashed border-primary/25 animate-[spin_14s_linear_infinite]" />
+          <div className="absolute inset-3.5 rounded-full border-[3.5px] border-[#EADFD3] border-t-primary border-r-secondary animate-spin" />
+          <div className="w-[68px] h-[68px] rounded-[22px] bg-white/85 backdrop-blur-xl border border-white shadow-lg flex items-center justify-center text-primary">
+            <Palette size={24} />
           </div>
+          <span className="absolute top-0.5 right-6 w-3.5 h-3.5 rounded-full bg-[#88C0E0] border-2 border-white shadow-sm" />
+          <span className="absolute bottom-2 left-4 w-3 h-3 rounded-full bg-secondary border-2 border-white" />
         </div>
 
-        <div className="text-center space-y-3">
-          <h1 className="text-3xl font-bold font-title text-text">AI is Thinking...</h1>
-          <p className="text-text-muted font-body text-sm max-w-[240px]">
-            We're analyzing your preferences to find your perfect Nigerian paint match.
-          </p>
+        <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-primary mb-2">
+          MIXING YOUR PALETTE
+        </p>
+        <h1 className="font-title text-[30px] font-black text-text leading-tight mb-2.5">
+          Curating your
+          <br />
+          <span className="font-brand font-extrabold text-primary">perfect match</span>…
+        </h1>
+        <p className="font-body text-sm text-text-muted max-w-[265px] mb-7 leading-relaxed">
+          Cross-referencing lighting, durability, and real Nigerian paint codes.
+        </p>
+
+        {/* Live Progress Checklist */}
+        <div className="w-full max-w-[310px] p-4 rounded-[24px] bg-white/75 backdrop-blur-xl border border-white shadow-sm text-left space-y-3">
+          <StepRow done={phase >= 1} active={phase === 0} text={contextSummary} />
+          <StepRow
+            done={phase >= 2}
+            active={phase === 1}
+            text="Scanning Finecoat & Shield catalog"
+          />
+          <StepRow
+            done={phase >= 3}
+            active={phase >= 2}
+            text="Pairing ceiling & accent harmonies…"
+          />
         </div>
       </div>
 
-      {/* Decorative Blobs */}
-      <div className="absolute -top-24 -left-24 w-64 h-64 bg-primary/5 rounded-full blur-3xl animate-pulse"></div>
-      <div className="absolute -bottom-24 -right-24 w-64 h-64 bg-secondary/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+      <p className="font-num text-[11.5px] font-semibold text-text-soft">
+        Powered by Gemini AI · {user ? "Auto-saving to Supabase" : "Ready in seconds"}
+      </p>
+    </div>
+  );
+}
+
+function StepRow({ done, active, text }) {
+  return (
+    <div className="flex items-center gap-3">
+      {done ? (
+        <div className="w-5 h-5 rounded-full bg-secondary text-white flex items-center justify-center shrink-0">
+          <Check size={12} strokeWidth={3} />
+        </div>
+      ) : (
+        <div
+          className={`w-5 h-5 rounded-full shrink-0 border-2 ${
+            active
+              ? "border-primary bg-primary-soft animate-pulse"
+              : "border-border bg-white"
+          }`}
+        />
+      )}
+      <span
+        className={`font-body text-[13px] ${
+          done
+            ? "text-text font-medium"
+            : active
+            ? "text-primary font-semibold"
+            : "text-text-soft"
+        }`}
+      >
+        {text}
+      </span>
     </div>
   );
 }
