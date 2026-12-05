@@ -10,7 +10,6 @@ import {
   Trees,
   ChevronRight,
   Camera,
-  Sparkles,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
@@ -104,25 +103,16 @@ export default function Step1Room() {
             <button
               type="button"
               onClick={() => navigate("/chat")}
-              className="w-full lg:w-auto shrink-0 py-2.5 px-4 lg:py-2.5 lg:px-4 rounded-2xl lg:rounded-full bg-gradient-to-r from-[#231F1D] to-[#171513] text-white border border-white/15 shadow-md hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-between lg:justify-center gap-3 cursor-pointer"
+              className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-white/55 hover:bg-white/90 border border-black/[0.07] hover:border-black/15 text-text-muted hover:text-text transition-all inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <span className="flex items-center gap-2.5">
-                <span className="w-8 h-8 lg:w-7 lg:h-7 rounded-full bg-primary/25 text-[#F29B56] flex items-center justify-center shrink-0">
-                  <Camera size={15} />
-                </span>
-                <span className="text-left leading-snug">
-                  <span className="block font-heading text-[12.5px] lg:text-xs font-semibold text-white">
-                    Don&apos;t want to select? Show AI your room
-                  </span>
-                  <span className="hidden lg:block font-body text-[10.5px] text-white/65">
-                    Live camera or photo chat · Instant paint codes
-                  </span>
+              <Camera size={14} strokeWidth={1.8} className="text-text-soft group-hover:text-primary transition-colors shrink-0" />
+              <span className="font-body text-[12.5px] lg:text-[13px] leading-none">
+                Prefer to skip?{" "}
+                <span className="font-heading font-semibold text-text/85 group-hover:text-primary underline underline-offset-3 decoration-black/20 group-hover:decoration-primary/45 transition-colors">
+                  Show AI your room
                 </span>
               </span>
-              <span className="inline-flex items-center gap-1 font-button text-[10px] lg:text-[9.5px] font-bold tracking-[0.07em] uppercase text-[#F2A66B] shrink-0">
-                <Sparkles size={11} />
-                <span>Try AI</span>
-              </span>
+              <ChevronRight size={13} strokeWidth={2} className="text-text-soft group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
             </button>
           </div>
 
