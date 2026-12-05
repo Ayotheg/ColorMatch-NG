@@ -129,6 +129,183 @@ function EmailChip({ email, onChangeEmail }) {
   );
 }
 
+function HiddenUsernameField({ email }) {
+  return (
+    <input
+      type="email"
+      name="username"
+      autoComplete="username"
+      value={email}
+      readOnly
+      tabIndex={-1}
+      aria-hidden="true"
+      className="sr-only"
+    />
+  );
+}
+
+function useSlideshow(isDesktopTarget) {
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    const mq =
+      typeof window !== "undefined" && window.matchMedia
+        ? window.matchMedia("(min-width: 1024px)")
+        : null;
+
+    let timer = null;
+    const syncTimer = () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      const isTargetViewport = mq ? mq.matches === isDesktopTarget : true;
+      if (isTargetViewport) {
+        timer = setInterval(() => {
+          setActiveSlide((prev) => (prev + 1) % ARCHITECTURAL_SLIDES.length);
+        }, SLIDE_INTERVAL_MS);
+      }
+    };
+
+    syncTimer();
+    mq?.addEventListener?.("change", syncTimer);
+    return () => {
+      if (timer) clearInterval(timer);
+      mq?.removeEventListener?.("change", syncTimer);
+    };
+  }, [isDesktopTarget]);
+
+  return [activeSlide, setActiveSlide];
+}
+
+function SlideshowImages({ activeSlide }) {
+  return ARCHITECTURAL_SLIDES.map((slide, idx) => {
+    const isActive = idx === activeSlide;
+    return (
+      <img
+        key={slide.location}
+        src={slide.src}
+        alt={slide.alt}
+        loading="eager"
+        decoding="async"
+        draggable={false}
+        data-slide-active={isActive ? "true" : "false"}
+        className={`absolute inset-0 w-full h-full object-cover select-none transform-gpu will-change-[opacity] transition-opacity duration-1000 ease-in-out motion-reduce:transition-none ${
+          isActive ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    );
+  });
+}
+
+function MobileSlideshowBackdrop() {
+  const [activeSlide] = useSlideshow(false);
+
+  return (
+    <div
+      data-testid="mobile-slideshow-backdrop"
+      className="lg:hidden absolute inset-0 overflow-hidden pointer-events-none isolate transform-gpu [contain:layout_paint]"
+      aria-hidden="true"
+    >
+      <SlideshowImages activeSlide={activeSlide} />
+
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(16,13,11,0.50) 0%, rgba(16,13,11,0.32) 28%, rgba(16,13,11,0.58) 56%, rgba(14,11,9,0.90) 100%)",
+        }}
+      />
+    </div>
+  );
+}
+
+function DesktopSlideshowPanel() {
+  const [activeSlide, setActiveSlide] = useSlideshow(true);
+  const currentSlide = ARCHITECTURAL_SLIDES[activeSlide];
+
+  return (
+    <div
+      data-testid="desktop-slideshow-panel"
+      className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative h-full min-h-0 bg-[#14110F] border-l border-white/10 overflow-hidden isolate"
+    >
+      {/* 6-Scene pure-opacity crossfade filling the entire right side straight */}
+      <div
+        className="absolute inset-0 overflow-hidden pointer-events-none transform-gpu [contain:layout_paint]"
+        aria-hidden="true"
+      >
+        <SlideshowImages activeSlide={activeSlide} />
+
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(16,13,11,0.18) 0%, rgba(16,13,11,0.06) 45%, rgba(16,13,11,0.8) 100%)",
+          }}
+        />
+      </div>
+
+      {/* Top Floating Location + Swatch Proof Pill (strictly single-line fixed height) */}
+      <div
+        data-testid="desktop-slide-pill"
+        className="absolute top-8 left-8 max-w-[calc(100%-4rem)] h-9 inline-flex items-center gap-2.5 pl-2.5 pr-4 rounded-full bg-[#14110F]/55 backdrop-blur-xl border border-white/22 shadow-xl transform-gpu"
+      >
+        <div className="flex items-center shrink-0">
+          {currentSlide.swatches.map((hex, i) => (
+            <span
+              key={hex}
+              className={`w-5 h-5 rounded-full border-[1.5px] border-white ${
+                i > 0 ? "-ml-1.5" : ""
+              }`}
+              style={{ backgroundColor: hex }}
+            />
+          ))}
+        </div>
+        <span className="font-num text-xs font-bold text-white/95 whitespace-nowrap truncate">
+          {currentSlide.location} · <span className="text-[#F2A66B]">{currentSlide.palette}</span>
+        </span>
+      </div>
+
+      {/* Bottom Editorial Quote Card + Interactive Slide Indicators */}
+      <div className="absolute bottom-8 left-8 right-8 p-6 rounded-[24px] bg-[#14110F]/55 backdrop-blur-2xl border border-white/18 transform-gpu">
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-[#F2A66B]">
+            THE EARTHEN DIGITAL ATELIER
+          </p>
+          <div className="flex items-center gap-2">
+            <span className="font-num text-[11px] font-bold text-white/65">
+              0{activeSlide + 1} / 0{ARCHITECTURAL_SLIDES.length}
+            </span>
+            <div className="flex items-center gap-1.5" role="tablist" aria-label="Architectural showcase scenes">
+              {ARCHITECTURAL_SLIDES.map((slide, idx) => (
+                <button
+                  key={slide.location}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === activeSlide}
+                  aria-label={`Show ${slide.location}`}
+                  onClick={() => setActiveSlide(idx)}
+                  className={`h-1.5 rounded-full transition-[width,background-color] duration-300 cursor-pointer ${
+                    idx === activeSlide
+                      ? "w-6 bg-[#F29B56]"
+                      : "w-1.5 bg-white/35 hover:bg-white/70"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+        <h2 className="font-title text-2xl xl:text-3xl font-black text-white leading-tight mb-2">
+          Walk into any Nigerian paint shop with exact mixing codes.
+        </h2>
+        <p className="font-body text-sm text-white/75 max-w-lg leading-relaxed">
+          Every color recommendation, ceiling pairing, and shopkeeper slip is stored to your personal studio — ready to revisit or share as an image anytime.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function Auth() {
   const navigate = useNavigate();
   const {
@@ -174,9 +351,6 @@ export default function Auth() {
   const [otpVerified, setOtpVerified] = useState(false);
   const [legalNote, setLegalNote] = useState("");
 
-  // Slideshow state
-  const [activeSlide, setActiveSlide] = useState(0);
-
   // Track temporary recovery session opened by verifyOtp so we clean it up safely
   const recoveryOpenRef = useRef(false);
   const transitionTimerRef = useRef(null);
@@ -208,16 +382,6 @@ export default function Auth() {
       }
     };
   }, [signOut]);
-
-  // Architectural slideshow auto-advance
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % ARCHITECTURAL_SLIDES.length);
-    }, SLIDE_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, []);
-
-  const currentSlide = ARCHITECTURAL_SLIDES[activeSlide];
 
   const transitionTo = (nextStep, beforeSwap) => {
     if (transitionTimerRef.current) {
@@ -534,34 +698,12 @@ export default function Auth() {
   )}`;
 
   return (
-    <div className="relative h-full flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-1 bg-[#14110F] overflow-hidden">
+    <div className="relative isolate h-full flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-1 bg-[#14110F] overflow-hidden">
       {/* MOBILE-ONLY FULL-BLEED 6-SCENE ARCHITECTURAL SLIDESHOW BACKDROP */}
-      <div className="lg:hidden absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        {ARCHITECTURAL_SLIDES.map((slide, idx) => {
-          const isActive = idx === activeSlide;
-          return (
-            <img
-              key={slide.location}
-              src={slide.src}
-              alt={slide.alt}
-              className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1500ms] ease-out ${
-                isActive ? "opacity-100 scale-100" : "opacity-0 scale-105"
-              }`}
-            />
-          );
-        })}
-
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(16,13,11,0.34) 0%, rgba(16,13,11,0.18) 28%, rgba(16,13,11,0.56) 56%, rgba(14,11,9,0.88) 100%)",
-          }}
-        />
-      </div>
+      <MobileSlideshowBackdrop />
 
       {/* LEFT COLUMN: Spacious Progressive Email-First Auth (Zero Navbar) */}
-      <div className="relative z-20 flex-1 h-full min-h-0 flex flex-col lg:col-span-6 xl:col-span-5 lg:bg-[#14110F] overflow-hidden">
+      <div className="relative z-20 isolate transform-gpu flex-1 h-full min-h-0 flex flex-col lg:col-span-6 xl:col-span-5 lg:bg-[#14110F] overflow-hidden">
         {/* Subtle warm atelier glow on desktop left side */}
         <div
           className="hidden lg:block absolute -top-28 -left-28 w-96 h-96 rounded-full pointer-events-none"
@@ -572,16 +714,22 @@ export default function Auth() {
         />
 
         {/* Top-Left Corner Brand Mark (separate from the centered login block) */}
-        <div className="relative z-30 shrink-0 px-5 sm:px-8 lg:px-8 pt-5 sm:pt-7 lg:pt-8">
+        <div
+          data-testid="auth-brand-anchor"
+          className="relative z-30 shrink-0 transform-gpu px-5 sm:px-8 lg:px-8 pt-5 sm:pt-7 lg:pt-8"
+        >
           <BrandLockup light />
         </div>
 
         <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col lg:justify-center px-0 lg:px-14 xl:px-18 pt-4 lg:py-8">
           <div className="w-full lg:max-w-[440px] lg:mx-auto flex-1 lg:flex-initial flex flex-col justify-between lg:justify-center">
             {/* Editorial Welcome Header — sits over the open slideshow hero on mobile */}
-            <div className="px-6 sm:px-8 lg:px-1 pt-4 sm:pt-6 lg:pt-0 pb-7 lg:pb-8 shrink-0">
+            <div
+              data-testid="auth-hero-header"
+              className="px-6 sm:px-8 lg:px-1 pt-4 sm:pt-6 lg:pt-0 pb-7 lg:pb-8 shrink-0 transform-gpu"
+            >
               <div
-                className={`transition-all duration-150 motion-reduce:transition-none ${
+                className={`transition-[opacity,transform] duration-150 motion-reduce:transition-none ${
                   fading ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0"
                 }`}
               >
@@ -590,20 +738,23 @@ export default function Auth() {
                     {stepMeta.eyebrow}
                   </p>
                 )}
-                <h1 className="font-title text-[32px] sm:text-[36px] lg:text-[38px] font-black text-white leading-[1.06] tracking-tight drop-shadow-[0_2px_16px_rgba(0,0,0,0.35)] lg:drop-shadow-none">
+                <h1 className="font-title text-[32px] sm:text-[36px] lg:text-[38px] font-black text-white leading-[1.06] tracking-tight [text-shadow:0_2px_16px_rgba(0,0,0,0.45)] lg:[text-shadow:none]">
                   {stepMeta.titleBefore}{" "}
                   <span className="font-brand text-[#F29B56]">{stepMeta.titleAccent}</span>
                 </h1>
-                <p className="font-body text-[13.5px] lg:text-[14.5px] text-white/80 lg:text-white/70 mt-3 leading-relaxed max-w-sm">
+                <p className="font-body text-[13.5px] lg:text-[14.5px] text-white/85 lg:text-white/70 mt-3 leading-relaxed max-w-sm [text-shadow:0_1px_10px_rgba(0,0,0,0.4)] lg:[text-shadow:none]">
                   {stepMeta.subtitle}
                 </p>
               </div>
             </div>
 
             {/* Mobile: Full-width curved-top bottom sheet (rounded-t-[36px]) | Desktop: Centered smoked glass card */}
-            <div className="relative z-20 w-full flex-1 lg:flex-initial px-6 sm:px-8 pt-7 pb-[max(2rem,env(safe-area-inset-bottom))] lg:p-8 rounded-t-[36px] rounded-b-none lg:rounded-[30px] bg-gradient-to-b from-[#1B1613]/95 to-[#120F0D] lg:from-[#1C1713]/75 lg:to-[#100E0C]/90 border-t border-white/22 lg:border lg:border-white/18 shadow-[0_-18px_50px_rgba(0,0,0,0.52)] lg:shadow-[inset_0_1.5px_0_rgba(255,255,255,0.24),0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
+            <div
+              data-testid="auth-sheet"
+              className="relative z-20 transform-gpu w-full flex-1 lg:flex-initial px-6 sm:px-8 pt-7 pb-[max(2rem,env(safe-area-inset-bottom))] lg:p-8 rounded-t-[36px] rounded-b-none lg:rounded-[30px] bg-gradient-to-b from-[#1B1613]/95 to-[#120F0D] lg:from-[#1C1713]/75 lg:to-[#100E0C]/90 border-t border-white/22 lg:border lg:border-white/18 shadow-[0_-18px_50px_rgba(0,0,0,0.52)] lg:shadow-[inset_0_1.5px_0_rgba(255,255,255,0.24),0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
+            >
               <div
-                className={`max-w-md mx-auto lg:max-w-none transition-all duration-150 motion-reduce:transition-none ${
+                className={`max-w-md mx-auto lg:max-w-none transition-[opacity,transform] duration-150 motion-reduce:transition-none ${
                   fading ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0"
                 }`}
               >
@@ -739,16 +890,7 @@ export default function Auth() {
 
                     <form onSubmit={handlePasswordSubmit} className="space-y-4">
                       {/* Visually hidden username field for browser password managers */}
-                      <input
-                        type="email"
-                        name="username"
-                        autoComplete="username"
-                        value={email}
-                        readOnly
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        className="sr-only"
-                      />
+                      <HiddenUsernameField email={email} />
 
                       {!oauthOnly && (
                         <div>
@@ -849,16 +991,7 @@ export default function Auth() {
 
                     <form onSubmit={handleCreateSubmit} className="space-y-4">
                       {/* Visually hidden username field for browser password managers */}
-                      <input
-                        type="email"
-                        name="username"
-                        autoComplete="username"
-                        value={email}
-                        readOnly
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        className="sr-only"
-                      />
+                      <HiddenUsernameField email={email} />
 
                       <div>
                         <label
@@ -1003,16 +1136,7 @@ export default function Auth() {
 
                     <form onSubmit={handleResetSubmit} className="space-y-4">
                       {/* Visually hidden username field for browser password managers */}
-                      <input
-                        type="email"
-                        name="username"
-                        autoComplete="username"
-                        value={email}
-                        readOnly
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        className="sr-only"
-                      />
+                      <HiddenUsernameField email={email} />
 
                       <div>
                         <div className="flex items-center justify-between mb-2 px-1">
@@ -1210,85 +1334,7 @@ export default function Auth() {
       </div>
 
       {/* RIGHT COLUMN (DESKTOP ONLY): Straight Full-Height Edge-to-Edge Architectural Slideshow */}
-      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative h-full min-h-0 bg-[#14110F] border-l border-white/10 overflow-hidden">
-        {/* 6-Scene Crossfading Slideshow filling the entire right side straight */}
-        {ARCHITECTURAL_SLIDES.map((slide, idx) => {
-          const isActive = idx === activeSlide;
-          return (
-            <img
-              key={slide.location}
-              src={slide.src}
-              alt={slide.alt}
-              className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1500ms] ease-out ${
-                isActive ? "opacity-100 scale-100" : "opacity-0 scale-105"
-              }`}
-            />
-          );
-        })}
-
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(16,13,11,0.18) 0%, rgba(16,13,11,0.06) 45%, rgba(16,13,11,0.8) 100%)",
-          }}
-        />
-
-        {/* Top Floating Location + Swatch Proof Pill */}
-        <div className="absolute top-8 left-8 inline-flex items-center gap-2.5 py-2 pl-2.5 pr-4 rounded-full bg-[#14110F]/55 backdrop-blur-xl border border-white/22 shadow-xl">
-          <div className="flex items-center">
-            {currentSlide.swatches.map((hex, i) => (
-              <span
-                key={hex}
-                className={`w-5 h-5 rounded-full border-[1.5px] border-white ${
-                  i > 0 ? "-ml-1.5" : ""
-                }`}
-                style={{ backgroundColor: hex }}
-              />
-            ))}
-          </div>
-          <span className="font-num text-xs font-bold text-white/95">
-            {currentSlide.location} · <span className="text-[#F2A66B]">{currentSlide.palette}</span>
-          </span>
-        </div>
-
-        {/* Bottom Editorial Quote Card + Interactive Slide Indicators */}
-        <div className="absolute bottom-8 left-8 right-8 p-6 rounded-[24px] bg-[#14110F]/55 backdrop-blur-2xl border border-white/18">
-          <div className="flex items-center justify-between gap-3 mb-2">
-            <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-[#F2A66B]">
-              THE EARTHEN DIGITAL ATELIER
-            </p>
-            <div className="flex items-center gap-2">
-              <span className="font-num text-[11px] font-bold text-white/65">
-                0{activeSlide + 1} / 0{ARCHITECTURAL_SLIDES.length}
-              </span>
-              <div className="flex items-center gap-1.5" role="tablist" aria-label="Architectural showcase scenes">
-                {ARCHITECTURAL_SLIDES.map((slide, idx) => (
-                  <button
-                    key={slide.location}
-                    type="button"
-                    role="tab"
-                    aria-selected={idx === activeSlide}
-                    aria-label={`Show ${slide.location}`}
-                    onClick={() => setActiveSlide(idx)}
-                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                      idx === activeSlide
-                        ? "w-6 bg-[#F29B56]"
-                        : "w-1.5 bg-white/35 hover:bg-white/70"
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-          <h2 className="font-title text-2xl xl:text-3xl font-black text-white leading-tight mb-2">
-            Walk into any Nigerian paint shop with exact mixing codes.
-          </h2>
-          <p className="font-body text-sm text-white/75 max-w-lg leading-relaxed">
-            Every color recommendation, ceiling pairing, and shopkeeper slip is stored to your personal studio — ready to revisit or share as an image anytime.
-          </p>
-        </div>
-      </div>
+      <DesktopSlideshowPanel />
     </div>
   );
 }
