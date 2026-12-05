@@ -14,7 +14,59 @@ import {
 import { BrandLockup } from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
 import { useQuiz } from "../context/QuizContext";
-import authBackdrop from "../assets/atelier-auth-backdrop.jpg";
+import slideArchway from "../assets/atelier-auth-backdrop.jpg";
+import slideLivingLounge from "../assets/auth-slide-living-lounge.jpg";
+import slideCourtyard from "../assets/auth-slide-courtyard-villa.jpg";
+import slideStaircase from "../assets/auth-slide-staircase-gallery.jpg";
+import slideCoastalLiving from "../assets/nigerian-living-room.jpg";
+import slideExteriorFacade from "../assets/nigerian-exterior.jpg";
+
+const ARCHITECTURAL_SLIDES = [
+  {
+    src: slideArchway,
+    alt: "Lagos architectural terracotta plaster archway",
+    location: "Victoria Island, Lagos",
+    palette: "Warm Terracotta · Honed Travertine",
+    swatches: ["#B24A03", "#D8C8B4", "#1E4D3B"],
+  },
+  {
+    src: slideLivingLounge,
+    alt: "Ikoyi luxury living lounge with cream limewash and deep forest green alcove",
+    location: "Ikoyi, Lagos",
+    palette: "Warm Cream · Deep Forest Alcove",
+    swatches: ["#EFE5D4", "#1A3327", "#7A5236"],
+  },
+  {
+    src: slideCourtyard,
+    alt: "Abuja sunlit architectural courtyard with sand-beige Texcoat and iroko timber",
+    location: "Maitama, Abuja",
+    palette: "Sandstone Texcoat · Slatted Iroko",
+    swatches: ["#D9C09D", "#9B5628", "#476246"],
+  },
+  {
+    src: slideStaircase,
+    alt: "Sculptural curved ochre plaster staircase atrium with brushed brass handrail",
+    location: "Banana Island, Lagos",
+    palette: "Ochre Clay Plaster · Brushed Brass",
+    swatches: ["#C57D4E", "#8B4E2A", "#C4A366"],
+  },
+  {
+    src: slideCoastalLiving,
+    alt: "Lekki coastal double-height living room with sky blue feature wall",
+    location: "Lekki Phase 1, Lagos",
+    palette: "Coastal Sky Blue · Soft Ivory",
+    swatches: ["#7499B2", "#F4EFE4", "#B89A78"],
+  },
+  {
+    src: slideExteriorFacade,
+    alt: "Contemporary Nigerian exterior residence in burnt terracotta and warm sand",
+    location: "Guzape, Abuja",
+    palette: "Burnt Sienna · Warm Sand Texcoat",
+    swatches: ["#B56235", "#E8DEC8", "#5A5A56"],
+  },
+];
+
+const SLIDE_INTERVAL_MS = 5500;
 
 function GoogleIcon() {
   return (
@@ -61,12 +113,22 @@ export default function Auth() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [activeSlide, setActiveSlide] = useState(0);
 
   useEffect(() => {
     if (!loading && user) {
       navigate("/saved", { replace: true });
     }
   }, [user, loading, navigate]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % ARCHITECTURAL_SLIDES.length);
+    }, SLIDE_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  const currentSlide = ARCHITECTURAL_SLIDES[activeSlide];
 
   const passwordStrength =
     password.length >= 10
@@ -125,73 +187,60 @@ export default function Auth() {
   };
 
   return (
-    <div className="relative h-full flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-1 bg-[#14110F] overflow-hidden">
-      {/* Mobile-only Full-bleed Backdrop (hidden on lg+ where image sits on the right side) */}
-      <img
-        src={authBackdrop}
-        alt="Lagos architectural terracotta plaster archway"
-        className="lg:hidden absolute inset-0 w-full h-full object-cover scale-[1.02] pointer-events-none"
-      />
-      <div
-        className="lg:hidden absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(16,13,11,0.44) 0%, rgba(16,13,11,0.16) 26%, rgba(16,13,11,0.58) 54%, rgba(14,12,10,0.95) 100%)",
-        }}
-      />
+    <div className="relative h-full flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-1 bg-[#120F0D] overflow-hidden">
+      {/* FULL-BLEED 6-SCENE ARCHITECTURAL SLIDESHOW BACKDROP */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        {ARCHITECTURAL_SLIDES.map((slide, idx) => {
+          const isActive = idx === activeSlide;
+          return (
+            <img
+              key={slide.location}
+              src={slide.src}
+              alt={slide.alt}
+              className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1500ms] ease-out ${
+                isActive ? "opacity-100 scale-100" : "opacity-0 scale-105"
+              }`}
+            />
+          );
+        })}
 
-      {/* LEFT COLUMN: Top Navbar + Auth Details & Form */}
-      <div className="relative z-20 flex-1 h-full min-h-0 flex flex-col lg:col-span-6 xl:col-span-5 lg:bg-[#14110F] overflow-hidden">
-        {/* Subtle warm atelier glow on desktop left side */}
+        {/* Mobile vertical gradient scrim — keeps upper photo visible & form legible */}
         <div
-          className="hidden lg:block absolute -top-24 -left-24 w-80 h-80 rounded-full pointer-events-none"
+          className="lg:hidden absolute inset-0"
           style={{
             background:
-              "radial-gradient(circle, rgba(217,101,24,0.18) 0%, transparent 70%)",
+              "linear-gradient(180deg, rgba(16,13,11,0.34) 0%, rgba(16,13,11,0.18) 28%, rgba(16,13,11,0.56) 56%, rgba(14,11,9,0.88) 100%)",
           }}
         />
 
-        {/* Firmly Pinned Smoked Liquid Glass Top Capsule */}
-        <header className="relative z-30 shrink-0 px-3.5 sm:px-6 pt-2.5 sm:pt-4 pb-1.5">
-          <nav className="max-w-md lg:max-w-none mx-auto flex items-center justify-between pl-3 pr-2 py-1.5 rounded-full liquid-glass-nav-dark">
-            <BrandLockup light />
-            <button
-              type="button"
-              onClick={handleContinueAsGuest}
-              className="liquid-glass-orb-dark h-9 px-3.5 sm:px-4 rounded-full flex items-center gap-1.5 font-heading text-xs sm:text-[13px] font-semibold text-white hover:bg-white/20 transition-all cursor-pointer"
-            >
-              <span>Continue as Guest</span>
-              <ArrowRight size={13} />
-            </button>
-          </nav>
-        </header>
+        {/* Desktop horizontal transparent fade — left details legible, right architecture crystal clear */}
+        <div
+          className="hidden lg:block absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(14,11,9,0.72) 0%, rgba(14,11,9,0.52) 38%, rgba(14,11,9,0.14) 66%, rgba(14,11,9,0.28) 100%)",
+          }}
+        />
+      </div>
 
-        {/* Scrollable Inner Auth Content */}
-        <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col justify-between lg:justify-center lg:px-10 xl:px-14 lg:py-6">
-          <div className="w-full max-w-md lg:max-w-[460px] mx-auto flex-1 lg:flex-initial flex flex-col justify-between lg:justify-center">
-            {/* Hero Copy */}
-            <div className="px-5 lg:px-1 pt-2 pb-3 lg:pb-6">
-              {mode !== "signup" && (
-                <div className="lg:hidden inline-flex items-center gap-2 py-1 pl-1.5 pr-3 rounded-full bg-[#14110F]/50 backdrop-blur-xl border border-white/20 shadow-lg mb-4">
-                  <div className="flex items-center">
-                    <span className="w-4 h-4 rounded-full bg-[#88C0E0] border-[1.5px] border-white" />
-                    <span className="w-4 h-4 rounded-full bg-[#F5E6C8] border-[1.5px] border-white -ml-1.5" />
-                    <span className="w-4 h-4 rounded-full bg-secondary border-[1.5px] border-white -ml-1.5" />
-                  </div>
-                  <span className="font-num text-[10.5px] font-bold text-white/90">
-                    Palettes synced · <span className="text-[#F2A66B]">Cloud Vault</span>
-                  </span>
-                </div>
-              )}
+      {/* LEFT COLUMN: Transparent Login Details & Frosted Form (Zero Navbar) */}
+      <div className="relative z-20 flex-1 h-full min-h-0 flex flex-col lg:col-span-6 xl:col-span-5 overflow-hidden">
+        <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col justify-between lg:justify-center px-4 sm:px-6 lg:px-12 xl:px-16 py-6 sm:py-8">
+          <div className="w-full max-w-md lg:max-w-[440px] mx-auto flex-1 lg:flex-initial flex flex-col justify-between lg:justify-center">
+            {/* Brand + Hero Copy (inline, no navbar bar) */}
+            <div className="px-1 pt-2 pb-5 lg:pb-6">
+              <div className="mb-4 lg:mb-5">
+                <BrandLockup light />
+              </div>
 
-              <p className="font-button text-[9.5px] lg:text-[11px] font-bold tracking-[0.09em] uppercase text-[#F2A66B] mb-1.5">
+              <p className="font-button text-[10px] lg:text-[11px] font-bold tracking-[0.11em] uppercase text-[#F2A66B] mb-1.5">
                 {mode === "signup"
                   ? "FREE STUDIO ACCOUNT"
                   : mode === "magic"
                   ? "PASSWORDLESS ACCESS"
-                  : "WELCOME BACK"}
+                  : "NIGERIAN PAINT STUDIO"}
               </p>
-              <h1 className="font-title text-[30px] lg:text-[40px] font-black text-white leading-[1.03] tracking-tight">
+              <h1 className="font-title text-[30px] sm:text-[34px] lg:text-[42px] font-black text-white leading-[1.06] tracking-tight drop-shadow-[0_2px_16px_rgba(0,0,0,0.35)]">
                 {mode === "signup" ? (
                   <>
                     Create your{" "}
@@ -209,15 +258,15 @@ export default function Auth() {
                   </>
                 )}
               </h1>
-              <p className="font-body text-xs lg:text-[14.5px] text-white/72 mt-2 leading-relaxed">
-                Auto-save every AI paint recommendation, room breakdown &amp; shopkeeper ticket.
+              <p className="font-body text-[13.5px] lg:text-[14.5px] text-white/80 mt-2 leading-relaxed max-w-sm">
+                Auto-save every AI paint recommendation, room breakdown &amp; shopkeeper slip.
               </p>
             </div>
 
-            {/* Smoked Liquid Glass Form Sheet */}
-            <div className="relative z-20 mx-3 lg:mx-0 mb-3 lg:mb-0 p-4 sm:p-5 lg:p-6 rounded-[30px] smoked-glass-sheet">
+            {/* Transparent Frosted Glass Form Card */}
+            <div className="relative z-20 p-5 sm:p-6 rounded-[28px] bg-[#16120F]/46 backdrop-blur-2xl border border-white/20 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.22),0_24px_60px_rgba(0,0,0,0.42)]">
               {/* Segmented Mode Switch */}
-              <div className="grid grid-cols-2 p-1 rounded-full bg-white/8 border border-white/12 mb-4">
+              <div className="grid grid-cols-2 p-1 rounded-full bg-white/10 border border-white/14 mb-4">
                 <button
                   type="button"
                   onClick={() => {
@@ -228,7 +277,7 @@ export default function Auth() {
                   className={`py-2 rounded-full font-heading text-xs font-semibold transition-all cursor-pointer ${
                     mode === "signin" || mode === "magic"
                       ? "bg-white/95 text-[#171615] shadow-md"
-                      : "text-white/75 hover:text-white"
+                      : "text-white/80 hover:text-white"
                   }`}
                 >
                   Sign In
@@ -243,7 +292,7 @@ export default function Auth() {
                   className={`py-2 rounded-full font-heading text-xs font-semibold transition-all cursor-pointer ${
                     mode === "signup"
                       ? "bg-white/95 text-[#171615] shadow-md"
-                      : "text-white/75 hover:text-white"
+                      : "text-white/80 hover:text-white"
                   }`}
                 >
                   Create Account
@@ -255,7 +304,7 @@ export default function Auth() {
                 <button
                   type="button"
                   onClick={() => handleOAuth("google")}
-                  className="h-11 rounded-[15px] bg-white/10 hover:bg-white/16 border border-white/16 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] text-white font-heading text-[13px] font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+                  className="h-11 rounded-[15px] bg-white/12 hover:bg-white/20 border border-white/18 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] text-white font-heading text-[13px] font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <GoogleIcon />
                   <span>Google</span>
@@ -263,7 +312,7 @@ export default function Auth() {
                 <button
                   type="button"
                   onClick={() => handleOAuth("apple")}
-                  className="h-11 rounded-[15px] bg-white/10 hover:bg-white/16 border border-white/16 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] text-white font-heading text-[13px] font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+                  className="h-11 rounded-[15px] bg-white/12 hover:bg-white/20 border border-white/18 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] text-white font-heading text-[13px] font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <AppleIcon />
                   <span>Apple</span>
@@ -272,16 +321,16 @@ export default function Auth() {
 
               {/* Divider */}
               <div className="flex items-center gap-2.5 mb-3.5">
-                <div className="flex-1 h-px bg-white/12" />
-                <span className="font-button text-[9px] font-bold tracking-[0.09em] uppercase text-white/45">
+                <div className="flex-1 h-px bg-white/16" />
+                <span className="font-button text-[9px] font-bold tracking-[0.09em] uppercase text-white/55">
                   {mode === "signup" ? "OR WITH EMAIL" : "OR CONTINUE WITH EMAIL"}
                 </span>
-                <div className="flex-1 h-px bg-white/12" />
+                <div className="flex-1 h-px bg-white/16" />
               </div>
 
               {/* Feedback Banners */}
               {!isSupabaseConfigured && (
-                <div className="mb-3 px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-100 text-[11px] font-body leading-snug flex items-start gap-2">
+                <div className="mb-3 px-3 py-2 rounded-2xl bg-amber-500/18 border border-amber-400/30 text-amber-100 text-[11px] font-body leading-snug flex items-start gap-2">
                   <AlertCircle size={14} className="shrink-0 mt-0.5 text-amber-300" />
                   <span>
                     Add <code className="font-num text-amber-200">VITE_SUPABASE_URL</code> &amp;{" "}
@@ -307,20 +356,20 @@ export default function Auth() {
               {/* Form */}
               <form onSubmit={handleSubmit} className="space-y-2.5">
                 {mode === "signup" && (
-                  <label className="flex items-center gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
-                    <User size={15} className="text-white/55 shrink-0" />
+                  <label className="flex items-center gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/10 border border-white/16 focus-within:border-[#E8843A] focus-within:bg-white/16 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
+                    <User size={15} className="text-white/60 shrink-0" />
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Full name (e.g. Ayodeji Ogunleye)"
-                      className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
+                      className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/50 focus:outline-none"
                     />
                   </label>
                 )}
 
-                <label className="flex items-center gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
+                <label className="flex items-center gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/10 border border-white/16 focus-within:border-[#E8843A] focus-within:bg-white/16 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
                   <Mail size={15} className="text-[#F29B56] shrink-0" />
                   <input
                     type="email"
@@ -328,14 +377,14 @@ export default function Auth() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email address"
-                    className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
+                    className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/50 focus:outline-none"
                   />
                 </label>
 
                 {mode !== "magic" && (
-                  <label className="flex items-center justify-between gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
+                  <label className="flex items-center justify-between gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/10 border border-white/16 focus-within:border-[#E8843A] focus-within:bg-white/16 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
                     <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                      <Lock size={15} className="text-white/55 shrink-0" />
+                      <Lock size={15} className="text-white/60 shrink-0" />
                       <input
                         type={showPassword ? "text" : "password"}
                         required
@@ -343,7 +392,7 @@ export default function Auth() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={mode === "signup" ? "Create password (6+ chars)" : "Password"}
-                        className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
+                        className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/50 focus:outline-none"
                       />
                     </div>
 
@@ -357,7 +406,7 @@ export default function Auth() {
                         type="button"
                         onClick={() => setShowPassword((s) => !s)}
                         aria-label="Toggle password visibility"
-                        className="text-white/55 hover:text-white transition-colors cursor-pointer"
+                        className="text-white/60 hover:text-white transition-colors cursor-pointer"
                       >
                         {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                       </button>
@@ -368,7 +417,7 @@ export default function Auth() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-12 mt-1 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/25 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.34),0_12px_28px_rgba(217,101,24,0.38)] text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+                  className="w-full h-12 mt-1.5 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/25 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.34),0_12px_28px_rgba(217,101,24,0.38)] text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
                 >
                   <span>
                     {submitting
@@ -383,8 +432,8 @@ export default function Auth() {
                 </button>
               </form>
 
-              {/* Passwordless Magic Link Footer */}
-              <div className="mt-3 text-center">
+              {/* Footer Actions: Magic Link + Quiet Guest Entry */}
+              <div className="mt-3.5 pt-3 border-t border-white/12 flex flex-col items-center gap-2 text-center">
                 {mode === "signin" ? (
                   <button
                     type="button"
@@ -393,7 +442,7 @@ export default function Auth() {
                       setErrorMsg("");
                       setSuccessMsg("");
                     }}
-                    className="inline-flex items-center gap-1.5 font-heading text-xs text-white/75 hover:text-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 font-heading text-xs text-white/78 hover:text-white transition-colors cursor-pointer"
                   >
                     <KeyRound size={13} className="text-[#F29B56]" />
                     <span>
@@ -408,56 +457,95 @@ export default function Auth() {
                   >
                     Back to Email &amp; Password
                   </button>
-                ) : (
-                  <p className="font-body text-[11px] text-white/55">
-                    Secured by Supabase Auth · Instant sync across devices
-                  </p>
-                )}
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={handleContinueAsGuest}
+                  className="inline-flex items-center gap-1 font-body text-xs text-white/65 hover:text-white transition-colors cursor-pointer"
+                >
+                  <span>Continue as Guest</span>
+                  <ArrowRight size={12} />
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile subtle slide indicators below card */}
+            <div className="lg:hidden flex items-center justify-between gap-3 px-2 pt-3.5">
+              <span className="font-body text-[11px] text-white/65 truncate">
+                {currentSlide.location} · {currentSlide.palette}
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Background architectural scenes">
+                {ARCHITECTURAL_SLIDES.map((slide, idx) => (
+                  <button
+                    key={slide.location}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === activeSlide}
+                    aria-label={`View ${slide.location}`}
+                    onClick={() => setActiveSlide(idx)}
+                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                      idx === activeSlide
+                        ? "w-5 bg-white"
+                        : "w-1.5 bg-white/35 hover:bg-white/65"
+                    }`}
+                  />
+                ))}
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* RIGHT COLUMN (DESKTOP ONLY): Framed Full-Height Architectural Showcase */}
-      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative h-full min-h-0 p-5 bg-[#14110F] overflow-hidden">
-        <div className="relative w-full h-full min-h-0 rounded-[34px] overflow-hidden border border-white/14 shadow-2xl">
-          <img
-            src={authBackdrop}
-            alt="Lagos architectural terracotta plaster archway"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(180deg, rgba(16,13,11,0.18) 0%, rgba(16,13,11,0.06) 45%, rgba(16,13,11,0.78) 100%)",
-            }}
-          />
-
-          {/* Top Floating Cloud Vault Proof Pill */}
-          <div className="absolute top-6 left-6 inline-flex items-center gap-2.5 py-2 pl-2.5 pr-4 rounded-full bg-[#14110F]/55 backdrop-blur-xl border border-white/22 shadow-xl">
-            <div className="flex items-center">
-              <span className="w-5 h-5 rounded-full bg-[#88C0E0] border-[1.5px] border-white" />
-              <span className="w-5 h-5 rounded-full bg-[#F5E6C8] border-[1.5px] border-white -ml-1.5" />
-              <span className="w-5 h-5 rounded-full bg-secondary border-[1.5px] border-white -ml-1.5" />
-            </div>
-            <span className="font-num text-xs font-bold text-white/95">
-              Cloud Color Vault · <span className="text-[#F2A66B]">Finecoat &amp; Shield</span>
+      {/* RIGHT COLUMN (DESKTOP ONLY): Open Architectural Showcase + Subtle Caption & Slide Controls */}
+      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative z-20 h-full min-h-0 flex-col justify-end p-10 xl:p-14 pointer-events-none">
+        <div className="ml-auto max-w-md w-full p-5 rounded-[24px] bg-[#14110F]/42 backdrop-blur-2xl border border-white/18 shadow-2xl pointer-events-auto">
+          <div className="flex items-center justify-between gap-3 mb-2.5">
+            <span className="font-button text-[10px] font-bold tracking-[0.1em] uppercase text-[#F2A66B]">
+              {currentSlide.location}
             </span>
+            <div className="flex items-center">
+              {currentSlide.swatches.map((hex, i) => (
+                <span
+                  key={hex}
+                  className={`w-4 h-4 rounded-full border-[1.5px] border-white/90 shadow-sm ${
+                    i > 0 ? "-ml-1.5" : ""
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </div>
           </div>
 
-          {/* Bottom Editorial Architectural Quote Card */}
-          <div className="absolute bottom-6 left-6 right-6 p-6 rounded-[26px] bg-[#14110F]/55 backdrop-blur-2xl border border-white/18">
-            <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-[#F2A66B] mb-2">
-              THE EARTHEN DIGITAL ATELIER
-            </p>
-            <h2 className="font-title text-2xl xl:text-3xl font-black text-white leading-tight mb-2">
-              Walk into any Nigerian paint shop with exact mixing codes.
-            </h2>
-            <p className="font-body text-sm text-white/75 max-w-lg leading-relaxed">
-              Every color recommendation, ceiling pairing, and shopkeeper slip is stored to your personal studio — ready to revisit or share as an image anytime.
-            </p>
+          <p className="font-title text-lg xl:text-xl font-extrabold text-white leading-snug">
+            {currentSlide.palette}
+          </p>
+          <p className="font-body text-xs text-white/72 mt-1 leading-relaxed">
+            Curated Nigerian architectural spaces paired with exact Finecoat &amp; Shield mixing codes.
+          </p>
+
+          {/* Interactive Slide Progress Dots */}
+          <div className="flex items-center justify-between gap-3 mt-4 pt-3 border-t border-white/14">
+            <span className="font-num text-[11px] font-bold text-white/65">
+              0{activeSlide + 1} / 0{ARCHITECTURAL_SLIDES.length}
+            </span>
+            <div className="flex items-center gap-1.5" role="tablist" aria-label="Background architectural scenes">
+              {ARCHITECTURAL_SLIDES.map((slide, idx) => (
+                <button
+                  key={slide.location}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === activeSlide}
+                  aria-label={`Show ${slide.location}`}
+                  onClick={() => setActiveSlide(idx)}
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                    idx === activeSlide
+                      ? "w-7 bg-[#F29B56]"
+                      : "w-2 bg-white/35 hover:bg-white/70"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         </div>
       </div>
