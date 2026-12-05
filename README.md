@@ -1,181 +1,182 @@
-# 🎨 ColorMatch NG
+# ColorMatch NG
 
 > **Your Vision. Perfectly Mixed.**  
-> A one-time use, AI-powered paint color suggestion tool built for Nigerian paint shops. No login. No account. Just walk in, answer a few questions, and walk out with your perfect color match.
-
----
-
-## 📸 Preview
-
-<!-- Add screenshots here after first build -->
-> _Screenshots coming soon — replace this section with exported frames from Figma._
+> An AI-powered Nigerian paint color studio built for **Finecoat & Shield** paint shops and homeowners — combining a context-aware 6-step color wizard, multimodal live camera & photo room chat powered by **Google Gemini (`gemini-3.5-flash-lite`)**, and a **Supabase-synced Cloud Color Vault** alongside instant **Guest Mode**.
 
 ---
 
 ## 🧠 The Problem It Solves
 
-Customers walk into a paint shop knowing they want to repaint — but they don't know what colors to pick or what pairs well together. They might have a tile color, a curtain, a wallpaper, or just a vibe in mind. This app guides them through a simple quiz and returns AI-powered color suggestions mapped to **real Finecoat/Shield paint codes** available in the shop.
+Customers walk into a paint shop knowing they want to repaint — whether for a bedroom, living lounge, kitchen, exterior facade, or office — but often aren't sure which shades harmonize with existing tiles, curtains, furniture, or local Nigerian lighting conditions. ColorMatch NG bridges the gap from inspiration to the mixing counter: users can either walk through a quick guided studio flow or show the AI their real room via live camera / photo upload, then walk out with **verified Finecoat & Shield paint codes**, a ceiling/trim pairing plan, and a shareable shopkeeper mixing slip.
 
 ---
 
-## ✨ Features
+## ✨ Key Features
 
-- 🪄 **AI Color Suggestions** — Powered by OpenRouter (free tier) using Llama 3.3 70B
-- 🎯 **Nigerian Paint Catalog** — Colors mapped directly to Finecoat/Shield emulsion codes
-- 📱 **Mobile First** — Designed for use on a phone or shop tablet in a bright retail environment
-- 🧩 **Step-by-step Quiz** — Guides customers through room type, who it's for, paint finish, and more
-- 🏠 **Context-Aware** — Considers tile color, curtain color, wallpaper, and furniture matching
-- 🧒 **Family-Aware** — Recommends deeper shades for homes with young children
-- 🖌️ **All Paint Types** — Covers Emulsion, Satin, Texcoat, and Gloss
-- 🔒 **Zero Data Stored** — One-time use, nothing is saved, no accounts needed
-- ⚡ **Instant Results** — No waiting, no sign-up friction
+- **🔐 Progressive Email-First Authentication (`/` & `/auth`)**
+  - Single smoked-glass card powered by a 5-step state machine (`email` → `password` → `create` / `reset` / `help`) with smooth `160ms` transitions (honoring `prefers-reduced-motion`).
+  - Zero Sign In / Create Account tabs: validates email first, signs in with password, or automatically branches via Supabase `auth_email_status` RPC for unregistered accounts (`create`), Google OAuth-only emails (`Continue with Google`), wrong passwords (`Forgot password?`), and account recovery (`help`).
+  - **OTP Email Password Reset:** Sends a one-time numeric code (`inputMode="numeric"`, `autoComplete="one-time-code"`), verifies the single-use OTP cleanly, updates the password, and closes the temporary recovery session safely before signing back in.
+  - **Password Manager Support & Guest Bypass:** Visually hidden `autoComplete="username"` field across credential steps plus an unobtrusive **Continue as Guest** path directly into the studio.
+  - **6-Scene Nigerian Architectural Slideshow:** Pure-opacity GPU-isolated crossfade across Lagos and Abuja spaces — full-height straight split panel on desktop and auto-shuffling hero background above a curved-top sheet on mobile.
+
+- **📷 AI Room Vision & Live Camera Chat (`/chat` + `POST /api/chat`)**
+  - Multimodal **Google Gemini (`gemini-3.5-flash-lite`)** consultation supporting live camera capture, mobile full-screen camera viewfinder, and gallery image uploads (with client-side JPEG resizing ≤ `1024px`).
+  - Returns structured Nigerian paint chart recommendations directly inside chat as interactive Finecoat/Shield swatch cards with one-tap **Save** and handoff to the **Mixing Slip & Share PNG** screen (`/results`).
+
+- **🧩 6-Step Context-Aware Paint Studio (`/step1-room` → `/step6-concerns` + `/exterior`)**
+  - **Step 1 — Room Type (`/step1-room`):** Bedroom, Living Room, Kitchen, Bathroom, Office / School, and Exterior & Facade — plus a quiet optional *"Show AI your room"* escape hatch.
+  - **Step 1B — Exterior Zone (`/exterior`):** Main Facade, Gate & Fence, Patio / Veranda, Pool & Courtyard, and Garage & Compound tuned for Nigerian sun/rain durability.
+  - **Step 2 — Occupants (`/step2-who-is-it`):** Family with Kids, Adults Only, Elderly & Calm, Guests & Hosting.
+  - **Step 3 — Color in Mind (`/step3-color-in-mind`):** Searchable Nigerian Finecoat/Shield color chart across 11 color families, custom mood description, or *"Let AI decide"*.
+  - **Step 4 — Element Matching (`/step4-matching`):** Match curtains, furniture, floor tiles, wallpaper, cabinets, gates, or roofs against the **default Nigerian paint chart** or a custom color picker, or start with a blank canvas.
+  - **Step 5 — Paint Finish (`/step5-paint-type`):** Emulsion, Satin, Texcoat, and Gloss.
+  - **Step 6 — Special Concerns (`/step6-concerns`):** Tailored room/weather/budget notes before generating the palette.
+
+- **🧾 Shopkeeper Mixing Slip & Shareable PNG Card (`/results`)**
+  - Displays the recommended primary color plus 2–3 complementary wall/ceiling/trim pairings with exact paint codes, hex previews, and plain-English reasoning.
+  - One-tap **Save / Unsave** toggle, client-side Canvas-rendered **Share / Download PNG Mixing Slip** (`generateResultCardImage.js`), and one-tap **Google Maps** nearby paint-shop search.
+
+- **🗄️ Cloud Color Vault & Profile (`/saved` & `/profile`)**
+  - Stores guest palettes locally in `localStorage` and automatically syncs saved matches to PostgreSQL via Supabase upon sign-in.
+  - Room filter pills, saved-palette KPI summary (matches, rooms, paint codes), preferred paint brand switcher (`Finecoat / Shield`, `Prestige Paint`, `Dulux Nigeria`), auto-save toggle, and JSON palette export.
+
+- **📱 Responsive "Earthen Digital Atelier" Interface**
+  - **Desktop (`md+`):** Unified `max-w-6xl` studio grid, bespoke multi-column Bento cards, fixed pure-flex liquid-glass capsule navbar with single-line nowrap pills, and dedicated bottom `QuizActionBar` (`Back` + live selection hint + primary CTA).
+  - **Mobile (`< md`):** Airy spacing with 16px input sizing to prevent iOS Safari zoom, lightweight floating `>` orb for step navigation, and an icon-only liquid-glass floating bottom dock (`BottomDock.jsx`).
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology | Role |
+|---|---|---|
+| **Framework** | React 19 + Vite 8 | Fast SPA & component architecture |
+| **Styling** | Tailwind CSS v4 (`@tailwindcss/vite`) | Design tokens, Liquid Glass utilities, responsive grids |
+| **Routing** | React Router DOM v7 | Client-side navigation across Auth, Studio, Chat, Vault & Results |
+| **Icons** | Lucide React | Crisp UI & navigation iconography |
+| **AI Model** | Google Gemini (`gemini-3.5-flash-lite`) via Vercel Functions | Structured JSON paint recommendations (`/api/suggest`) & multimodal vision chat (`/api/chat`); optional OpenRouter fallback |
+| **Auth & Database** | Supabase (`@supabase/supabase-js` v2) | Email/password, Google OAuth, OTP password recovery, PostgreSQL + RLS, and `auth_email_status` RPC |
+| **Hosting** | Vercel (`vercel.json`) | Static SPA + serverless `/api/*` endpoints |
 
 ---
 
 ## 🗂️ Project Structure
 
 ```
-colormatch-ng/
+ColorMatch-NG/
+├── api/
+│   ├── suggest.js                     # POST /api/suggest — quiz palette recommendation (Gemini + OpenRouter fallback)
+│   └── chat.js                        # POST /api/chat — multimodal room vision & live camera chat (Gemini)
+│
+├── supabase/
+│   └── schema.sql                     # Idempotent tables, RLS policies, handle_new_user trigger, auth_email_status RPC
 │
 ├── public/
-│   └── favicon.ico
+│   ├── favicon.svg
+│   └── icons.svg
 │
 ├── src/
 │   ├── assets/
-│   │   └── logo.svg
+│   │   ├── atelier-auth-backdrop.jpg
+│   │   ├── auth-slide-courtyard-villa.jpg
+│   │   ├── auth-slide-living-lounge.jpg
+│   │   ├── auth-slide-staircase-gallery.jpg
+│   │   ├── nigerian-exterior.jpg
+│   │   └── nigerian-living-room.jpg
 │   │
-│   ├── components/              # Reusable UI pieces
-│   │   ├── ProgressBar.jsx      # Step progress indicator
-│   │   ├── OptionCard.jsx       # Tappable quiz answer card
-│   │   ├── ColorSwatch.jsx      # Paint color display card
-│   │   └── NavBar.jsx           # Top navigation bar
+│   ├── components/
+│   │   ├── BottomDock.jsx             # Mobile icon-only liquid-glass bottom dock + New Match FAB
+│   │   ├── Button.jsx                 # Terracotta pill CTA button
+│   │   ├── Navbar.jsx                 # Top liquid-glass capsule navbar (BrandLockup + desktop pure-flex links)
+│   │   ├── ProgressBar.jsx            # 6-step segmented quiz indicator
+│   │   └── QuizActionBar.jsx          # Desktop studio footer bar + mobile floating '>' orb
 │   │
-│   ├── screens/                 # Full page screens
-│   │   ├── Welcome.jsx          # Landing / hero screen
-│   │   ├── Results.jsx          # AI color suggestions screen
-│   │   └── Loading.jsx          # Thinking / loading animation
-│   │
-│   ├── steps/                   # Quiz steps (one file per question)
-│   │   ├── Step1Room.jsx        # What are you painting?
-│   │   ├── Step2WhoIsIt.jsx     # Who is this room for?
-│   │   ├── Step3ColorInMind.jsx # Do you have a color in mind?
-│   │   ├── Step4Matching.jsx    # Do you have something to match?
-│   │   ├── Step5PaintType.jsx   # What paint finish?
-│   │   └── Step6Concerns.jsx    # Any special concerns?
+│   ├── context/
+│   │   ├── AuthContext.jsx            # Supabase session, profile sync, email status RPC & OTP recovery helpers
+│   │   ├── NavbarContext.jsx          # Per-screen top navbar slot configuration
+│   │   └── QuizContext.jsx            # Guided studio state management
 │   │
 │   ├── data/
-│   │   └── colors.js            # Full Finecoat/Shield color catalog
+│   │   ├── colors.js                  # Finecoat/Shield Nigerian paint chart catalog
+│   │   └── map.js                     # Space/mapping helpers
 │   │
 │   ├── hooks/
-│   │   └── useQuiz.js           # Quiz state & step navigation logic
+│   │   └── useQuiz.js                 # Quiz navigation hook
+│   │
+│   ├── lib/
+│   │   └── supabase.js                # Configured Supabase client + isSupabaseConfigured flag
+│   │
+│   ├── screens/
+│   │   ├── Auth.jsx                   # Progressive email-first 5-step Auth flow + architectural slideshow
+│   │   ├── Loading.jsx                # Animated palette mixing screen + auto-save trigger
+│   │   ├── NotFound.jsx               # 404 fallback screen
+│   │   ├── Profile.jsx                # Account settings, paint brand preferences & JSON export
+│   │   ├── Results.jsx                # Mixing slip, saved toggle, PNG card export & shop locator
+│   │   ├── RoomChat.jsx               # Live camera + photo AI Room Chat workspace
+│   │   ├── SavedPalettes.jsx          # Cloud / local palette vault with room filters & KPI strip
+│   │   └── Welcome.jsx                # Studio welcome showcase view
+│   │
+│   ├── steps/
+│   │   ├── Step1Room.jsx              # Step 1: Room or Exterior choice (+ quiet AI Chat link)
+│   │   ├── Exterior.jsx               # Step 1B: Exterior zone selector
+│   │   ├── Step2WhoIsIt.jsx           # Step 2: Room occupant profile
+│   │   ├── Step3ColorInMind.jsx       # Step 3: Paint chart search, custom mood, or AI choice
+│   │   ├── Step4Matching.jsx          # Step 4: Existing element matching via default Nigerian chart
+│   │   ├── Step5PaintType.jsx         # Step 5: Emulsion / Satin / Texcoat / Gloss
+│   │   └── Step6Concerns.jsx          # Step 6: Practical room/weather concerns
 │   │
 │   ├── utils/
-│   │   └── buildPrompt.js       # Builds AI prompt from quiz answers
+│   │   ├── buildPrompt.js             # Constructs structured Nigerian paint advisor prompt
+│   │   ├── chatService.js             # Client image compression, video frame capture & /api/chat client
+│   │   ├── generateResultCardImage.js # Exports shareable PNG shopkeeper mixing slip
+│   │   ├── getColorSuggestion.js      # Calls /api/suggest with local fallback & model normalization
+│   │   └── matchesService.js          # LocalStorage + Supabase CRUD and guest-to-user sync
 │   │
-│   ├── App.jsx                  # Root component & routing
-│   ├── main.jsx
-│   └── index.css
+│   ├── App.jsx                        # Router setup (/, /auth, /chat, /saved, /profile, /step*, /results)
+│   ├── Layout.jsx                     # Pinned navbar + progress bar + viewport outlet shell
+│   ├── index.css                      # Tailwind v4 theme tokens, Liquid Glass & typography utilities
+│   └── main.jsx
 │
-├── .env                         # API key (never commit this)
-├── .env.example                 # Safe template for other devs
-├── .gitignore
-├── tailwind.config.js
-├── vite.config.js
+├── .env.example                       # Environment variable template
+├── vercel.json                        # API & SPA rewrite configuration
 └── package.json
 ```
 
 ---
 
-## 🛠️ Tech Stack
+## 🎨 Design System ("The Earthen Digital Atelier")
 
-| Layer | Technology | Why |
-|---|---|---|
-| **Framework** | React (Vite) | Fast, component-based, great for quiz flows |
-| **Styling** | Tailwind CSS | Utility-first, matches the design system perfectly |
-| **Routing** | React Router DOM | Navigate between Welcome → Steps → Results |
-| **AI Model** | OpenRouter (Llama 3.3 70B `:free`) | Free tier, no credit card, GPT-4 level quality |
-| **Fonts** | Plus Jakarta Sans + Inter | Editorial headlines + clean body text |
-| **Deployment** | Vercel | Free hosting, auto-deploys from GitHub |
+Defined in [`src/index.css`](src/index.css) and loaded in [`index.html`](index.html):
 
----
-
-## 🎨 Design System
-
-This app uses **"The Earthen Digital Atelier"** design language — inspired by Nigerian landscapes. Key design rules:
-
-- **Primary color:** Terracotta `#973100` → `#c04000` (gradient)
-- **Secondary color:** Forest Green `#3B6751`
-- **No hard borders** — sections are separated by background color shifts only
-- **Minimum tap target:** 48×48px for shop environment usability
-- **Fonts:** Plus Jakarta Sans (headlines) + Inter (body)
-- **No pure black** — use `#1a1c1c` for all text
+- **Primary (Terracotta):** `#B24A03` (`#D96518` bright highlight, `#F9E8DB` soft tint)
+- **Secondary (Forest Green):** `#1E4D3B` (`#E0EFE8` light tint)
+- **Surfaces:** `#F6F3EE` warm alabaster canvas, `#FFFFFF` cards, `#EFEAE2` alternate surface, `#E5DDD2` subtle border
+- **Ink Typography:** `#171615` primary ink, `#625C56` muted copy, `#968E85` soft metadata (never pure `#000000`)
+- **Type Stack:** `Satoshi` (titles), `Bricolage Grotesque` (brand accent), `Manrope` (numerals/codes), `Geist` (body), `Poppins` (headings/tabs), `Montserrat` (buttons/eyebrows)
+- **Liquid Glass & Ergonomics:** Translucent frosted navigation capsules (`liquid-glass-nav`, `liquid-glass-dock`, `smoked-glass-sheet`), `>=16px` mobile form inputs to block iOS Safari auto-zoom, and full `prefers-reduced-motion` support.
 
 ---
 
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js 18+
-- npm or yarn
-- A free [OpenRouter](https://openrouter.ai) account and API key
-
-### Installation
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/yourusername/colormatch-ng.git
-
-# 2. Navigate into the project
-cd colormatch-ng
-
-# 3. Install dependencies
-npm install
-
-# 4. Set up your environment variables
-cp .env.example .env
-# Then open .env and add your OpenRouter API key
-
-# 5. Start the development server
-npm run dev
-```
-
-### Environment Variables
-
-Create a `.env` file in the root of the project:
-
-```env
-VITE_OPENROUTER_API_KEY=your_openrouter_api_key_here
-```
-
-> ⚠️ **Never commit your `.env` file.** It is already included in `.gitignore`.
-
----
-
-## 🧩 How the Quiz Flow Works
+## 🧩 User Flows & Serverless APIs
 
 ```
-Customer opens app
-        ↓
-Welcome Screen → "Match My Color"
-        ↓
-Step 1: What room? (Bedroom / Living Room / Kitchen / etc.)
-        ↓
-Step 2: Who is it for? (Family with kids / Adults / Commercial)
-        ↓
-Step 3: Color in mind? (Pick from Nigerian paint chart or let AI decide)
-        ↓
-Step 4: Something to match? (Tiles / Curtains / Furniture / Wallpaper)
-        ↓
-Step 5: Paint finish? (Emulsion / Satin / Texcoat / Gloss)
-        ↓
-Step 6: Special concerns? (Kids that stain / Low light / Need easy-clean)
-        ↓
-AI generates suggestion using Finecoat/Shield color codes
-        ↓
-Results Screen → Primary color + 2–3 pairings + reason why
-        ↓
-Customer screenshots result and shows it to the shopkeeper
+Auth (/) — Email-First Flow
+  email ──Continue──▶ password ──Continue──▶ /saved (Color Vault)
+                          │
+                          ├── unregistered ('none')   ──▶ create (Full Name + pre-filled Password)
+                          ├── Google-only ('oauth')   ──▶ Continue with Google button
+                          ├── wrong password          ──▶ "Forgot password?" ──▶ reset (OTP code) ──▶ password
+                          └── "Can't access email?"   ──▶ help (profile reminder + prefilled support)
+
+Studio & Vision Paths
+  Guest / Signed-In ──▶ /step1-room ──▶ (6-step guided quiz) ──▶ /loading ──▶ /results (Mixing Slip + PNG)
+                   └──▶ /chat (Live camera / gallery upload AI chat) ────────▶ /results or Save inline
 ```
+
+### API Endpoints
+- **`POST /api/suggest`** ([`api/suggest.js`](api/suggest.js)) — Accepts the prompt and returns strict JSON `{ primary, pairings, reason }` via `gemini-3.5-flash-lite` (auto-remapping legacy `gemini-2.5-flash` env values), with optional OpenRouter fallback if `GEMINI_API_KEY` is omitted.
+- **`POST /api/chat`** ([`api/chat.js`](api/chat.js)) — Accepts conversation history plus optional base64 JPEG room photos/camera frames and returns `{ reply, recommendation }` grounded in verified Finecoat/Shield color codes.
 
 ---
 
@@ -183,92 +184,106 @@ Customer screenshots result and shows it to the shopkeeper
 
 | Type | Description | Common Use |
 |---|---|---|
-| **Emulsion** | Standard matte wall paint | Bedrooms, living rooms, general interior |
-| **Satin** | Slight sheen, wipeable, doesn't cause heat | Busy homes, kitchens, children's rooms |
-| **Texcoat** | Textured, weather-resistant | Exterior/outdoor walls, one color |
-| **Gloss** | High shine finish | Schools (2 colors), trims, doors |
-
-### Common Satin Colors Available In-Store
-Off-white, Brilliant White, Cream, Grey family, Brilliant Blue, Orange, Pale Beige, Lilac Haze
+| **Emulsion** | Standard flat architectural matte paint | Bedrooms, ceilings, general interior walls |
+| **Satin** | Silky, scrub-resistant sheen without heat buildup | Family homes with kids, kitchens, hallways |
+| **Texcoat** | Heavy textured, UV- and rain-resistant coat | Exterior facades, compound fences & gates |
+| **Gloss** | High-shine durable enamel | Doors, window trims, metal gates, classrooms |
 
 ---
 
-## 🤖 AI Integration (Phase 2)
+## 🚀 Getting Started
 
-The AI call is a single `fetch()` to OpenRouter — no SDK needed:
+### Prerequisites
+- **Node.js 20+** and **npm**
+- A **Google Gemini API key** from [Google AI Studio](https://aistudio.google.com/)
+- A **Supabase project** ([supabase.com](https://supabase.com)) for accounts, OAuth, and cloud palette syncing
 
-```javascript
-// src/utils/buildPrompt.js
-export const buildPrompt = (answers) => {
-  return `You are a Nigerian paint shop color expert with deep knowledge 
-of the Finecoat and Shield emulsion paint range. 
-
-A customer has provided the following information:
-- Room type: ${answers.room}
-- This room is for: ${answers.who}
-- Color preference: ${answers.colorInMind || "No preference — suggest based on context"}
-- Needs to match: ${answers.matching}
-- Paint finish: ${answers.paintType}
-- Special concerns: ${answers.concerns.join(", ")}
-
-Suggest 1 primary paint color and 2–3 complementary pairing colors 
-from the Finecoat/Shield Nigerian paint range. 
-
-For each color include:
-- Color name and reference code (e.g. Sky Blue — 7003)
-- Where to use it (primary wall / ceiling / trim / accent)
-- One sentence explaining why it works for this customer's situation
-
-Keep your response warm, simple, and easy for a non-designer to understand.`
-}
-```
-
----
-
-## 📱 Deployment
-
-This app deploys to Vercel in under 2 minutes:
+### Local Setup
 
 ```bash
-# Install Vercel CLI
-npm install -g vercel
+# 1. Clone the repository
+git clone https://github.com/Ayotheg/ColorMatch-NG.git
+cd ColorMatch-NG
 
-# Deploy
-vercel
+# 2. Install dependencies
+npm install
 
-# Follow the prompts — add your VITE_OPENROUTER_API_KEY 
-# as an environment variable in the Vercel dashboard
+# 3. Copy the environment template
+cp .env.example .env
+
+# 4. Run frontend dev server
+npm run dev
+# Or run with Vercel CLI to serve /api/suggest and /api/chat locally:
+# vercel dev
 ```
 
-Or connect your GitHub repo directly at [vercel.com](https://vercel.com) for automatic deployments on every push.
+### Environment Variables
+
+See [`.env.example`](.env.example):
+
+```env
+# ─── CLIENT (Public, safe for browser with VITE_ prefix) ──────────────────────
+VITE_SUPABASE_URL=https://your-project-id.supabase.co
+VITE_SUPABASE_ANON_KEY=sb_publishable_your_key_here
+
+# ─── SERVER-SIDE ONLY (Keep out of client bundles; mark Sensitive on Vercel) ───
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+OPENROUTER_API_KEY=
+
+# ─── LOCAL VITE DEV FALLBACK (only when running `npm run dev` without Vercel) ─
+# VITE_GEMINI_API_KEY=
+```
+
+> ⚠️ **Never commit `.env`.** Keep `GEMINI_API_KEY` and `OPENROUTER_API_KEY` without a `VITE_` prefix in production so secrets never ship to the browser.
+
+### Supabase Database & Auth Setup
+
+1. Open your Supabase dashboard → **SQL Editor**.
+2. Paste and run [`supabase/schema.sql`](supabase/schema.sql) (idempotent — safe to re-run safely without `ERROR: 42710`). This sets up:
+   - `public.profiles` and `public.color_matches` tables with strict **Row-Level Security (RLS)** policies.
+   - `public.handle_new_user()` trigger to auto-create profile rows on sign-up.
+   - `public.auth_email_status(p_email text)` `SECURITY DEFINER` RPC (granted to `anon` and `authenticated`) so the email-first auth flow can distinguish unregistered emails (`'none'`), password accounts (`'password'`), and Google-only accounts (`'oauth'`).
+3. Under **Authentication → Providers**, enable Email and (optionally) **Google** with your redirect URL pointing to `https://your-domain.com/saved`.
+4. Ensure your **Reset Password** email template includes `{{ .Token }}` so users receive the 6-digit OTP code for the in-card reset step.
+
+---
+
+## 📦 Deployment (Vercel)
+
+[`vercel.json`](vercel.json) routes `/api/*` to serverless functions and falls back all SPA paths to `/index.html`:
+
+1. Import `Ayotheg/ColorMatch-NG` on [vercel.com](https://vercel.com) (or run `vercel`).
+2. Add environment variables in **Project Settings → Environment Variables**:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+   - `GEMINI_API_KEY` *(Sensitive — no `VITE_` prefix)*
+   - `GEMINI_MODEL=gemini-3.5-flash-lite`
+3. Deploy — `npm run build` outputs the Vite bundle while Vercel deploys `/api/suggest` and `/api/chat`.
 
 ---
 
 ## 🗺️ Roadmap
 
-- [x] UI/UX Design (Figma — Earthen Digital Atelier)
-- [ ] Phase 1: React frontend with all quiz screens
-- [ ] Phase 2: OpenRouter AI integration
-- [ ] Phase 3: Finecoat/Shield color catalog data entry
-- [ ] Phase 4: Deploy to Vercel
-- [ ] Phase 5 (Future): Camera color capture — point phone at tile/curtain to extract color
-- [ ] Phase 5 (Future): Multi-shop support / multiple branch locations
-- [ ] Phase 5 (Future): WhatsApp share button for results
+- [x] Earthen Digital Atelier & Liquid Glass responsive UI (Mobile + Desktop Bento grids)
+- [x] 6-step Context-Aware Color Studio (`/step1-room` → `/step6-concerns` + `/exterior`)
+- [x] Finecoat / Shield Nigerian Paint Chart catalog & Shopkeeper PNG Mixing Slip (`/results`)
+- [x] Google Gemini (`gemini-3.5-flash-lite`) serverless endpoints (`/api/suggest`, `/api/chat`)
+- [x] AI Room Vision & Live Camera Chat (`/chat`)
+- [x] Supabase Cloud Color Vault, Profile settings & guest-to-account sync (`/saved`, `/profile`)
+- [x] Unified progressive email-first authentication with OTP recovery & architectural slideshow (`/`)
+- [ ] Optional rate-limiting / usage guardrails for AI Room Chat (`/api/chat`)
+- [ ] Direct WhatsApp share sheet integration from Mixing Slip
+- [ ] Multi-shop custom inventory & branch catalogs
 
 ---
 
-## 🙏 Credits & Acknowledgements
+## 🙏 Credits & License
 
-- Paint color data sourced from **Finecoat/Shield Emulsion & Gloss Enamel** catalog
-- AI inference powered by [OpenRouter](https://openrouter.ai) — free tier
-- Design system: **The Earthen Digital Atelier** — rooted in Nigerian landscape colors
-- Built with ❤️ for a Nigerian family paint business
-
----
-
-## 📄 License
-
-MIT License — feel free to fork and adapt for your own paint shop.
+- Paint catalog mapped from **Finecoat / Shield** Nigerian paint ranges
+- Multimodal AI inference powered by **Google Gemini** (`gemini-3.5-flash-lite`), with optional OpenRouter support
+- Auth & persistence powered by **Supabase**
+- Released under the **MIT License** — feel free to fork and adapt for your own paint shop.
 
 ---
 
