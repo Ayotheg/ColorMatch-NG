@@ -5,7 +5,7 @@ export const BUY_ME_A_MALT_URL = "https://buymeamalt.com/@ayotheg";
 
 /**
  * Custom Nigerian malt bottle vector tuned to Earthen Digital Atelier tones.
- * Uses React useId() so multiple instances on the same page never share gradient IDs.
+ * Uses React useId() so SVG gradient IDs never collide in the DOM.
  */
 export function MaltIcon({ size = 20, className = "" }) {
   const uid = useId();
@@ -144,103 +144,36 @@ export function MaltIcon({ size = 20, className = "" }) {
 }
 
 /**
- * Icon-only Liquid Glass Orb linking to Buy Me a Malt (Navbar + Auth corner).
- * Uses strict `flex` and zero horizontal expansion; shows hover tooltip on md+.
+ * Creator support card exclusively for the Profile screen.
  */
-export function MaltSupportOrb({ dark = false, className = "" }) {
+export function MaltSupportCard({ className = "" }) {
   return (
     <a
       href={BUY_ME_A_MALT_URL}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Buy me a malt — Support ColorMatch NG"
-      title="Buy me a malt"
-      className={`flex items-center justify-center shrink-0 relative group rounded-full w-9 h-9 lg:w-10 lg:h-10 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer ${
-        dark
-          ? "bg-white/10 hover:bg-white/18 border border-white/18 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_rgba(0,0,0,0.28)]"
-          : "liquid-glass-orb hover:border-[#D96518]/40 hover:bg-[#FFF9F1]"
-      } ${className}`}
-    >
-      <MaltIcon
-        size={19}
-        className="lg:w-5 lg:h-5 transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105"
-      />
-
-      <span
-        role="tooltip"
-        className="hidden md:flex items-center gap-1.5 pointer-events-none opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-all duration-200 absolute top-[calc(100%+8px)] right-0 z-50 px-3 py-1.5 rounded-full bg-[#1C1612]/95 border border-white/15 shadow-lg text-[#FFF7EC] font-heading text-[11px] font-semibold whitespace-nowrap"
-      >
-        <span className="w-1.5 h-1.5 rounded-full bg-[#F2A649] shrink-0" />
-        <span>Buy me a malt</span>
-      </span>
-    </a>
-  );
-}
-
-/**
- * Warm creator support card for Results (post-match gratitude) and Profile settings.
- */
-export function MaltSupportCard({ variant = "results", className = "" }) {
-  if (variant === "profile") {
-    return (
-      <a
-        href={BUY_ME_A_MALT_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`w-full px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between gap-3 hover:bg-[#FDF5EA]/60 transition-colors text-left group ${className}`}
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FBEBD9] to-[#F4D5B2] border border-[#D96518]/20 flex items-center justify-center shrink-0">
-            <MaltIcon
-              size={21}
-              className="transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105"
-            />
-          </div>
-          <div className="min-w-0">
-            <div className="font-heading text-[13.5px] lg:text-[15.5px] font-semibold text-text">
-              Buy Me a Malt
-            </div>
-            <div className="font-body text-[11.5px] lg:text-[13px] text-text-muted mt-0.5 leading-snug">
-              Enjoying ColorMatch NG? Treat @ayotheg to a cold malt
-            </div>
-          </div>
-        </div>
-
-        <span className="flex items-center gap-1 font-heading text-xs lg:text-sm font-semibold text-primary bg-primary-soft/80 group-hover:bg-primary group-hover:text-white px-3 py-1 rounded-full transition-colors whitespace-nowrap shrink-0">
-          <span>Support</span>
-          <ArrowUpRight size={14} className="shrink-0" />
-        </span>
-      </a>
-    );
-  }
-
-  return (
-    <a
-      href={BUY_ME_A_MALT_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`w-full rounded-[20px] lg:rounded-[22px] p-3.5 lg:p-4 bg-gradient-to-r from-[#FFF9F2]/95 via-[#FBF1E3]/92 to-[#FFF8EE]/95 border border-[#D96518]/20 hover:border-[#D96518]/45 shadow-[0_4px_16px_rgba(178,74,3,0.06)] hover:shadow-[0_8px_22px_rgba(178,74,3,0.12)] transition-all duration-200 flex items-center justify-between gap-3 group ${className}`}
+      className={`w-full px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between gap-3 hover:bg-[#FDF5EA]/60 transition-colors text-left group ${className}`}
     >
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-xl bg-gradient-to-br from-[#FBEAD6] to-[#F3CFA6] border border-[#D96518]/20 flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FBEBD9] to-[#F4D5B2] border border-[#D96518]/20 flex items-center justify-center shrink-0">
           <MaltIcon
-            size={22}
+            size={21}
             className="transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105"
           />
         </div>
         <div className="min-w-0">
-          <div className="font-heading text-[13px] lg:text-[14px] font-semibold text-text leading-snug">
-            Found your shade?
+          <div className="font-heading text-[13.5px] lg:text-[15.5px] font-semibold text-text">
+            Buy Me a Malt
           </div>
-          <div className="font-body text-[11.5px] lg:text-[12.5px] text-text-muted leading-snug mt-0.5">
-            ColorMatch NG is free — buy the creator a cold malt.
+          <div className="font-body text-[11.5px] lg:text-[13px] text-text-muted mt-0.5 leading-snug">
+            Enjoying ColorMatch NG? Treat @ayotheg to a cold malt
           </div>
         </div>
       </div>
 
-      <span className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/92 border border-[#D96518]/25 text-primary font-heading text-[11.5px] lg:text-xs font-semibold group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-colors whitespace-nowrap shrink-0">
-        <span>Buy a malt</span>
-        <ArrowUpRight size={13} className="shrink-0" />
+      <span className="flex items-center gap-1 font-heading text-xs lg:text-sm font-semibold text-primary bg-primary-soft/80 group-hover:bg-primary group-hover:text-white px-3 py-1 rounded-full transition-colors whitespace-nowrap shrink-0">
+        <span>Support</span>
+        <ArrowUpRight size={14} className="shrink-0" />
       </span>
     </a>
   );

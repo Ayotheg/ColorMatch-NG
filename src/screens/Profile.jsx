@@ -164,7 +164,7 @@ export default function Profile() {
                 SUPPORT THE CREATOR
               </p>
               <div className="atelier-card rounded-[24px] lg:rounded-[28px] overflow-hidden mb-6">
-                <MaltSupportCard variant="profile" />
+                <MaltSupportCard />
               </div>
 
               {user ? (

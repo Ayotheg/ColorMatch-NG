@@ -15,7 +15,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { BrandLockup } from "../components/Navbar";
-import { MaltSupportOrb } from "../components/BuyMeAMalt";
 import { useAuth } from "../context/AuthContext";
 import { useQuiz } from "../context/QuizContext";
 import slideArchway from "../assets/atelier-auth-backdrop.jpg";
@@ -714,13 +713,12 @@ export default function Auth() {
           }}
         />
 
-        {/* Top-Left Corner Brand Mark + Subtle Top-Right Support Orb */}
+        {/* Top-Left Corner Brand Mark (separate from the centered login block) */}
         <div
           data-testid="auth-brand-anchor"
-          className="relative z-30 shrink-0 transform-gpu px-5 sm:px-8 lg:px-8 pt-5 sm:pt-7 lg:pt-8 flex items-center justify-between gap-3"
+          className="relative z-30 shrink-0 transform-gpu px-5 sm:px-8 lg:px-8 pt-5 sm:pt-7 lg:pt-8"
         >
           <BrandLockup light />
-          <MaltSupportOrb dark />
         </div>
 
         <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col lg:justify-center px-0 lg:px-14 xl:px-18 pt-4 lg:py-8">

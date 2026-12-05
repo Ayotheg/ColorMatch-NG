@@ -16,7 +16,6 @@ import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { useAuth } from "../context/AuthContext";
 import { BrandLockup } from "../components/Navbar";
-import { MaltSupportCard } from "../components/BuyMeAMalt";
 import Button from "../components/Button";
 import { saveColorMatch, deleteColorMatch } from "../utils/matchesService";
 import { shareOrDownloadResultImage } from "../utils/generateResultCardImage";
@@ -476,9 +475,6 @@ export default function Results() {
 
               {/* Desktop inline actions (cleanly aligned inside right column) */}
               <div className="hidden lg:block pt-1">{actionControls}</div>
-
-              {/* Strategic Post-Match Creator Support Strip */}
-              <MaltSupportCard variant="results" />
             </div>
           </div>
         </div>

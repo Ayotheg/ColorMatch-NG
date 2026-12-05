@@ -2,7 +2,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { User, Palette, Bookmark, Plus, Camera } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useQuiz } from "../context/QuizContext";
-import { MaltSupportOrb } from "./BuyMeAMalt";
 
 export function BrandMark({ light = false }) {
   return (
@@ -39,7 +38,7 @@ export function BrandLockup({ light = false, onClick }) {
     >
       <BrandMark light={light} />
       <span
-        className={`font-brand font-extrabold text-[14px] lg:text-[15.5px] xl:text-[17.5px] tracking-tight whitespace-nowrap ${
+        className={`font-brand font-extrabold text-[14.5px] lg:text-[15.5px] xl:text-[17.5px] tracking-tight whitespace-nowrap ${
           light ? "text-white" : "text-text"
         }`}
       >
@@ -142,7 +141,7 @@ function DesktopNavLinks() {
             key={item.path}
             type="button"
             onClick={() => navigate(item.path)}
-            className={`px-2 lg:px-2.5 xl:px-3.5 py-2 rounded-full flex items-center justify-center flex-nowrap gap-1.5 font-heading text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+            className={`px-2.5 xl:px-3.5 py-2 rounded-full flex items-center justify-center flex-nowrap gap-1.5 font-heading text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               active
                 ? "liquid-glass-tab-active text-primary"
                 : "text-text-muted hover:text-text hover:bg-white/50"
@@ -197,10 +196,10 @@ function NavBar({ left, right, hidden = false, dark = false }) {
   if (hidden) return null;
 
   return (
-    <header className="px-3.5 sm:px-5 lg:px-8 pt-2.5 sm:pt-4 pb-1.5 sm:pb-2.5 relative z-30 shrink-0">
+    <header className="px-3.5 sm:px-6 lg:px-8 pt-2.5 sm:pt-4 pb-1.5 sm:pb-2.5 relative z-30 shrink-0">
       <nav
         aria-label="Top Navigation"
-        className={`max-w-6xl mx-auto flex items-center justify-between gap-1.5 lg:gap-2 xl:gap-4 px-2 sm:px-2.5 lg:px-3.5 py-1.5 lg:py-2 rounded-full relative transition-all duration-300 ${
+        className={`max-w-6xl mx-auto flex items-center justify-between gap-1.5 lg:gap-2 xl:gap-4 px-2 sm:px-3 lg:px-3.5 py-1.5 lg:py-2 rounded-full relative transition-all duration-300 ${
           dark ? "liquid-glass-nav-dark" : "liquid-glass-nav"
         }`}
       >
@@ -218,10 +217,9 @@ function NavBar({ left, right, hidden = false, dark = false }) {
           <DesktopNavLinks />
         </div>
 
-        {/* Right slot: desktop groups + New Match, Malt Support Orb, and account/actions */}
+        {/* Right slot: desktop groups + New Match with the account chip */}
         <div className="flex items-center justify-end gap-1.5 lg:gap-2 min-w-[36px] shrink-0 z-10">
           <DesktopNewMatchButton />
-          <MaltSupportOrb dark={dark} />
           {right}
         </div>
       </nav>

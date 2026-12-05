@@ -88,7 +88,7 @@ ColorMatch-NG/
 │   ├── components/
 │   │   ├── BottomDock.jsx             # Mobile icon-only liquid-glass bottom dock + New Match FAB
 │   │   ├── Button.jsx                 # Terracotta pill CTA button
-│   │   ├── BuyMeAMalt.jsx             # Custom malt bottle SVG, navbar/auth orb & post-match support card
+│   │   ├── BuyMeAMalt.jsx             # Custom malt bottle SVG & Profile page creator support card
 │   │   ├── Navbar.jsx                 # Top liquid-glass capsule navbar (BrandLockup + desktop pure-flex links)
 │   │   ├── ProgressBar.jsx            # 6-step segmented quiz indicator
 │   │   └── QuizActionBar.jsx          # Desktop studio footer bar + mobile floating '>' orb
