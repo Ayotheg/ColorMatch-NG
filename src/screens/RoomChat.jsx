@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   Camera,
@@ -6,7 +7,6 @@ import {
   Send,
   Sparkles,
   X,
-  RefreshCw,
   ArrowUpRight,
   Bookmark,
   Check,
@@ -64,11 +64,8 @@ export default function RoomChat() {
 
   // Live Camera state
   const [cameraOpen, setCameraOpen] = useState(false);
-  const [facingMode, setFacingMode] = useState("environment");
-  const [cameraError, setCameraError] = useState("");
 
-  const videoDesktopRef = useRef(null);
-  const videoMobileRef = useRef(null);
+  const videoRef = useRef(null);
   const streamRef = useRef(null);
   const fileInputRef = useRef(null);
   const messagesContainerRef = useRef(null);
@@ -99,7 +96,6 @@ export default function RoomChat() {
       streamRef.current = null;
     }
     setCameraOpen(false);
-    setCameraError("");
   };
 
   useEffect(() => {
@@ -111,110 +107,80 @@ export default function RoomChat() {
     };
   }, []);
 
-  const startCamera = async (requestedFacing = facingMode) => {
-    setCameraError("");
+  const startCamera = async () => {
+    setErrorBanner("");
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError("Live camera is not supported on this browser. Upload a room photo instead.");
+      setErrorBanner(
+        "Live camera is not supported on this browser. Upload a room photo instead."
+      );
       return;
     }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: requestedFacing } },
+        video: { facingMode: { ideal: "environment" } },
         audio: false,
       });
       streamRef.current = stream;
       setCameraOpen(true);
-
-      requestAnimationFrame(() => {
-        if (videoDesktopRef.current) {
-          videoDesktopRef.current.srcObject = stream;
-          videoDesktopRef.current.play().catch(() => {});
-        }
-        if (videoMobileRef.current) {
-          videoMobileRef.current.srcObject = stream;
-          videoMobileRef.current.play().catch(() => {});
-        }
-      });
     } catch {
       try {
-        // Fallback to any available webcam if exact facingMode fails
+        // Fallback to any available webcam if rear-facing constraints fail
         const stream = await navigator.mediaDevices.getUserMedia({
           video: true,
           audio: false,
         });
         streamRef.current = stream;
         setCameraOpen(true);
-        requestAnimationFrame(() => {
-          if (videoDesktopRef.current) {
-            videoDesktopRef.current.srcObject = stream;
-            videoDesktopRef.current.play().catch(() => {});
-          }
-          if (videoMobileRef.current) {
-            videoMobileRef.current.srcObject = stream;
-            videoMobileRef.current.play().catch(() => {});
-          }
-        });
       } catch {
-        setCameraError("Camera permission denied or unavailable. You can still upload a room photo.");
+        setErrorBanner(
+          "Camera permission denied or unavailable. You can still upload a room photo."
+        );
       }
     }
   };
 
-  // Keep video elements attached when cameraOpen changes
+  // Attach MediaStream to full-screen video element & support Escape to close
   useEffect(() => {
-    if (cameraOpen && streamRef.current) {
-      if (videoDesktopRef.current) {
-        videoDesktopRef.current.srcObject = streamRef.current;
-        videoDesktopRef.current.play().catch(() => {});
-      }
-      if (videoMobileRef.current) {
-        videoMobileRef.current.srcObject = streamRef.current;
-        videoMobileRef.current.play().catch(() => {});
-      }
+    if (!cameraOpen) return undefined;
+
+    if (streamRef.current && videoRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => {});
     }
+
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach((t) => t.stop());
+          streamRef.current = null;
+        }
+        setCameraOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [cameraOpen]);
 
-  const handleFlipCamera = () => {
-    const next = facingMode === "environment" ? "user" : "environment";
-    setFacingMode(next);
-    startCamera(next);
-  };
-
-  const handleSnapFrame = (autoSend = false) => {
+  const handleSnapFrame = () => {
     try {
       const activeVideo =
-        (videoDesktopRef.current && videoDesktopRef.current.videoWidth > 0
-          ? videoDesktopRef.current
-          : null) ||
-        (videoMobileRef.current && videoMobileRef.current.videoWidth > 0
-          ? videoMobileRef.current
-          : null);
-
-      if (!activeVideo) {
-        setCameraError("Camera is still warming up — try snapping again in a second.");
-        return;
-      }
+        videoRef.current && videoRef.current.videoWidth > 0 ? videoRef.current : null;
+      if (!activeVideo) return;
 
       const shot = captureVideoFrame(activeVideo);
       setLatestPhotoUrl(shot.previewUrl);
+      setStagedImage(shot);
       stopCamera();
-
-      if (autoSend) {
-        handleSendMessage(
-          inputText.trim() || "Look at this room and recommend the best Nigerian paint colors and pairings for it.",
-          shot
-        );
-      } else {
-        setStagedImage(shot);
-      }
     } catch (err) {
-      setCameraError(err?.message || "Could not capture frame.");
+      stopCamera();
+      setErrorBanner(err?.message || "Could not capture photo. Please try again.");
     }
   };
 
@@ -373,58 +339,9 @@ export default function RoomChat() {
                 </span>
               </div>
 
-              {/* Viewfinder / Photo Preview Box */}
+              {/* Room Snapshot Preview Box */}
               <div className="relative aspect-[4/3] w-full rounded-[22px] overflow-hidden bg-[#171513] border border-black/10 shadow-inner flex items-center justify-center">
-                {cameraOpen ? (
-                  <>
-                    <video
-                      ref={videoDesktopRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 bg-black/55 backdrop-blur-md text-white px-2.5 py-1 rounded-full text-[11px] font-heading font-semibold">
-                      <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                      <span>LIVE CAMERA</span>
-                    </div>
-                    <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={handleFlipCamera}
-                        aria-label="Switch camera"
-                        className="w-8 h-8 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/75 cursor-pointer"
-                      >
-                        <RefreshCw size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={stopCamera}
-                        aria-label="Close camera"
-                        className="w-8 h-8 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/75 cursor-pointer"
-                      >
-                        <X size={15} />
-                      </button>
-                    </div>
-                    <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleSnapFrame(true)}
-                        className="flex-1 h-10 rounded-full btn-terracotta text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
-                      >
-                        <Camera size={14} />
-                        <span>Snap &amp; Ask AI</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSnapFrame(false)}
-                        className="h-10 px-3.5 rounded-full bg-white/90 text-text font-heading text-xs font-semibold hover:bg-white cursor-pointer"
-                      >
-                        Attach
-                      </button>
-                    </div>
-                  </>
-                ) : latestPhotoUrl ? (
+                {latestPhotoUrl ? (
                   <>
                     <img
                       src={latestPhotoUrl}
@@ -450,22 +367,15 @@ export default function RoomChat() {
                 )}
               </div>
 
-              {cameraError && (
-                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-body flex items-start gap-2">
-                  <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                  <span>{cameraError}</span>
-                </div>
-              )}
-
               {/* Camera + Upload Action Row */}
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => (cameraOpen ? stopCamera() : startCamera())}
+                  onClick={() => startCamera()}
                   className="h-11 rounded-full btn-terracotta text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Camera size={15} />
-                  <span>{cameraOpen ? "Stop Camera" : "Live Camera"}</span>
+                  <span>Live Camera</span>
                 </button>
                 <button
                   type="button"
@@ -773,63 +683,43 @@ export default function RoomChat() {
         </div>
       </div>
 
-      {/* MOBILE FULL-SCREEN LIVE CAMERA OVERLAY */}
-      {cameraOpen && (
-        <div className="lg:hidden fixed inset-0 z-[100] bg-[#0F0E0D] flex flex-col">
-          <div className="shrink-0 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between text-white">
-            <div className="inline-flex items-center gap-2 bg-white/12 px-3 py-1 rounded-full text-xs font-heading font-semibold">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-              <span>Show AI Your Room</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleFlipCamera}
-                aria-label="Flip camera"
-                className="w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center cursor-pointer"
-              >
-                <RefreshCw size={18} />
-              </button>
-              <button
-                type="button"
-                onClick={stopCamera}
-                aria-label="Close camera"
-                className="w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center cursor-pointer"
-              >
-                <X size={19} />
-              </button>
-            </div>
-          </div>
-
-          <div className="flex-1 min-h-0 relative mx-3 rounded-[28px] overflow-hidden border border-white/15">
+      {/* UNIFIED FULL-SCREEN CAMERA OVERLAY (Mobile + Desktop) */}
+      {cameraOpen &&
+        createPortal(
+          <div
+            data-testid="fullscreen-camera"
+            className="fixed inset-0 z-[200] w-screen h-[100dvh] bg-black overflow-hidden select-none"
+          >
             <video
-              ref={videoMobileRef}
+              ref={videoRef}
               autoPlay
               playsInline
               muted
-              className="w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-cover"
             />
-          </div>
 
-          <div className="shrink-0 px-6 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex items-center justify-center gap-4">
+            {/* Exit button — only top control */}
             <button
               type="button"
-              onClick={() => handleSnapFrame(false)}
-              className="h-12 px-5 rounded-full bg-white/15 border border-white/25 text-white font-heading text-xs font-semibold cursor-pointer"
+              onClick={stopCamera}
+              aria-label="Close camera"
+              className="absolute top-[max(1.25rem,env(safe-area-inset-top))] right-5 z-10 w-11 h-11 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-md border border-white/25 text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer"
             >
-              Attach Only
+              <X size={21} strokeWidth={2.2} />
             </button>
+
+            {/* Round white click shutter — only bottom control */}
             <button
               type="button"
-              onClick={() => handleSnapFrame(true)}
-              className="h-14 px-7 rounded-full btn-terracotta text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center gap-2 shadow-xl cursor-pointer"
+              onClick={handleSnapFrame}
+              aria-label="Take photo"
+              className="group absolute bottom-[max(2.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-10 w-[76px] h-[76px] rounded-full border-[4px] border-white p-[5px] bg-black/15 shadow-[0_8px_28px_rgba(0,0,0,0.45)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
             >
-              <Camera size={17} />
-              <span>Snap &amp; Ask AI</span>
+              <span className="w-full h-full rounded-full bg-white group-hover:bg-white/92 group-active:scale-90 transition-transform" />
             </button>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
