@@ -571,14 +571,15 @@ export default function Auth() {
           }}
         />
 
-        <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col justify-between lg:justify-center px-5 sm:px-8 lg:px-14 xl:px-18 py-7 sm:py-10">
-          <div className="w-full max-w-md lg:max-w-[440px] mx-auto flex-1 lg:flex-initial flex flex-col justify-between lg:justify-center">
-            {/* Inline Brand + Editorial Welcome Header (No Navbar) */}
-            <div className="px-1 pt-1 pb-7 lg:pb-8">
-              <div className="mb-6 lg:mb-8">
-                <BrandLockup light />
-              </div>
+        {/* Top-Left Corner Brand Mark (separate from the centered login block) */}
+        <div className="relative z-30 shrink-0 px-5 sm:px-8 lg:px-8 pt-5 sm:pt-7 lg:pt-8">
+          <BrandLockup light />
+        </div>
 
+        <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col justify-between lg:justify-center px-5 sm:px-8 lg:px-14 xl:px-18 pt-5 pb-7 sm:pb-10 lg:py-8">
+          <div className="w-full max-w-md lg:max-w-[440px] mx-auto flex-1 lg:flex-initial flex flex-col justify-between lg:justify-center">
+            {/* Editorial Welcome Header */}
+            <div className="px-1 pb-6 lg:pb-8">
               <div
                 className={`transition-all duration-150 motion-reduce:transition-none ${
                   fading ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0"
