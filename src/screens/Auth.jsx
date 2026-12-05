@@ -494,7 +494,7 @@ export default function Auth() {
 
   const stepMeta = {
     email: {
-      eyebrow: "WELCOME BACK",
+      eyebrow: "",
       titleBefore: "Step inside the",
       titleAccent: "Atelier.",
       subtitle:
@@ -585,9 +585,11 @@ export default function Auth() {
                   fading ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0"
                 }`}
               >
-                <p className="font-button text-[10px] lg:text-[11px] font-bold tracking-[0.12em] uppercase text-[#F2A66B] mb-2.5">
-                  {stepMeta.eyebrow}
-                </p>
+                {stepMeta.eyebrow && (
+                  <p className="font-button text-[10px] lg:text-[11px] font-bold tracking-[0.12em] uppercase text-[#F2A66B] mb-2.5">
+                    {stepMeta.eyebrow}
+                  </p>
+                )}
                 <h1 className="font-title text-[32px] sm:text-[36px] lg:text-[38px] font-black text-white leading-[1.06] tracking-tight drop-shadow-[0_2px_16px_rgba(0,0,0,0.35)] lg:drop-shadow-none">
                   {stepMeta.titleBefore}{" "}
                   <span className="font-brand text-[#F29B56]">{stepMeta.titleAccent}</span>
