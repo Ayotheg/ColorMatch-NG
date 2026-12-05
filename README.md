@@ -73,7 +73,12 @@ ColorMatch-NG/
 │   └── schema.sql                     # Idempotent tables, RLS policies, handle_new_user trigger, auth_email_status RPC
 │
 ├── public/
-│   ├── favicon.svg
+│   ├── apple-touch-icon.png           # 180×180 Apple touch icon on warm alabaster (#F6F3EE)
+│   ├── colormatch-icon.png            # 512×512 standalone transparent ColorMatch NG brand icon
+│   ├── colormatch-icon.svg            # Scalable standalone ColorMatch NG brand icon SVG
+│   ├── favicon-32x32.png              # 32×32 crisp PNG favicon fallback
+│   ├── favicon.ico                    # Multi-size 16/32/48 ICO favicon fallback
+│   ├── favicon.svg                    # Light/dark adaptive BrandMark SVG favicon
 │   └── icons.svg
 │
 ├── src/
