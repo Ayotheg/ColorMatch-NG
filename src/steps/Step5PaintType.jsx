@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Layers, Sparkles, ShieldCheck, Droplet, Check } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
-import { BrandLockup, GlassBackButton, GlassAccountChip } from "../components/Navbar";
+import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
 
 const PAINT_FINISHES = [
@@ -58,8 +58,12 @@ export default function Step5PaintType() {
 
   useEffect(() => {
     setNavbar({
-      left: <GlassBackButton onClick={() => navigate("/step4-matching")} />,
-      center: <BrandLockup onClick={() => navigate("/saved")} />,
+      left: (
+        <div className="pl-1.5">
+          <BrandLockup onClick={() => navigate("/saved")} />
+        </div>
+      ),
+      center: null,
       right: <GlassAccountChip />,
     });
   }, [setNavbar, navigate]);

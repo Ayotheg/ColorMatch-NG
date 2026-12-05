@@ -15,7 +15,7 @@ import {
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { useAuth } from "../context/AuthContext";
-import { BrandLockup, GlassBackButton } from "../components/Navbar";
+import { BrandLockup } from "../components/Navbar";
 import Button from "../components/Button";
 import { saveColorMatch, deleteColorMatch } from "../utils/matchesService";
 import { shareOrDownloadResultImage } from "../utils/generateResultCardImage";
@@ -165,8 +165,12 @@ export default function Results() {
   useEffect(() => {
     if (location.state?.error) {
       setNavbar({
-        left: <GlassBackButton onClick={() => navigate("/step6-concerns")} />,
-        center: <BrandLockup onClick={() => navigate("/saved")} />,
+        left: (
+          <div className="pl-1.5">
+            <BrandLockup onClick={() => navigate("/saved")} />
+          </div>
+        ),
+        center: null,
         right: null,
       });
       return;
@@ -174,11 +178,11 @@ export default function Results() {
 
     setNavbar({
       left: (
-        <GlassBackButton
-          onClick={() => navigate(location.state?.fromSaved ? "/saved" : "/step6-concerns")}
-        />
+        <div className="pl-1.5">
+          <BrandLockup onClick={() => navigate("/saved")} />
+        </div>
       ),
-      center: <BrandLockup onClick={() => navigate("/saved")} />,
+      center: null,
       right: (
         <div className="flex items-center gap-1.5">
           <button
@@ -204,7 +208,7 @@ export default function Results() {
         </div>
       ),
     });
-  }, [setNavbar, navigate, savedRecord, location.state?.error, location.state?.fromSaved]);
+  }, [setNavbar, navigate, savedRecord, location.state?.error]);
 
   if (location.state?.error) {
     return (

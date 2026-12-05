@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, User, Palette, Bookmark, Plus, Camera } from "lucide-react";
+import { User, Palette, Bookmark, Plus, Camera } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useQuiz } from "../context/QuizContext";
 
@@ -46,24 +46,6 @@ export function BrandLockup({ light = false, onClick }) {
         <span className={light ? "text-[#F29552]" : "text-primary"}>NG</span>
       </span>
     </Tag>
-  );
-}
-
-export function GlassBackButton({ onClick, dark = false }) {
-  const navigate = useNavigate();
-  return (
-    <button
-      type="button"
-      onClick={onClick || (() => navigate(-1))}
-      aria-label="Go back"
-      className={`w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center shrink-0 transition-all active:scale-95 cursor-pointer ${
-        dark
-          ? "liquid-glass-orb-dark text-white hover:bg-white/20"
-          : "liquid-glass-orb text-text hover:scale-[1.03]"
-      }`}
-    >
-      <ArrowLeft size={17} strokeWidth={2.1} />
-    </button>
   );
 }
 
@@ -205,7 +187,7 @@ function DesktopNewMatchButton() {
 /**
  * Floating Liquid Glass Capsule Top Navbar (Responsive Mobile + Pure Flex Desktop)
  */
-function NavBar({ left, center, right, hidden = false, dark = false }) {
+function NavBar({ left, right, hidden = false, dark = false }) {
   const navigate = useNavigate();
   if (hidden) return null;
 
@@ -217,22 +199,16 @@ function NavBar({ left, center, right, hidden = false, dark = false }) {
           dark ? "liquid-glass-nav-dark" : "liquid-glass-nav"
         }`}
       >
-        {/* Left slot: mobile shows page left prop; desktop keeps back button + brand lockup */}
+        {/* Left slot: consistent BrandLockup hierarchy on mobile and desktop */}
         <div className="flex items-center gap-1.5 lg:gap-2.5 min-w-[36px] shrink-0 z-10">
-          {left}
-          {center && (
-            <div className="hidden md:flex items-center shrink-0">
+          {left || (
+            <div className="pl-1.5">
               <BrandLockup light={dark} onClick={() => navigate("/saved")} />
             </div>
           )}
         </div>
 
-        {/* Center slot: mobile shows centered BrandLockup; desktop uses pure flex (never absolute) */}
-        {center && (
-          <div className="md:hidden absolute left-1/2 -translate-x-1/2 flex items-center z-0">
-            {center}
-          </div>
-        )}
+        {/* Center slot: pure flex desktop navigation links */}
         <div className="hidden md:flex flex-1 items-center justify-center shrink-0 z-10">
           <DesktopNavLinks />
         </div>

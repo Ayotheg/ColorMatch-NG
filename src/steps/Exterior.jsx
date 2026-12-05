@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
-import { BrandLockup, GlassBackButton, GlassAccountChip } from "../components/Navbar";
+import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
 
 const EXTERIOR_SPACES = [
@@ -67,8 +67,12 @@ export default function Exterior() {
 
   useEffect(() => {
     setNavbar({
-      left: <GlassBackButton onClick={() => navigate("/step1-room")} />,
-      center: <BrandLockup onClick={() => navigate("/saved")} />,
+      left: (
+        <div className="pl-1.5">
+          <BrandLockup onClick={() => navigate("/saved")} />
+        </div>
+      ),
+      center: null,
       right: <GlassAccountChip />,
     });
   }, [setNavbar, navigate]);

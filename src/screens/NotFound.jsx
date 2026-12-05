@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNavbar } from "../context/NavbarContext";
-import { BrandLockup, GlassBackButton } from "../components/Navbar";
+import { BrandLockup } from "../components/Navbar";
 import Button from "../components/Button";
 
 export default function NotFound() {
@@ -10,8 +10,12 @@ export default function NotFound() {
 
   useEffect(() => {
     setNavbar({
-      left: <GlassBackButton onClick={() => navigate("/step1-room")} />,
-      center: <BrandLockup onClick={() => navigate("/saved")} />,
+      left: (
+        <div className="pl-1.5">
+          <BrandLockup onClick={() => navigate("/saved")} />
+        </div>
+      ),
+      center: null,
       right: null,
     });
   }, [setNavbar, navigate]);

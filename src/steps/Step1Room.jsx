@@ -14,7 +14,7 @@ import {
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { useAuth } from "../context/AuthContext";
-import { BrandLockup, GlassBackButton, GlassAccountChip } from "../components/Navbar";
+import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
 import exteriorFacadeImg from "../assets/nigerian-exterior.jpg";
 
@@ -68,11 +68,15 @@ export default function Step1Room() {
 
   useEffect(() => {
     setNavbar({
-      left: <GlassBackButton onClick={() => navigate(backTarget)} />,
-      center: <BrandLockup onClick={() => navigate("/saved")} />,
+      left: (
+        <div className="pl-1.5">
+          <BrandLockup onClick={() => navigate("/saved")} />
+        </div>
+      ),
+      center: null,
       right: <GlassAccountChip />,
     });
-  }, [setNavbar, navigate, backTarget]);
+  }, [setNavbar, navigate]);
 
   const handleContinue = () => {
     if (selectedRoom === "Exterior") {

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
-import { BrandLockup, GlassBackButton, GlassAccountChip } from "../components/Navbar";
+import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import {
   prepareRoomImage,
   captureVideoFrame,
@@ -75,8 +75,12 @@ export default function RoomChat() {
 
   useEffect(() => {
     setNavbar({
-      left: <GlassBackButton onClick={() => navigate("/step1-room")} />,
-      center: <BrandLockup onClick={() => navigate("/saved")} />,
+      left: (
+        <div className="pl-1.5">
+          <BrandLockup onClick={() => navigate("/saved")} />
+        </div>
+      ),
+      center: null,
       right: <GlassAccountChip showLabelWhenGuest />,
     });
   }, [setNavbar, navigate]);
