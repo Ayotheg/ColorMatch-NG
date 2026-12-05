@@ -69,6 +69,7 @@ export default function RoomChat() {
   const streamRef = useRef(null);
   const fileInputRef = useRef(null);
   const messagesContainerRef = useRef(null);
+  const textareaRef = useRef(null);
 
   useEffect(() => {
     setNavbar({
@@ -88,6 +89,21 @@ export default function RoomChat() {
       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     }
   }, [messages, sending]);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    if (!inputText) {
+      el.style.height = "";
+      el.style.overflowY = "hidden";
+      return;
+    }
+    el.style.height = "auto";
+    const maxHeight = window.innerWidth >= 640 ? 160 : 140;
+    const nextHeight = Math.min(el.scrollHeight, maxHeight);
+    el.style.height = `${nextHeight}px`;
+    el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
+  }, [inputText]);
 
   // Manage live camera MediaStream lifecycle cleanly
   const stopCamera = () => {
@@ -464,7 +480,7 @@ export default function RoomChat() {
                     className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
                   >
                     <div
-                      className={`max-w-[88%] sm:max-w-[80%] rounded-[22px] px-4 py-3 shadow-xs ${
+                      className={`max-w-[88%] sm:max-w-[80%] min-w-0 rounded-[22px] px-4 py-3 shadow-xs ${
                         isUser
                           ? "bg-gradient-to-br from-[#231F1D] to-[#141210] text-white rounded-br-md"
                           : "bg-white/92 border border-white text-text rounded-bl-md"
@@ -477,7 +493,7 @@ export default function RoomChat() {
                           className="w-full max-w-[260px] max-h-[200px] object-cover rounded-[14px] mb-2.5 border border-white/15"
                         />
                       )}
-                      <p className="font-body text-[13.5px] lg:text-[14.5px] leading-relaxed whitespace-pre-wrap">
+                      <p className="font-body text-[13.5px] lg:text-[14.5px] leading-relaxed whitespace-pre-wrap break-words">
                         {msg.text}
                       </p>
                     </div>
@@ -639,14 +655,14 @@ export default function RoomChat() {
                   e.preventDefault();
                   handleSendMessage();
                 }}
-                className="flex items-center gap-1.5 sm:gap-2 w-full min-w-0"
+                className="flex items-end gap-1.5 sm:gap-2 w-full min-w-0"
               >
                 <button
                   type="button"
                   onClick={() => startCamera()}
                   aria-label="Open live camera"
                   title="Snap your room live"
-                  className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 rounded-full bg-bg border border-border text-text hover:text-primary hover:border-primary/40 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 mb-[2px] sm:mb-0 rounded-full bg-bg border border-border text-text hover:text-primary hover:border-primary/40 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                 >
                   <Camera size={17} />
                 </button>
@@ -656,17 +672,29 @@ export default function RoomChat() {
                   onClick={() => fileInputRef.current?.click()}
                   aria-label="Upload room photo"
                   title="Upload room photo"
-                  className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 rounded-full bg-bg border border-border text-text hover:text-primary hover:border-primary/40 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 mb-[2px] sm:mb-0 rounded-full bg-bg border border-border text-text hover:text-primary hover:border-primary/40 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                 >
                   <ImagePlus size={17} />
                 </button>
 
-                <input
-                  type="text"
+                <textarea
+                  ref={textareaRef}
+                  rows={1}
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Ask about your room, tiles or mood..."
-                  className="flex-1 min-w-0 w-full h-10 lg:h-11 bg-bg/95 border border-border focus:border-primary rounded-full px-3.5 sm:px-4 text-[16px] sm:text-sm font-body text-text placeholder:text-text-soft focus:outline-none transition-colors"
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing &&
+                      window.matchMedia("(pointer: fine)").matches
+                    ) {
+                      e.preventDefault();
+                      handleSendMessage();
+                    }
+                  }}
+                  placeholder="Ask about your room..."
+                  className="block flex-1 min-w-0 w-full h-[40px] lg:h-[44px] min-h-[40px] lg:min-h-[44px] max-h-[140px] sm:max-h-[160px] bg-bg/95 border border-border focus:border-primary rounded-[22px] px-3.5 sm:px-4 py-[9px] lg:py-[11px] text-[16px] sm:text-sm leading-[1.35] font-body text-text placeholder:text-text-soft focus:outline-none transition-colors resize-none overflow-hidden break-words whitespace-pre-wrap scrollbar-none"
                 />
 
                 <button
