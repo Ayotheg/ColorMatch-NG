@@ -576,10 +576,10 @@ export default function Auth() {
           <BrandLockup light />
         </div>
 
-        <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col justify-between lg:justify-center px-5 sm:px-8 lg:px-14 xl:px-18 pt-5 pb-7 sm:pb-10 lg:py-8">
-          <div className="w-full max-w-md lg:max-w-[440px] mx-auto flex-1 lg:flex-initial flex flex-col justify-between lg:justify-center">
-            {/* Editorial Welcome Header */}
-            <div className="px-1 pb-6 lg:pb-8">
+        <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col lg:justify-center px-0 lg:px-14 xl:px-18 pt-4 lg:py-8">
+          <div className="w-full lg:max-w-[440px] lg:mx-auto flex-1 lg:flex-initial flex flex-col justify-between lg:justify-center">
+            {/* Editorial Welcome Header — sits over the open slideshow hero on mobile */}
+            <div className="px-6 sm:px-8 lg:px-1 pt-4 sm:pt-6 lg:pt-0 pb-7 lg:pb-8 shrink-0">
               <div
                 className={`transition-all duration-150 motion-reduce:transition-none ${
                   fading ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0"
@@ -588,20 +588,44 @@ export default function Auth() {
                 <p className="font-button text-[10px] lg:text-[11px] font-bold tracking-[0.12em] uppercase text-[#F2A66B] mb-2.5">
                   {stepMeta.eyebrow}
                 </p>
-                <h1 className="font-title text-[30px] sm:text-[34px] lg:text-[38px] font-black text-white leading-[1.08] tracking-tight">
+                <h1 className="font-title text-[32px] sm:text-[36px] lg:text-[38px] font-black text-white leading-[1.06] tracking-tight drop-shadow-[0_2px_16px_rgba(0,0,0,0.35)] lg:drop-shadow-none">
                   {stepMeta.titleBefore}{" "}
                   <span className="font-brand text-[#F29B56]">{stepMeta.titleAccent}</span>
                 </h1>
-                <p className="font-body text-[13.5px] lg:text-[14.5px] text-white/70 mt-3 leading-relaxed max-w-sm">
+                <p className="font-body text-[13.5px] lg:text-[14.5px] text-white/80 lg:text-white/70 mt-3 leading-relaxed max-w-sm">
                   {stepMeta.subtitle}
                 </p>
               </div>
+
+              {/* Mobile subtle slide indicators tucked cleanly above the curved sheet */}
+              <div className="lg:hidden flex items-center justify-between gap-3 pt-5">
+                <span className="font-body text-[11px] text-white/70 truncate">
+                  {currentSlide.location} · {currentSlide.palette}
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Background architectural scenes">
+                  {ARCHITECTURAL_SLIDES.map((slide, idx) => (
+                    <button
+                      key={slide.location}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === activeSlide}
+                      aria-label={`View ${slide.location}`}
+                      onClick={() => setActiveSlide(idx)}
+                      className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                        idx === activeSlide
+                          ? "w-5 bg-[#F29B56]"
+                          : "w-1.5 bg-white/40 hover:bg-white/70"
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
 
-            {/* Single Unified Smoked Liquid Glass Card */}
-            <div className="relative z-20 p-6 sm:p-7 lg:p-8 rounded-[28px] lg:rounded-[30px] smoked-glass-sheet">
+            {/* Mobile: Full-width curved-top bottom sheet (rounded-t-[36px]) | Desktop: Centered smoked glass card */}
+            <div className="relative z-20 w-full flex-1 lg:flex-initial px-6 sm:px-8 pt-7 pb-[max(2rem,env(safe-area-inset-bottom))] lg:p-8 rounded-t-[36px] rounded-b-none lg:rounded-[30px] bg-gradient-to-b from-[#1B1613]/95 to-[#120F0D] lg:from-[#1C1713]/75 lg:to-[#100E0C]/90 border-t border-white/22 lg:border lg:border-white/18 shadow-[0_-18px_50px_rgba(0,0,0,0.52)] lg:shadow-[inset_0_1.5px_0_rgba(255,255,255,0.24),0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
               <div
-                className={`transition-all duration-150 motion-reduce:transition-none ${
+                className={`max-w-md mx-auto lg:max-w-none transition-all duration-150 motion-reduce:transition-none ${
                   fading ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0"
                 }`}
               >
@@ -1201,30 +1225,6 @@ export default function Auth() {
                     </div>
                   </div>
                 )}
-              </div>
-            </div>
-
-            {/* Mobile subtle slide indicators below card */}
-            <div className="lg:hidden flex items-center justify-between gap-3 px-2 pt-4">
-              <span className="font-body text-[11px] text-white/65 truncate">
-                {currentSlide.location} · {currentSlide.palette}
-              </span>
-              <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Background architectural scenes">
-                {ARCHITECTURAL_SLIDES.map((slide, idx) => (
-                  <button
-                    key={slide.location}
-                    type="button"
-                    role="tab"
-                    aria-selected={idx === activeSlide}
-                    aria-label={`View ${slide.location}`}
-                    onClick={() => setActiveSlide(idx)}
-                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                      idx === activeSlide
-                        ? "w-5 bg-white"
-                        : "w-1.5 bg-white/35 hover:bg-white/65"
-                    }`}
-                  />
-                ))}
               </div>
             </div>
           </div>
