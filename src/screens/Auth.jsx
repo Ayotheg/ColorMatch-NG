@@ -596,30 +596,6 @@ export default function Auth() {
                   {stepMeta.subtitle}
                 </p>
               </div>
-
-              {/* Mobile subtle slide indicators tucked cleanly above the curved sheet */}
-              <div className="lg:hidden flex items-center justify-between gap-3 pt-5">
-                <span className="font-body text-[11px] text-white/70 truncate">
-                  {currentSlide.location} · {currentSlide.palette}
-                </span>
-                <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Background architectural scenes">
-                  {ARCHITECTURAL_SLIDES.map((slide, idx) => (
-                    <button
-                      key={slide.location}
-                      type="button"
-                      role="tab"
-                      aria-selected={idx === activeSlide}
-                      aria-label={`View ${slide.location}`}
-                      onClick={() => setActiveSlide(idx)}
-                      className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                        idx === activeSlide
-                          ? "w-5 bg-[#F29B56]"
-                          : "w-1.5 bg-white/40 hover:bg-white/70"
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
             </div>
 
             {/* Mobile: Full-width curved-top bottom sheet (rounded-t-[36px]) | Desktop: Centered smoked glass card */}
