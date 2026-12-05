@@ -68,7 +68,9 @@ export function AuthProvider({ children }) {
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       const nextUser = session?.user ?? null;
       setUser(nextUser);
-      await loadProfile(nextUser);
+      if (event !== "PASSWORD_RECOVERY") {
+        await loadProfile(nextUser);
+      }
       if (event === "SIGNED_IN" && nextUser) {
         await syncLocalMatchesToSupabase(nextUser);
       }
@@ -80,17 +82,20 @@ export function AuthProvider({ children }) {
     };
   }, [loadProfile]);
 
-  const signUp = async ({ email, password, fullName }) => {
+  const signUp = async ({ email, password, fullName, marketingOptIn = false }) => {
     if (!isSupabaseConfigured || !supabase) {
       throw new Error(
         "Supabase isn't connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file."
       );
     }
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
       options: {
-        data: { full_name: fullName },
+        data: {
+          full_name: fullName.trim(),
+          marketing_opt_in: Boolean(marketingOptIn),
+        },
       },
     });
     if (error) throw error;
@@ -103,7 +108,67 @@ export function AuthProvider({ children }) {
         "Supabase isn't connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file."
       );
     }
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) throw error;
+    return data;
+  };
+
+  const checkEmailStatus = async (email) => {
+    if (!isSupabaseConfigured || !supabase) {
+      return null;
+    }
+    try {
+      const { data, error } = await supabase.rpc("auth_email_status", {
+        p_email: email.trim(),
+      });
+      if (error) return null;
+      if (data === "none" || data === "password" || data === "oauth") {
+        return data;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
+  const sendRecoveryCode = async (email) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error(
+        "Supabase isn't connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file."
+      );
+    }
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    if (error) throw error;
+    return data;
+  };
+
+  const verifyRecoveryCode = async ({ email, token }) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error(
+        "Supabase isn't connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file."
+      );
+    }
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: token.trim(),
+      type: "recovery",
+    });
+    if (error) throw error;
+    return data;
+  };
+
+  const updatePassword = async (newPassword) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error(
+        "Supabase isn't connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file."
+      );
+    }
+    const { data, error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
     if (error) throw error;
     return data;
   };
@@ -115,7 +180,7 @@ export function AuthProvider({ children }) {
       );
     }
     const { data, error } = await supabase.auth.signInWithOtp({
-      email,
+      email: email.trim(),
       options: { emailRedirectTo: window.location.origin },
     });
     if (error) throw error;
@@ -176,6 +241,10 @@ export function AuthProvider({ children }) {
         isSupabaseConfigured,
         signUp,
         signIn,
+        checkEmailStatus,
+        sendRecoveryCode,
+        verifyRecoveryCode,
+        updatePassword,
         signInWithMagicLink,
         signInWithProvider,
         signOut,

@@ -83,3 +83,38 @@ create policy "Users can insert their own color matches"
 create policy "Users can delete their own color matches"
   on public.color_matches for delete
   using (auth.uid() = user_id);
+
+-- 3. Email-first Auth Lookup RPC
+-- Distinguishes unregistered emails ('none'), password accounts ('password'),
+-- and OAuth-only accounts ('oauth') when signInWithPassword returns invalid_credentials.
+create or replace function public.auth_email_status(p_email text)
+returns text
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_encrypted_password text;
+  v_found boolean := false;
+begin
+  select u.encrypted_password, true
+    into v_encrypted_password, v_found
+  from auth.users u
+  where lower(u.email) = lower(trim(p_email))
+  limit 1;
+
+  if not v_found then
+    return 'none';
+  end if;
+
+  if coalesce(v_encrypted_password, '') <> '' then
+    return 'password';
+  end if;
+
+  return 'oauth';
+end;
+$$;
+
+revoke all on function public.auth_email_status(text) from public;
+grant execute on function public.auth_email_status(text) to anon, authenticated;
+

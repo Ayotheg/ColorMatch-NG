@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -10,6 +10,9 @@ import {
   EyeOff,
   CheckCircle2,
   AlertCircle,
+  MessageCircle,
+  LifeBuoy,
+  RefreshCw,
 } from "lucide-react";
 import { BrandLockup } from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
@@ -67,6 +70,18 @@ const ARCHITECTURAL_SLIDES = [
 ];
 
 const SLIDE_INTERVAL_MS = 5500;
+const STEP_TRANSITION_MS = 160;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function isInvalidCredentialsError(err) {
+  const code = String(err?.code || "").toLowerCase();
+  const msg = String(err?.message || "").toLowerCase();
+  return (
+    code === "invalid_credentials" ||
+    msg.includes("invalid login credentials") ||
+    msg.includes("invalid_credentials")
+  );
+}
 
 function GoogleIcon() {
   return (
@@ -91,36 +106,111 @@ function GoogleIcon() {
   );
 }
 
-function AppleIcon() {
+function EmailChip({ email, onChangeEmail }) {
+  const initial = (email.trim()[0] || "?").toUpperCase();
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
-    </svg>
+    <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-2xl bg-white/8 border border-white/14 mb-4">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#D96518] to-[#9A3E02] text-white font-num text-xs font-extrabold flex items-center justify-center shrink-0 border border-white/20">
+          {initial}
+        </span>
+        <span className="font-body text-xs sm:text-[13px] text-white/90 truncate">
+          {email}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={onChangeEmail}
+        className="font-heading text-[11.5px] font-semibold text-[#F2A66B] hover:text-white px-2 py-1 rounded-lg hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+      >
+        Change
+      </button>
+    </div>
   );
 }
 
 export default function Auth() {
   const navigate = useNavigate();
-  const { user, loading, signIn, signUp, signInWithMagicLink, signInWithProvider, isSupabaseConfigured } =
-    useAuth();
+  const {
+    user,
+    loading,
+    signIn,
+    signUp,
+    checkEmailStatus,
+    sendRecoveryCode,
+    verifyRecoveryCode,
+    updatePassword,
+    signInWithProvider,
+    signOut,
+    isSupabaseConfigured,
+  } = useAuth();
   const { resetQuiz } = useQuiz();
 
-  const [mode, setMode] = useState("signin"); // 'signin' | 'signup' | 'magic'
-  const [fullName, setFullName] = useState("");
+  // State machine: 'email' | 'password' | 'create' | 'reset' | 'help'
+  const [step, setStep] = useState("email");
+  const [fading, setFading] = useState(false);
+
+  // Shared & per-step form state
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  // Visibility toggles
   const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Feedback & branching states
   const [submitting, setSubmitting] = useState(false);
+  const [resendingCode, setResendingCode] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
+  const [statusMsg, setStatusMsg] = useState("");
+  const [oauthOnly, setOauthOnly] = useState(false);
+  const [wrongPassword, setWrongPassword] = useState(false);
+  const [showCreateFallback, setShowCreateFallback] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [legalNote, setLegalNote] = useState("");
+
+  // Slideshow state
   const [activeSlide, setActiveSlide] = useState(0);
 
+  // Track temporary recovery session opened by verifyOtp so we clean it up safely
+  const recoveryOpenRef = useRef(false);
+  const transitionTimerRef = useRef(null);
+
+  const closeRecoverySessionIfOpen = () => {
+    if (recoveryOpenRef.current) {
+      recoveryOpenRef.current = false;
+      setOtpVerified(false);
+      signOut().catch(() => {});
+    }
+  };
+
+  // Redirect already-authenticated users unless a temporary recovery session is active
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && user && !recoveryOpenRef.current && step !== "reset") {
       navigate("/saved", { replace: true });
     }
-  }, [user, loading, navigate]);
+  }, [user, loading, navigate, step]);
 
+  // Ensure temporary recovery session is signed out if user leaves/unmounts before saving
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current) {
+        clearTimeout(transitionTimerRef.current);
+      }
+      if (recoveryOpenRef.current) {
+        recoveryOpenRef.current = false;
+        signOut().catch(() => {});
+      }
+    };
+  }, [signOut]);
+
+  // Architectural slideshow auto-advance
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % ARCHITECTURAL_SLIDES.length);
@@ -129,6 +219,270 @@ export default function Auth() {
   }, []);
 
   const currentSlide = ARCHITECTURAL_SLIDES[activeSlide];
+
+  const transitionTo = (nextStep, beforeSwap) => {
+    if (transitionTimerRef.current) {
+      clearTimeout(transitionTimerRef.current);
+    }
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+    if (reducedMotion) {
+      if (beforeSwap) beforeSwap();
+      setStep(nextStep);
+      setFading(false);
+      return;
+    }
+
+    setFading(true);
+    transitionTimerRef.current = setTimeout(() => {
+      if (beforeSwap) beforeSwap();
+      setStep(nextStep);
+      requestAnimationFrame(() => setFading(false));
+    }, STEP_TRANSITION_MS);
+  };
+
+  const resetFeedback = () => {
+    setErrorMsg("");
+    setStatusMsg("");
+    setOauthOnly(false);
+    setWrongPassword(false);
+    setShowCreateFallback(false);
+    setLegalNote("");
+  };
+
+  const handleChangeEmail = () => {
+    closeRecoverySessionIfOpen();
+    transitionTo("email", () => {
+      setPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setOtpCode("");
+      setShowPassword(false);
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
+      resetFeedback();
+    });
+  };
+
+  const handleGoogleOAuth = async () => {
+    setErrorMsg("");
+    setStatusMsg("");
+    try {
+      await signInWithProvider("google");
+    } catch (err) {
+      setErrorMsg(err?.message || "Could not start Google sign-in.");
+    }
+  };
+
+  // STEP 1: Email submit (client-side validation only — no backend call yet)
+  const handleEmailSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!EMAIL_REGEX.test(trimmed)) {
+      setErrorMsg("Please enter a valid email address.");
+      return;
+    }
+    setEmail(trimmed);
+    transitionTo("password", () => {
+      resetFeedback();
+      setPassword("");
+      setShowPassword(false);
+    });
+  };
+
+  // STEP 2: Password submit (core branching logic)
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (oauthOnly) {
+      await handleGoogleOAuth();
+      return;
+    }
+
+    setErrorMsg("");
+    setStatusMsg("");
+    setWrongPassword(false);
+    setShowCreateFallback(false);
+
+    if (!password) {
+      setErrorMsg("Please enter your password.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await signIn({ email, password });
+      navigate("/saved", { replace: true });
+    } catch (err) {
+      if (!isInvalidCredentialsError(err)) {
+        setErrorMsg(err?.message || "Unable to sign in right now. Please try again.");
+        return;
+      }
+
+      // Backend returned invalid_credentials — disambiguate via auth_email_status RPC
+      const status = await checkEmailStatus(email);
+
+      if (status === "none") {
+        // Unregistered email → advance to create step keeping typed email & password
+        transitionTo("create", () => {
+          resetFeedback();
+          setFullName("");
+        });
+      } else if (status === "oauth") {
+        setOauthOnly(true);
+        setStatusMsg("This email signs in with Google.");
+      } else if (status === "password") {
+        setWrongPassword(true);
+        setErrorMsg("Wrong password.");
+      } else {
+        // RPC unavailable/failed → offer Forgot password? + fallback link to create account
+        setWrongPassword(true);
+        setShowCreateFallback(true);
+        setErrorMsg("Wrong password.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Triggered from "Forgot password?" on password step
+  const handleStartReset = async () => {
+    setErrorMsg("");
+    setStatusMsg("");
+    setSubmitting(true);
+    try {
+      await sendRecoveryCode(email);
+      transitionTo("reset", () => {
+        resetFeedback();
+        setPassword("");
+        setOtpCode("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setOtpVerified(false);
+        setStatusMsg(`We sent a code to ${email}. Enter it below to set a new password.`);
+      });
+    } catch (err) {
+      setErrorMsg(err?.message || "Could not send a reset code right now. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // STEP 3: Create account submit
+  const handleCreateSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg("");
+    setStatusMsg("");
+
+    if (!fullName.trim()) {
+      setErrorMsg("Please enter your full name.");
+      return;
+    }
+    if (password.length < 6) {
+      setErrorMsg("Password must be at least 6 characters.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await signUp({
+        email,
+        password,
+        fullName: fullName.trim(),
+        marketingOptIn,
+      });
+      if (res?.session) {
+        navigate("/saved", { replace: true });
+      } else {
+        setStatusMsg(`Check ${email} for a link to confirm your account.`);
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || "Could not create your account. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // STEP 4: OTP Password Reset submit with recoveryOpenRef session safety
+  const handleResetSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg("");
+
+    if (!recoveryOpenRef.current && !otpCode.trim()) {
+      setErrorMsg("Enter the verification code sent to your email.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setErrorMsg("New password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setErrorMsg("Passwords do not match.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      // Only verify the single-use OTP if recovery session isn't already open
+      if (!recoveryOpenRef.current) {
+        await verifyRecoveryCode({ email, token: otpCode.trim() });
+        recoveryOpenRef.current = true;
+        setOtpVerified(true);
+      }
+
+      await updatePassword(newPassword);
+
+      // Immediately close temporary recovery session so user signs in cleanly
+      recoveryOpenRef.current = false;
+      setOtpVerified(false);
+      await signOut();
+
+      transitionTo("password", () => {
+        resetFeedback();
+        setPassword("");
+        setOtpCode("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setStatusMsg("Password changed. Sign in with your new password.");
+      });
+    } catch (err) {
+      setErrorMsg(err?.message || "Could not update password. Please check your details and try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setErrorMsg("");
+    setResendingCode(true);
+    try {
+      closeRecoverySessionIfOpen();
+      await sendRecoveryCode(email);
+      setOtpCode("");
+      setStatusMsg(`We sent a fresh code to ${email}.`);
+    } catch (err) {
+      setErrorMsg(err?.message || "Could not resend code. Please try again.");
+    } finally {
+      setResendingCode(false);
+    }
+  };
+
+  const handleBackToPassword = () => {
+    closeRecoverySessionIfOpen();
+    transitionTo("password", () => {
+      resetFeedback();
+      setOtpCode("");
+      setNewPassword("");
+      setConfirmPassword("");
+    });
+  };
+
+  const handleContinueAsGuest = () => {
+    closeRecoverySessionIfOpen();
+    resetQuiz();
+    navigate("/step1-room");
+  };
 
   const passwordStrength =
     password.length >= 10
@@ -139,52 +493,39 @@ export default function Auth() {
       ? { label: "Short", color: "text-red-300" }
       : null;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setErrorMsg("");
-    setSuccessMsg("");
-    setSubmitting(true);
+  const stepMeta = {
+    email: {
+      eyebrow: "NIGERIAN PAINT STUDIO",
+      title: "Welcome",
+      subtitle: "Sign in or create an account with your email.",
+    },
+    password: {
+      eyebrow: "SIGN IN",
+      title: "Enter your password",
+      subtitle: "Enter your password to unlock your studio vault.",
+    },
+    create: {
+      eyebrow: "NEW STUDIO ACCOUNT",
+      title: "Create your account",
+      subtitle: "Finish setting up your ColorMatch NG profile.",
+    },
+    reset: {
+      eyebrow: "PASSWORD RECOVERY",
+      title: "Reset your password",
+      subtitle: "Enter the one-time code from your inbox and choose a new password.",
+    },
+    help: {
+      eyebrow: "ACCOUNT RECOVERY",
+      title: "Can’t access your email?",
+      subtitle: "Here’s how to get back into your ColorMatch NG studio.",
+    },
+  }[step];
 
-    try {
-      if (mode === "magic") {
-        await signInWithMagicLink(email.trim());
-        setSuccessMsg("Magic link sent! Check your email inbox to enter your studio.");
-      } else if (mode === "signup") {
-        const res = await signUp({
-          email: email.trim(),
-          password,
-          fullName: fullName.trim(),
-        });
-        if (res?.session) {
-          navigate("/saved");
-        } else {
-          setSuccessMsg("Account created! Check your inbox to confirm your email.");
-        }
-      } else {
-        await signIn({ email: email.trim(), password });
-        navigate("/saved");
-      }
-    } catch (err) {
-      setErrorMsg(err?.message || "Authentication failed. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleOAuth = async (provider) => {
-    setErrorMsg("");
-    setSuccessMsg("");
-    try {
-      await signInWithProvider(provider);
-    } catch (err) {
-      setErrorMsg(err?.message || `Could not start ${provider} sign-in.`);
-    }
-  };
-
-  const handleContinueAsGuest = () => {
-    resetQuiz();
-    navigate("/step1-room");
-  };
+  const supportMailto = `mailto:support@colormatch.ng?subject=${encodeURIComponent(
+    "ColorMatch NG — Account Recovery Help"
+  )}&body=${encodeURIComponent(
+    `Hi ColorMatch NG Support,\n\nI can no longer access the email address on my account (${email}). Please help me recover access.\n`
+  )}`;
 
   return (
     <div className="relative h-full flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-1 bg-[#14110F] overflow-hidden">
@@ -204,7 +545,6 @@ export default function Auth() {
           );
         })}
 
-        {/* Mobile vertical gradient scrim — keeps upper photo visible & form legible */}
         <div
           className="absolute inset-0"
           style={{
@@ -214,7 +554,7 @@ export default function Auth() {
         />
       </div>
 
-      {/* LEFT COLUMN: Clean Login Details & Form (Zero Navbar) */}
+      {/* LEFT COLUMN: Progressive Email-First Auth Card (Zero Navbar) */}
       <div className="relative z-20 flex-1 h-full min-h-0 flex flex-col lg:col-span-6 xl:col-span-5 lg:bg-[#14110F] overflow-hidden">
         {/* Subtle warm atelier glow on desktop left side */}
         <div
@@ -227,246 +567,647 @@ export default function Auth() {
 
         <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col justify-between lg:justify-center px-4 sm:px-6 lg:px-10 xl:px-14 py-6 sm:py-8">
           <div className="w-full max-w-md lg:max-w-[460px] mx-auto flex-1 lg:flex-initial flex flex-col justify-between lg:justify-center">
-            {/* Brand + Hero Copy (inline, no navbar bar) */}
+            {/* Inline Brand + Dynamic Step Header (No Navbar) */}
             <div className="px-1 pt-2 pb-5 lg:pb-6">
               <div className="mb-4 lg:mb-5">
                 <BrandLockup light />
               </div>
 
-              <p className="font-button text-[10px] lg:text-[11px] font-bold tracking-[0.11em] uppercase text-[#F2A66B] mb-1.5">
-                {mode === "signup"
-                  ? "FREE STUDIO ACCOUNT"
-                  : mode === "magic"
-                  ? "PASSWORDLESS ACCESS"
-                  : "NIGERIAN PAINT STUDIO"}
-              </p>
-              <h1 className="font-title text-[30px] sm:text-[34px] lg:text-[40px] font-black text-white leading-[1.05] tracking-tight">
-                {mode === "signup" ? (
-                  <>
-                    Create your{" "}
-                    <span className="font-brand text-[#F29B56]">Color Vault.</span>
-                  </>
-                ) : mode === "magic" ? (
-                  <>
-                    One tap into the{" "}
-                    <span className="font-brand text-[#F29B56]">Atelier.</span>
-                  </>
-                ) : (
-                  <>
-                    Step inside the{" "}
-                    <span className="font-brand text-[#F29B56]">Atelier.</span>
-                  </>
-                )}
-              </h1>
-              <p className="font-body text-[13.5px] lg:text-[14.5px] text-white/75 mt-2 leading-relaxed max-w-sm">
-                Auto-save every AI paint recommendation, room breakdown &amp; shopkeeper slip.
-              </p>
+              <div
+                className={`transition-all duration-150 motion-reduce:transition-none ${
+                  fading ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0"
+                }`}
+              >
+                <p className="font-button text-[10px] lg:text-[11px] font-bold tracking-[0.11em] uppercase text-[#F2A66B] mb-1.5">
+                  {stepMeta.eyebrow}
+                </p>
+                <h1 className="font-title text-[30px] sm:text-[34px] lg:text-[40px] font-black text-white leading-[1.06] tracking-tight">
+                  {stepMeta.title}
+                </h1>
+                <p className="font-body text-[13.5px] lg:text-[14.5px] text-white/75 mt-2 leading-relaxed max-w-sm">
+                  {stepMeta.subtitle}
+                </p>
+              </div>
             </div>
 
-            {/* Smoked Liquid Glass Form Card */}
+            {/* Single Unified Smoked Liquid Glass Card */}
             <div className="relative z-20 p-5 sm:p-6 rounded-[28px] lg:rounded-[30px] smoked-glass-sheet">
-              {/* Segmented Mode Switch */}
-              <div className="grid grid-cols-2 p-1 rounded-full bg-white/10 border border-white/14 mb-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("signin");
-                    setErrorMsg("");
-                    setSuccessMsg("");
-                  }}
-                  className={`py-2 rounded-full font-heading text-xs font-semibold transition-all cursor-pointer ${
-                    mode === "signin" || mode === "magic"
-                      ? "bg-white/95 text-[#171615] shadow-md"
-                      : "text-white/80 hover:text-white"
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("signup");
-                    setErrorMsg("");
-                    setSuccessMsg("");
-                  }}
-                  className={`py-2 rounded-full font-heading text-xs font-semibold transition-all cursor-pointer ${
-                    mode === "signup"
-                      ? "bg-white/95 text-[#171615] shadow-md"
-                      : "text-white/80 hover:text-white"
-                  }`}
-                >
-                  Create Account
-                </button>
-              </div>
-
-              {/* Social OAuth Buttons */}
-              <div className="grid grid-cols-2 gap-2.5 mb-3.5">
-                <button
-                  type="button"
-                  onClick={() => handleOAuth("google")}
-                  className="h-11 rounded-[15px] bg-white/10 hover:bg-white/16 border border-white/16 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] text-white font-heading text-[13px] font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
-                >
-                  <GoogleIcon />
-                  <span>Google</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleOAuth("apple")}
-                  className="h-11 rounded-[15px] bg-white/10 hover:bg-white/16 border border-white/16 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] text-white font-heading text-[13px] font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
-                >
-                  <AppleIcon />
-                  <span>Apple</span>
-                </button>
-              </div>
-
-              {/* Divider */}
-              <div className="flex items-center gap-2.5 mb-3.5">
-                <div className="flex-1 h-px bg-white/14" />
-                <span className="font-button text-[9px] font-bold tracking-[0.09em] uppercase text-white/50">
-                  {mode === "signup" ? "OR WITH EMAIL" : "OR CONTINUE WITH EMAIL"}
-                </span>
-                <div className="flex-1 h-px bg-white/14" />
-              </div>
-
-              {/* Feedback Banners */}
-              {!isSupabaseConfigured && (
-                <div className="mb-3 px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-100 text-[11px] font-body leading-snug flex items-start gap-2">
-                  <AlertCircle size={14} className="shrink-0 mt-0.5 text-amber-300" />
-                  <span>
-                    Add <code className="font-num text-amber-200">VITE_SUPABASE_URL</code> &amp;{" "}
-                    <code className="font-num text-amber-200">VITE_SUPABASE_ANON_KEY</code> to activate live accounts.
-                  </span>
-                </div>
-              )}
-
-              {errorMsg && (
-                <div className="mb-3 px-3 py-2 rounded-2xl bg-red-500/20 border border-red-400/35 text-red-100 text-xs font-body flex items-start gap-2">
-                  <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-300" />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
-
-              {successMsg && (
-                <div className="mb-3 px-3 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-100 text-xs font-body flex items-start gap-2">
-                  <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-300" />
-                  <span>{successMsg}</span>
-                </div>
-              )}
-
-              {/* Form */}
-              <form onSubmit={handleSubmit} className="space-y-2.5">
-                {mode === "signup" && (
-                  <label className="flex items-center gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
-                    <User size={15} className="text-white/55 shrink-0" />
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Full name (e.g. Ayodeji Ogunleye)"
-                      className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
-                    />
-                  </label>
+              <div
+                className={`transition-all duration-150 motion-reduce:transition-none ${
+                  fading ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0"
+                }`}
+              >
+                {/* Supabase Config Notice (shown cleanly if env vars not set) */}
+                {!isSupabaseConfigured && step !== "email" && step !== "help" && (
+                  <div className="mb-3.5 px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-100 text-[11px] font-body leading-snug flex items-start gap-2">
+                    <AlertCircle size={14} className="shrink-0 mt-0.5 text-amber-300" />
+                    <span>
+                      Add <code className="font-num text-amber-200">VITE_SUPABASE_URL</code> &amp;{" "}
+                      <code className="font-num text-amber-200">VITE_SUPABASE_ANON_KEY</code> to activate live accounts.
+                    </span>
+                  </div>
                 )}
 
-                <label className="flex items-center gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
-                  <Mail size={15} className="text-[#F29B56] shrink-0" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Email address"
-                    className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
-                  />
-                </label>
+                {/* STEP 1: EMAIL ("Welcome") */}
+                {step === "email" && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={handleGoogleOAuth}
+                      className="w-full h-11 rounded-[15px] bg-white/10 hover:bg-white/16 border border-white/16 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] text-white font-heading text-[13.5px] font-semibold flex items-center justify-center gap-2.5 transition-all active:scale-[0.98] cursor-pointer"
+                    >
+                      <GoogleIcon />
+                      <span>Continue with Google</span>
+                    </button>
 
-                {mode !== "magic" && (
-                  <label className="flex items-center justify-between gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
-                    <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                      <Lock size={15} className="text-white/55 shrink-0" />
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        required
-                        minLength={6}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder={mode === "signup" ? "Create password (6+ chars)" : "Password"}
-                        className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
-                      />
+                    <div className="flex items-center gap-3 my-4">
+                      <div className="flex-1 h-px bg-white/14" />
+                      <span className="font-button text-[10px] font-bold tracking-[0.1em] uppercase text-white/50">
+                        or
+                      </span>
+                      <div className="flex-1 h-px bg-white/14" />
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      {mode === "signup" && passwordStrength && (
-                        <span className={`font-num text-[10px] font-bold ${passwordStrength.color}`}>
-                          {passwordStrength.label}
-                        </span>
-                      )}
+                    {errorMsg && (
+                      <div className="mb-3 px-3 py-2.5 rounded-2xl bg-red-500/20 border border-red-400/35 text-red-100 text-xs font-body flex items-start gap-2">
+                        <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-300" />
+                        <span>{errorMsg}</span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleEmailSubmit} noValidate className="space-y-3">
+                      <div>
+                        <label
+                          htmlFor="auth-email-input"
+                          className="block font-heading text-[11.5px] font-semibold text-white/75 mb-1.5 pl-1"
+                        >
+                          Email address
+                        </label>
+                        <div className="flex items-center gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
+                          <Mail size={15} className="text-[#F29B56] shrink-0" />
+                          <input
+                            id="auth-email-input"
+                            type="email"
+                            name="email"
+                            autoComplete="email"
+                            autoFocus
+                            required
+                            value={email}
+                            onChange={(e) => {
+                              setEmail(e.target.value);
+                              if (errorMsg) setErrorMsg("");
+                            }}
+                            placeholder="you@example.com"
+                            className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full h-12 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/25 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.34),0_12px_28px_rgba(217,101,24,0.38)] text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
+                      >
+                        <span>Continue</span>
+                        <ArrowRight size={15} />
+                      </button>
+                    </form>
+
+                    <div className="mt-4 pt-3 border-t border-white/12 text-center">
                       <button
                         type="button"
-                        onClick={() => setShowPassword((s) => !s)}
-                        aria-label="Toggle password visibility"
-                        className="text-white/55 hover:text-white transition-colors cursor-pointer"
+                        onClick={handleContinueAsGuest}
+                        className="inline-flex items-center gap-1 font-body text-xs text-white/65 hover:text-white transition-colors cursor-pointer"
                       >
-                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        <span>Continue as Guest</span>
+                        <ArrowRight size={12} />
                       </button>
                     </div>
-                  </label>
+                  </div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full h-12 mt-1.5 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/25 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.34),0_12px_28px_rgba(217,101,24,0.38)] text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
-                >
-                  <span>
-                    {submitting
-                      ? "Connecting..."
-                      : mode === "magic"
-                      ? "Send Magic Link"
-                      : mode === "signup"
-                      ? "Create Free Account"
-                      : "Sign In to Studio"}
-                  </span>
-                  <ArrowRight size={15} />
-                </button>
-              </form>
+                {/* STEP 2: PASSWORD ("Enter your password") */}
+                {step === "password" && (
+                  <div>
+                    <EmailChip email={email} onChangeEmail={handleChangeEmail} />
 
-              {/* Footer Actions: Magic Link + Quiet Guest Entry */}
-              <div className="mt-3.5 pt-3 border-t border-white/12 flex flex-col items-center gap-2 text-center">
-                {mode === "signin" ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("magic");
-                      setErrorMsg("");
-                      setSuccessMsg("");
-                    }}
-                    className="inline-flex items-center gap-1.5 font-heading text-xs text-white/78 hover:text-white transition-colors cursor-pointer"
-                  >
-                    <KeyRound size={13} className="text-[#F29B56]" />
-                    <span>
-                      Sign in with <strong className="text-white">Magic Link</strong>
-                    </span>
-                  </button>
-                ) : mode === "magic" ? (
-                  <button
-                    type="button"
-                    onClick={() => setMode("signin")}
-                    className="font-heading text-xs text-[#F29B56] hover:underline cursor-pointer"
-                  >
-                    Back to Email &amp; Password
-                  </button>
-                ) : null}
+                    {statusMsg && (
+                      <div className="mb-3 px-3 py-2.5 rounded-2xl bg-emerald-500/18 border border-emerald-400/35 text-emerald-100 text-xs font-body flex items-start gap-2">
+                        <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-300" />
+                        <span>{statusMsg}</span>
+                      </div>
+                    )}
 
-                <button
-                  type="button"
-                  onClick={handleContinueAsGuest}
-                  className="inline-flex items-center gap-1 font-body text-xs text-white/65 hover:text-white transition-colors cursor-pointer"
-                >
-                  <span>Continue as Guest</span>
-                  <ArrowRight size={12} />
-                </button>
+                    {errorMsg && (
+                      <div className="mb-3 px-3 py-2.5 rounded-2xl bg-red-500/20 border border-red-400/35 text-red-100 text-xs font-body space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-2">
+                            <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-300" />
+                            <span>{errorMsg}</span>
+                          </div>
+                          {wrongPassword && (
+                            <button
+                              type="button"
+                              onClick={handleStartReset}
+                              disabled={submitting}
+                              className="font-heading font-semibold text-[#F2A66B] hover:text-white underline underline-offset-2 shrink-0 cursor-pointer disabled:opacity-50"
+                            >
+                              Forgot password?
+                            </button>
+                          )}
+                        </div>
+                        {showCreateFallback && (
+                          <div className="pl-5 pt-0.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                transitionTo("create", () => {
+                                  resetFeedback();
+                                  setFullName("");
+                                })
+                              }
+                              className="font-heading text-[11.5px] font-semibold text-white/90 hover:text-[#F2A66B] underline underline-offset-2 cursor-pointer"
+                            >
+                              New here? Create an account
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <form onSubmit={handlePasswordSubmit} className="space-y-3">
+                      {/* Visually hidden username field for browser password managers */}
+                      <input
+                        type="email"
+                        name="username"
+                        autoComplete="username"
+                        value={email}
+                        readOnly
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="sr-only"
+                      />
+
+                      {!oauthOnly && (
+                        <div>
+                          <label
+                            htmlFor="auth-current-password"
+                            className="block font-heading text-[11.5px] font-semibold text-white/75 mb-1.5 pl-1"
+                          >
+                            Password
+                          </label>
+                          <div className="flex items-center justify-between gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
+                            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                              <Lock size={15} className="text-white/55 shrink-0" />
+                              <input
+                                id="auth-current-password"
+                                type={showPassword ? "text" : "password"}
+                                name="password"
+                                autoComplete="current-password"
+                                autoFocus
+                                required
+                                value={password}
+                                onChange={(e) => {
+                                  setPassword(e.target.value);
+                                  if (errorMsg) setErrorMsg("");
+                                  if (wrongPassword) setWrongPassword(false);
+                                  if (showCreateFallback) setShowCreateFallback(false);
+                                }}
+                                placeholder="Enter your password"
+                                className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((s) => !s)}
+                              aria-label={showPassword ? "Hide password" : "Show password"}
+                              className="text-white/55 hover:text-white transition-colors cursor-pointer shrink-0"
+                            >
+                              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {oauthOnly ? (
+                        <button
+                          type="button"
+                          onClick={handleGoogleOAuth}
+                          className="w-full h-12 rounded-full bg-white text-[#171615] font-heading text-sm font-bold flex items-center justify-center gap-2.5 shadow-lg hover:bg-white/95 active:scale-[0.98] transition-all cursor-pointer"
+                        >
+                          <GoogleIcon />
+                          <span>Continue with Google</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="submit"
+                          disabled={submitting}
+                          className="w-full h-12 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/25 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.34),0_12px_28px_rgba(217,101,24,0.38)] text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+                        >
+                          <span>{submitting ? "Checking..." : "Continue"}</span>
+                          <ArrowRight size={15} />
+                        </button>
+                      )}
+                    </form>
+
+                    <div className="mt-4 pt-3 border-t border-white/12 flex items-center justify-center">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          transitionTo("help", () => {
+                            resetFeedback();
+                          })
+                        }
+                        className="font-body text-xs text-white/60 hover:text-white transition-colors cursor-pointer"
+                      >
+                        Can’t access this email?
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 3: CREATE ACCOUNT ("Create your account") */}
+                {step === "create" && (
+                  <div>
+                    <EmailChip email={email} onChangeEmail={handleChangeEmail} />
+
+                    {statusMsg && (
+                      <div className="mb-3 px-3 py-2.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-100 text-xs font-body flex items-start gap-2">
+                        <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-300" />
+                        <span>{statusMsg}</span>
+                      </div>
+                    )}
+
+                    {errorMsg && (
+                      <div className="mb-3 px-3 py-2.5 rounded-2xl bg-red-500/20 border border-red-400/35 text-red-100 text-xs font-body flex items-start gap-2">
+                        <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-300" />
+                        <span>{errorMsg}</span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleCreateSubmit} className="space-y-3">
+                      {/* Visually hidden username field for browser password managers */}
+                      <input
+                        type="email"
+                        name="username"
+                        autoComplete="username"
+                        value={email}
+                        readOnly
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="sr-only"
+                      />
+
+                      <div>
+                        <label
+                          htmlFor="auth-full-name"
+                          className="block font-heading text-[11.5px] font-semibold text-white/75 mb-1.5 pl-1"
+                        >
+                          Full name
+                        </label>
+                        <div className="flex items-center gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
+                          <User size={15} className="text-white/55 shrink-0" />
+                          <input
+                            id="auth-full-name"
+                            type="text"
+                            name="name"
+                            autoComplete="name"
+                            autoFocus
+                            required
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            placeholder="e.g. Ayodeji Ogunleye"
+                            className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="auth-new-password"
+                          className="block font-heading text-[11.5px] font-semibold text-white/75 mb-1.5 pl-1"
+                        >
+                          Password
+                        </label>
+                        <div className="flex items-center justify-between gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
+                          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                            <Lock size={15} className="text-white/55 shrink-0" />
+                            <input
+                              id="auth-new-password"
+                              type={showPassword ? "text" : "password"}
+                              name="new-password"
+                              autoComplete="new-password"
+                              required
+                              minLength={6}
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              placeholder="Create password (min. 6 characters)"
+                              className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
+                            />
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {passwordStrength && (
+                              <span className={`font-num text-[10px] font-bold ${passwordStrength.color}`}>
+                                {passwordStrength.label}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((s) => !s)}
+                              aria-label={showPassword ? "Hide password" : "Show password"}
+                              className="text-white/55 hover:text-white transition-colors cursor-pointer"
+                            >
+                              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <label className="flex items-start gap-2.5 pt-0.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={marketingOptIn}
+                          onChange={(e) => setMarketingOptIn(e.target.checked)}
+                          className="mt-0.5 w-4 h-4 rounded border-white/25 bg-white/10 accent-[#D96518] cursor-pointer shrink-0"
+                        />
+                        <span className="font-body text-[11.5px] text-white/65 leading-snug">
+                          Send me seasonal Nigerian paint trends &amp; studio tips (optional)
+                        </span>
+                      </label>
+
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="w-full h-12 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/25 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.34),0_12px_28px_rgba(217,101,24,0.38)] text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+                      >
+                        <span>{submitting ? "Creating account..." : "Create account"}</span>
+                        <ArrowRight size={15} />
+                      </button>
+                    </form>
+
+                    <div className="mt-3.5 text-center space-y-2">
+                      <p className="font-body text-[11px] text-white/50 leading-relaxed">
+                        By creating an account, you agree to our{" "}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLegalNote(
+                              legalNote === "terms"
+                                ? ""
+                                : "terms"
+                            )
+                          }
+                          className="text-white/75 hover:text-white underline underline-offset-2 cursor-pointer"
+                        >
+                          Terms
+                        </button>{" "}
+                        and{" "}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLegalNote(
+                              legalNote === "privacy"
+                                ? ""
+                                : "privacy"
+                            )
+                          }
+                          className="text-white/75 hover:text-white underline underline-offset-2 cursor-pointer"
+                        >
+                          Privacy Policy
+                        </button>
+                        .
+                      </p>
+                      {legalNote && (
+                        <p className="font-body text-[11px] text-white/70 bg-white/8 border border-white/12 rounded-xl px-3 py-2 text-left leading-relaxed">
+                          {legalNote === "terms"
+                            ? "ColorMatch NG provides AI-assisted Nigerian paint shade guidance. Always test a sample pot in your room’s natural light before full-wall application."
+                            : "We store only your profile name, email, and saved paint palettes in Supabase to sync across your devices. We never sell your data."}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 4: RESET PASSWORD ("Reset your password" — OTP Code) */}
+                {step === "reset" && (
+                  <div>
+                    <EmailChip email={email} onChangeEmail={handleChangeEmail} />
+
+                    {statusMsg && (
+                      <div className="mb-3 px-3 py-2.5 rounded-2xl bg-emerald-500/18 border border-emerald-400/35 text-emerald-100 text-xs font-body flex items-start gap-2">
+                        <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-300" />
+                        <span>{statusMsg}</span>
+                      </div>
+                    )}
+
+                    {errorMsg && (
+                      <div className="mb-3 px-3 py-2.5 rounded-2xl bg-red-500/20 border border-red-400/35 text-red-100 text-xs font-body flex items-start gap-2">
+                        <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-300" />
+                        <span>{errorMsg}</span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleResetSubmit} className="space-y-3">
+                      {/* Visually hidden username field for browser password managers */}
+                      <input
+                        type="email"
+                        name="username"
+                        autoComplete="username"
+                        value={email}
+                        readOnly
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="sr-only"
+                      />
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5 px-1">
+                          <label
+                            htmlFor="auth-otp-code"
+                            className="font-heading text-[11.5px] font-semibold text-white/75"
+                          >
+                            Code from your email
+                          </label>
+                          {otpVerified && (
+                            <span className="font-num text-[10px] font-bold text-emerald-300">
+                              Code verified
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
+                          <KeyRound size={15} className="text-[#F29B56] shrink-0" />
+                          <input
+                            id="auth-otp-code"
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            autoFocus
+                            required
+                            disabled={otpVerified}
+                            value={otpCode}
+                            onChange={(e) => setOtpCode(e.target.value.replace(/\s+/g, ""))}
+                            placeholder="6-digit code"
+                            className="w-full bg-transparent text-white text-[16px] sm:text-sm font-num tracking-[0.18em] placeholder:tracking-normal placeholder:font-body placeholder:text-white/45 focus:outline-none disabled:opacity-60"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="auth-reset-new-password"
+                          className="block font-heading text-[11.5px] font-semibold text-white/75 mb-1.5 pl-1"
+                        >
+                          New password
+                        </label>
+                        <div className="flex items-center justify-between gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
+                          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                            <Lock size={15} className="text-white/55 shrink-0" />
+                            <input
+                              id="auth-reset-new-password"
+                              type={showNewPassword ? "text" : "password"}
+                              autoComplete="new-password"
+                              required
+                              minLength={6}
+                              value={newPassword}
+                              onChange={(e) => setNewPassword(e.target.value)}
+                              placeholder="New password (min. 6 characters)"
+                              className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowNewPassword((s) => !s)}
+                            aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                            className="text-white/55 hover:text-white transition-colors cursor-pointer shrink-0"
+                          >
+                            {showNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="auth-reset-confirm-password"
+                          className="block font-heading text-[11.5px] font-semibold text-white/75 mb-1.5 pl-1"
+                        >
+                          Confirm new password
+                        </label>
+                        <div className="flex items-center justify-between gap-2.5 h-11 px-3.5 rounded-[15px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
+                          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                            <Lock size={15} className="text-white/55 shrink-0" />
+                            <input
+                              id="auth-reset-confirm-password"
+                              type={showConfirmPassword ? "text" : "password"}
+                              autoComplete="new-password"
+                              required
+                              minLength={6}
+                              value={confirmPassword}
+                              onChange={(e) => setConfirmPassword(e.target.value)}
+                              placeholder="Re-enter new password"
+                              className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowConfirmPassword((s) => !s)}
+                            aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                            className="text-white/55 hover:text-white transition-colors cursor-pointer shrink-0"
+                          >
+                            {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="w-full h-12 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/25 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.34),0_12px_28px_rgba(217,101,24,0.38)] text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+                      >
+                        <span>{submitting ? "Saving..." : "Save password"}</span>
+                        <ArrowRight size={15} />
+                      </button>
+                    </form>
+
+                    <div className="mt-4 pt-3 border-t border-white/12 flex items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={handleResendCode}
+                        disabled={resendingCode}
+                        className="inline-flex items-center gap-1.5 font-heading text-xs font-semibold text-[#F2A66B] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw size={12} className={resendingCode ? "animate-spin" : ""} />
+                        <span>{resendingCode ? "Sending..." : "Resend code"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleBackToPassword}
+                        className="font-heading text-xs text-white/70 hover:text-white transition-colors cursor-pointer"
+                      >
+                        Back to sign in
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 5: HELP ("Can't access your email?") */}
+                {step === "help" && (
+                  <div className="space-y-3.5">
+                    <EmailChip email={email} onChangeEmail={handleChangeEmail} />
+
+                    {/* Path 1: Still know your password? */}
+                    <div className="p-4 rounded-2xl bg-white/7 border border-white/12 space-y-2.5">
+                      <div className="flex items-start gap-2.5">
+                        <Lock size={15} className="text-[#F2A66B] shrink-0 mt-0.5" />
+                        <div>
+                          <h2 className="font-heading text-[13.5px] font-bold text-white leading-snug">
+                            Still know your password?
+                          </h2>
+                          <p className="font-body text-xs text-white/70 mt-1 leading-relaxed">
+                            You can still sign in with your current password, then update your email address from your Profile settings.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleBackToPassword}
+                        className="w-full h-10 rounded-full bg-white/12 hover:bg-white/20 border border-white/16 text-white font-heading text-xs font-semibold transition-all cursor-pointer"
+                      >
+                        Back to sign in
+                      </button>
+                    </div>
+
+                    {/* Path 2: Forgot your password too? */}
+                    <div className="p-4 rounded-2xl bg-white/7 border border-white/12 space-y-2.5">
+                      <div className="flex items-start gap-2.5">
+                        <LifeBuoy size={15} className="text-[#F2A66B] shrink-0 mt-0.5" />
+                        <div>
+                          <h2 className="font-heading text-[13.5px] font-bold text-white leading-snug">
+                            Forgot your password too?
+                          </h2>
+                          <p className="font-body text-xs text-white/70 mt-1 leading-relaxed">
+                            Reach out to our team and we’ll verify your account manually so you don’t lose your saved paint palettes.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <a
+                          href={supportMailto}
+                          className="h-10 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/20 text-white font-heading text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:brightness-105 transition-all"
+                        >
+                          <Mail size={13} />
+                          <span>Email support</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => navigate("/chat")}
+                          className="h-10 rounded-full bg-white/10 hover:bg-white/18 border border-white/16 text-white font-heading text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        >
+                          <MessageCircle size={13} />
+                          <span>Live chat</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
