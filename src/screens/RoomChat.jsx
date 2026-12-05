@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Camera,
   ImagePlus,
-  Send,
+  ArrowUp,
   Sparkles,
   X,
   ArrowUpRight,
@@ -25,11 +25,23 @@ import {
 } from "../utils/chatService";
 import { saveColorMatch } from "../utils/matchesService";
 
-const QUICK_PROMPTS = [
-  "Analyze this room and suggest the best wall & ceiling colors",
-  "Match my curtains & floor tiles with a warm luxury Nigerian tone",
-  "My room feels dark — recommend a bright, wipeable Satin palette",
-  "Suggest weatherproof Texcoat exterior colors for my building",
+const STARTER_PROMPTS = [
+  {
+    label: "Match my room light",
+    prompt: "Analyze this room and suggest the best wall & ceiling colors",
+  },
+  {
+    label: "Warm Nigerian luxury",
+    prompt: "Match my curtains & floor tiles with a warm luxury Nigerian tone",
+  },
+  {
+    label: "Bright wipeable Satin",
+    prompt: "My room feels dark — recommend a bright, wipeable Satin palette",
+  },
+  {
+    label: "Exterior Texcoat",
+    prompt: "Suggest weatherproof Texcoat exterior colors for my building",
+  },
 ];
 
 function isLightHex(hex = "#88C0E0") {
@@ -46,23 +58,12 @@ export default function RoomChat() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
 
-  const [messages, setMessages] = useState([
-    {
-      id: "welcome-ai",
-      role: "model",
-      text: "Show me your room with your live camera or upload a photo — or just describe your space. I'll inspect your lighting, tiles, and curtains and recommend verified Finecoat / Shield paint codes.",
-      recommendation: null,
-    },
-  ]);
-
+  const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState("");
   const [stagedImage, setStagedImage] = useState(null); // { previewUrl, mimeType, data }
-  const [latestPhotoUrl, setLatestPhotoUrl] = useState(null);
   const [sending, setSending] = useState(false);
   const [errorBanner, setErrorBanner] = useState("");
   const [savedIds, setSavedIds] = useState({});
-
-  // Live Camera state
   const [cameraOpen, setCameraOpen] = useState(false);
 
   const videoRef = useRef(null);
@@ -191,7 +192,6 @@ export default function RoomChat() {
       if (!activeVideo) return;
 
       const shot = captureVideoFrame(activeVideo);
-      setLatestPhotoUrl(shot.previewUrl);
       setStagedImage(shot);
       stopCamera();
     } catch (err) {
@@ -208,7 +208,6 @@ export default function RoomChat() {
     try {
       const prepared = await prepareRoomImage(file);
       setStagedImage(prepared);
-      setLatestPhotoUrl(prepared.previewUrl);
     } catch (err) {
       setErrorBanner(err?.message || "Could not load photo.");
     }
@@ -234,16 +233,11 @@ export default function RoomChat() {
     setMessages(nextHistory);
     setInputText("");
     setStagedImage(null);
-    if (imageToSend?.previewUrl) {
-      setLatestPhotoUrl(imageToSend.previewUrl);
-    }
 
     setSending(true);
     try {
-      // Exclude the static intro greeting when sending conversation history to Gemini
-      const apiHistory = nextHistory.filter((m) => m.id !== "welcome-ai");
       const res = await sendRoomChat({
-        messages: apiHistory,
+        messages: nextHistory,
         brand: profile.preferred_brand || "Finecoat / Shield",
       });
 
@@ -309,19 +303,141 @@ export default function RoomChat() {
   };
 
   const handleResetChat = () => {
-    setMessages([
-      {
-        id: "welcome-ai",
-        role: "model",
-        text: "Fresh canvas! Snap your room with the camera or upload a photo and tell me what mood you want.",
-        recommendation: null,
-      },
-    ]);
+    setMessages([]);
+    setInputText("");
     setStagedImage(null);
-    setLatestPhotoUrl(null);
     setErrorBanner("");
     setSavedIds({});
   };
+
+  const isEmpty = messages.length === 0;
+  const canSend = !sending && Boolean(inputText.trim() || stagedImage);
+  const showStarterTray = isEmpty && !inputText.trim() && !stagedImage && !sending;
+
+  const composerCard = (
+    <form
+      data-testid="chat-composer"
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleSendMessage();
+      }}
+      className="rounded-[26px] bg-white/92 backdrop-blur-2xl border border-black/[0.08] shadow-[0_10px_34px_rgba(26,20,14,0.07),0_2px_6px_rgba(26,20,14,0.03),inset_0_1px_0_rgba(255,255,255,0.95)] focus-within:border-primary/40 focus-within:shadow-[0_14px_40px_rgba(178,74,3,0.10),0_0_0_3px_rgba(178,74,3,0.07)] transition-all duration-200 overflow-hidden"
+    >
+      {/* Inline Staged Room Photo Attachment */}
+      {stagedImage && (
+        <div className="px-3.5 sm:px-4 pt-3.5 pb-1 flex items-center">
+          <div className="inline-flex items-center gap-2.5 bg-bg/95 border border-black/[0.07] rounded-2xl p-1.5 pr-2.5">
+            <img
+              src={stagedImage.previewUrl}
+              alt="Attached room"
+              className="w-[52px] h-[52px] rounded-xl object-cover border border-black/10 shrink-0"
+            />
+            <div className="text-left min-w-0">
+              <div className="font-heading text-xs font-semibold text-text">
+                Room photo attached
+              </div>
+              <div className="font-body text-[11px] text-text-muted">
+                Add details or send
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStagedImage(null)}
+              aria-label="Remove photo"
+              className="w-6 h-6 rounded-full bg-white text-text-muted hover:text-red-500 border border-black/[0.06] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <X size={13} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Full-width Auto-Growing Block Textarea */}
+      <textarea
+        ref={textareaRef}
+        rows={1}
+        value={inputText}
+        onChange={(e) => setInputText(e.target.value)}
+        onKeyDown={(e) => {
+          if (
+            e.key === "Enter" &&
+            !e.shiftKey &&
+            !e.nativeEvent.isComposing &&
+            window.matchMedia("(pointer: fine)").matches
+          ) {
+            e.preventDefault();
+            handleSendMessage();
+          }
+        }}
+        placeholder="Describe your room, tiles & mood..."
+        className="block w-full h-[48px] sm:h-[54px] min-h-[48px] sm:min-h-[54px] max-h-[140px] sm:max-h-[160px] bg-transparent px-4 sm:px-5 pt-3.5 pb-1.5 text-[16px] sm:text-[15px] leading-[1.45] font-body text-text placeholder:text-text-soft/90 focus:outline-none resize-none overflow-hidden break-words whitespace-pre-wrap scrollbar-none"
+      />
+
+      {/* Embedded Action Row Inside Chat Box */}
+      <div className="px-3 sm:px-3.5 pb-3 pt-1 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => startCamera()}
+            aria-label="Open live camera"
+            title="Take a room photo"
+            className="h-9 px-3 rounded-full bg-bg/90 hover:bg-primary-soft/75 border border-black/[0.06] hover:border-primary/25 text-text-muted hover:text-primary flex items-center gap-1.5 font-heading text-xs font-medium transition-colors cursor-pointer"
+          >
+            <Camera size={15} strokeWidth={2} className="shrink-0" />
+            <span className="hidden sm:inline">Camera</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Upload room photo"
+            title="Upload a room photo"
+            className="h-9 px-3 rounded-full bg-bg/90 hover:bg-primary-soft/75 border border-black/[0.06] hover:border-primary/25 text-text-muted hover:text-primary flex items-center gap-1.5 font-heading text-xs font-medium transition-colors cursor-pointer"
+          >
+            <ImagePlus size={15} strokeWidth={2} className="shrink-0" />
+            <span className="hidden sm:inline">Photo</span>
+          </button>
+        </div>
+
+        <button
+          type="submit"
+          disabled={!canSend}
+          aria-label="Send message"
+          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all ${
+            canSend
+              ? "btn-terracotta text-white active:scale-95 cursor-pointer"
+              : "bg-black/[0.06] text-text-soft/70 cursor-not-allowed"
+          }`}
+        >
+          <ArrowUp size={17} strokeWidth={2.4} />
+        </button>
+      </div>
+
+      {/* Integrated Try Asking Tray Inside Chat Box */}
+      {showStarterTray && (
+        <div
+          data-testid="try-asking-tray"
+          className="border-t border-black/[0.05] bg-[#FAF7F2]/80 px-3.5 sm:px-4 py-2.5"
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-button text-[9.5px] font-bold tracking-[0.09em] uppercase text-text-soft mr-1">
+              Try asking
+            </span>
+            {STARTER_PROMPTS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => handleSendMessage(item.prompt)}
+                className="px-2.5 py-1 rounded-full bg-white/90 hover:bg-primary-soft/75 border border-black/[0.07] hover:border-primary/30 font-body text-[11.5px] sm:text-xs text-text-muted hover:text-primary transition-all cursor-pointer"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </form>
+  );
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
@@ -334,382 +450,197 @@ export default function RoomChat() {
         className="hidden"
       />
 
-      {/* Main Responsive Workspace (max-w-6xl unified grid) */}
-      <div className="flex-1 min-h-0 flex flex-col lg:px-8 lg:pt-2 lg:pb-6 overflow-hidden">
-        <div className="flex-1 min-h-0 w-full max-w-6xl mx-auto flex flex-col lg:grid lg:grid-cols-12 lg:gap-6 overflow-hidden">
-          {/* LEFT 4 COLS (DESKTOP ONLY): Live Camera / Room Viewfinder Studio Panel */}
-          <aside className="hidden lg:flex lg:col-span-4 flex-col gap-4 min-h-0">
-            <div className="atelier-card rounded-[28px] p-5 flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-primary">
-                    LIVE ROOM VISION
-                  </p>
-                  <h2 className="font-title text-[20px] font-black text-text leading-tight">
-                    Show AI Your Space
-                  </h2>
-                </div>
-                <span className="inline-flex items-center gap-1.5 bg-secondary-light text-secondary px-2.5 py-1 rounded-full font-heading text-[11px] font-semibold">
-                  <Sparkles size={12} />
-                  <span>Vision Ready</span>
-                </span>
+      {isEmpty ? (
+        /* MINIMAL CENTERED EMPTY STATE (Mobile + Desktop Single Column) */
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 flex flex-col justify-center pb-[max(1.5rem,env(safe-area-inset-bottom))] scrollbar-none">
+          <div className="w-full max-w-[700px] mx-auto my-auto py-6">
+            <div className="text-center mb-6 sm:mb-8">
+              <div className="w-10 h-10 rounded-2xl bg-primary-soft/90 border border-primary/15 text-primary flex items-center justify-center mx-auto mb-3.5 shadow-xs">
+                <Sparkles size={18} />
               </div>
+              <h1 className="font-title text-[28px] sm:text-[38px] lg:text-[42px] font-black text-text leading-[1.08] tracking-tight">
+                Show AI your{" "}
+                <span className="font-brand font-extrabold text-primary">room.</span>
+              </h1>
+              <p className="font-body text-[13.5px] sm:text-[15px] text-text-muted mt-2 max-w-md mx-auto leading-relaxed">
+                Snap a photo, upload an image, or describe your tiles, curtains &amp; light for verified Nigerian paint codes.
+              </p>
+            </div>
 
-              {/* Room Snapshot Preview Box */}
-              <div className="relative aspect-[4/3] w-full rounded-[22px] overflow-hidden bg-[#171513] border border-black/10 shadow-inner flex items-center justify-center">
-                {latestPhotoUrl ? (
-                  <>
-                    <img
-                      src={latestPhotoUrl}
-                      alt="Room snapshot preview"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute bottom-2.5 left-2.5 bg-black/55 backdrop-blur-md text-white px-3 py-1 rounded-full font-heading text-[11px] font-semibold">
-                      Current room snapshot
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-center px-6">
-                    <div className="w-12 h-12 rounded-2xl bg-white/10 text-[#F29B56] flex items-center justify-center mx-auto mb-3">
-                      <Camera size={22} />
-                    </div>
-                    <p className="font-title text-sm font-bold text-white mb-1">
-                      Point your camera or upload a photo
-                    </p>
-                    <p className="font-body text-xs text-white/65 leading-relaxed">
-                      AI reads your wall lighting, curtains &amp; floor tiles to match Nigerian paint codes.
+            {errorBanner && (
+              <div className="mb-3.5 p-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm font-body flex items-start gap-2">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{errorBanner}</span>
+              </div>
+            )}
+
+            {composerCard}
+
+            <p className="hidden sm:block text-center font-body text-[11.5px] text-text-soft mt-3">
+              Matched to verified Finecoat / Shield Nigerian paint charts
+            </p>
+          </div>
+        </div>
+      ) : (
+        /* FOCUSED SINGLE-COLUMN ACTIVE THREAD */
+        <div className="flex-1 min-h-0 flex flex-col w-full max-w-[760px] mx-auto overflow-hidden">
+          {/* Quiet Top Bar with New Chat Action */}
+          <div className="shrink-0 px-4 sm:px-6 pt-1 pb-2 flex items-center justify-between gap-3">
+            <span className="font-heading text-xs sm:text-[13px] font-semibold text-text-muted flex items-center gap-1.5">
+              <Sparkles size={13} className="text-primary" />
+              <span>AI Room Consultant</span>
+            </span>
+            <button
+              type="button"
+              onClick={handleResetChat}
+              className="rounded-full bg-white/80 hover:bg-white border border-black/[0.07] px-3 py-1.5 font-heading text-xs font-medium text-text-muted hover:text-text flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <RotateCcw size={12} />
+              <span>New chat</span>
+            </button>
+          </div>
+
+          {/* Scrollable Messages Stream */}
+          <div
+            ref={messagesContainerRef}
+            className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-3 space-y-5 scrollbar-none"
+          >
+            {messages.map((msg) => {
+              const isUser = msg.role === "user";
+              const rec = msg.recommendation;
+              const isSaved = Boolean(savedIds[msg.id]);
+
+              return (
+                <div
+                  key={msg.id}
+                  className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
+                >
+                  <div
+                    className={`max-w-[88%] sm:max-w-[80%] min-w-0 rounded-[22px] px-4 py-3 shadow-xs ${
+                      isUser
+                        ? "bg-gradient-to-br from-[#231F1D] to-[#141210] text-white rounded-br-md"
+                        : "bg-white/92 border border-white text-text rounded-bl-md"
+                    }`}
+                  >
+                    {msg.image?.previewUrl && (
+                      <img
+                        src={msg.image.previewUrl}
+                        alt="Uploaded room"
+                        className="w-full max-w-[260px] max-h-[200px] object-cover rounded-[14px] mb-2.5 border border-white/15"
+                      />
+                    )}
+                    <p className="font-body text-[13.5px] lg:text-[14.5px] leading-relaxed whitespace-pre-wrap break-words">
+                      {msg.text}
                     </p>
                   </div>
-                )}
-              </div>
 
-              {/* Camera + Upload Action Row */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => startCamera()}
-                  className="h-11 rounded-full btn-terracotta text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Camera size={15} />
-                  <span>Live Camera</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="h-11 rounded-full bg-white border border-border text-text font-heading text-xs font-semibold flex items-center justify-center gap-1.5 hover:border-primary/40 transition-colors cursor-pointer"
-                >
-                  <ImagePlus size={15} className="text-primary" />
-                  <span>Upload Photo</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Desktop Quick Prompts */}
-            <div className="atelier-card rounded-[24px] p-4 flex-1 min-h-0 overflow-y-auto scrollbar-none">
-              <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-text-soft mb-2.5">
-                TRY ASKING
-              </p>
-              <div className="space-y-2">
-                {QUICK_PROMPTS.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => handleSendMessage(q)}
-                    disabled={sending}
-                    className="w-full text-left px-3.5 py-2.5 rounded-[14px] bg-bg/90 hover:bg-primary-soft/50 border border-border/70 hover:border-primary/30 font-body text-xs text-text leading-snug transition-all cursor-pointer disabled:opacity-50"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </aside>
-
-          {/* RIGHT 8 COLS (FULL WIDTH ON MOBILE): Atelier Chat Thread + Pinned Composer */}
-          <section className="flex-1 min-h-0 lg:col-span-8 flex flex-col lg:atelier-card lg:rounded-[30px] overflow-hidden">
-            {/* Chat Header Strip */}
-            <div className="shrink-0 px-4 sm:px-6 py-2.5 lg:py-4 border-b border-black/6 flex items-center justify-between gap-3 bg-white/45 lg:bg-white/60 backdrop-blur-md">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-[#D96518] to-[#A94100] text-white flex items-center justify-center shrink-0 shadow-sm">
-                  <Sparkles size={17} />
-                </div>
-                <div className="min-w-0">
-                  <h1 className="font-title text-[16px] lg:text-[18px] font-black text-text leading-tight truncate">
-                    AI Room <span className="font-brand text-primary">Consultant</span>
-                  </h1>
-                  <p className="font-body text-[11px] lg:text-xs text-text-muted truncate">
-                    Snap your room or chat for verified Finecoat / Shield paint codes
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => startCamera()}
-                  className="lg:hidden h-8 px-3 rounded-full bg-primary-soft text-primary font-heading text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Camera size={13} />
-                  <span>Camera</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetChat}
-                  aria-label="New chat"
-                  title="Start fresh chat"
-                  className="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-white/80 border border-border text-text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <RotateCcw size={14} />
-                </button>
-              </div>
-            </div>
-
-            {/* Scrollable Messages Stream */}
-            <div
-              ref={messagesContainerRef}
-              className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 space-y-4 scrollbar-none"
-            >
-              {messages.map((msg) => {
-                const isUser = msg.role === "user";
-                const rec = msg.recommendation;
-                const isSaved = Boolean(savedIds[msg.id]);
-
-                return (
-                  <div
-                    key={msg.id}
-                    className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
-                  >
-                    <div
-                      className={`max-w-[88%] sm:max-w-[80%] min-w-0 rounded-[22px] px-4 py-3 shadow-xs ${
-                        isUser
-                          ? "bg-gradient-to-br from-[#231F1D] to-[#141210] text-white rounded-br-md"
-                          : "bg-white/92 border border-white text-text rounded-bl-md"
-                      }`}
-                    >
-                      {msg.image?.previewUrl && (
-                        <img
-                          src={msg.image.previewUrl}
-                          alt="Uploaded room"
-                          className="w-full max-w-[260px] max-h-[200px] object-cover rounded-[14px] mb-2.5 border border-white/15"
-                        />
-                      )}
-                      <p className="font-body text-[13.5px] lg:text-[14.5px] leading-relaxed whitespace-pre-wrap break-words">
-                        {msg.text}
-                      </p>
-                    </div>
-
-                    {/* Interactive Finecoat / Shield Swatch Card attached to AI Recommendation */}
-                    {!isUser && rec?.primary && (
-                      <div className="mt-2.5 w-full max-w-[94%] sm:max-w-[460px] atelier-card rounded-[24px] p-3.5 lg:p-4 border-primary/25 bg-[#FFFDF9] shadow-md">
-                        <div className="flex items-start gap-3.5 mb-3">
-                          <div
-                            className="w-[68px] h-[68px] lg:w-[76px] lg:h-[76px] rounded-[18px] border border-black/10 p-2 flex flex-col justify-end shrink-0 shadow-inner"
-                            style={{ backgroundColor: rec.primary.hex || "#88C0E0" }}
-                          >
-                            <span
-                              className={`font-num text-[10.5px] font-extrabold ${
-                                isLightHex(rec.primary.hex) ? "text-text/90" : "text-white/95"
-                              }`}
-                            >
-                              {rec.primary.code}
-                            </span>
-                          </div>
-
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
-                              <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-primary">
-                                {rec.room || "ROOM MATCH"}
-                              </span>
-                              <span className="w-1 h-1 rounded-full bg-text-soft" />
-                              <span className="font-heading text-[10px] font-semibold text-secondary bg-secondary-light px-2 py-0.5 rounded-full">
-                                {rec.paintType || "Satin"}
-                              </span>
-                            </div>
-                            <h3 className="font-title text-[18px] lg:text-[20px] font-black text-text leading-tight truncate">
-                              {rec.primary.name}
-                            </h3>
-                            <p className="font-num text-[11px] font-bold text-text-muted mt-0.5">
-                              Code {rec.primary.code} · {rec.primary.hex?.toUpperCase()}
-                            </p>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => handleSaveRecommendation(msg.id, rec)}
-                            aria-label="Save palette"
-                            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
-                              isSaved
-                                ? "bg-secondary text-white"
-                                : "bg-surface-alt text-text-muted hover:text-primary"
+                  {/* Interactive Finecoat / Shield Swatch Card */}
+                  {!isUser && rec?.primary && (
+                    <div className="mt-2.5 w-full max-w-[94%] sm:max-w-[460px] atelier-card rounded-[24px] p-3.5 lg:p-4 border-primary/25 bg-[#FFFDF9] shadow-md">
+                      <div className="flex items-start gap-3.5 mb-3">
+                        <div
+                          className="w-[68px] h-[68px] lg:w-[76px] lg:h-[76px] rounded-[18px] border border-black/10 p-2 flex flex-col justify-end shrink-0 shadow-inner"
+                          style={{ backgroundColor: rec.primary.hex || "#88C0E0" }}
+                        >
+                          <span
+                            className={`font-num text-[10.5px] font-extrabold ${
+                              isLightHex(rec.primary.hex) ? "text-text/90" : "text-white/95"
                             }`}
                           >
-                            {isSaved ? <Check size={15} strokeWidth={3} /> : <Bookmark size={15} />}
-                          </button>
+                            {rec.primary.code}
+                          </span>
                         </div>
 
-                        {/* Pairings Pills */}
-                        <div className="flex flex-wrap gap-1.5 mb-3">
-                          {(rec.pairings || []).map((p, idx) => (
-                            <div
-                              key={idx}
-                              className="inline-flex items-center gap-1.5 bg-bg border border-border/80 py-1 pl-1.5 pr-2.5 rounded-full"
-                            >
-                              <span
-                                className="w-3.5 h-3.5 rounded-full border border-black/15"
-                                style={{ backgroundColor: p.hex || "#FFFFFF" }}
-                              />
-                              <span className="font-num text-[10.5px] font-bold text-text-muted">
-                                {p.use}: {p.name} ({p.code})
-                              </span>
-                            </div>
-                          ))}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                            <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-primary">
+                              {rec.room || "ROOM MATCH"}
+                            </span>
+                            <span className="w-1 h-1 rounded-full bg-text-soft" />
+                            <span className="font-heading text-[10px] font-semibold text-secondary bg-secondary-light px-2 py-0.5 rounded-full">
+                              {rec.paintType || "Satin"}
+                            </span>
+                          </div>
+                          <h3 className="font-title text-[18px] lg:text-[20px] font-black text-text leading-tight truncate">
+                            {rec.primary.name}
+                          </h3>
+                          <p className="font-num text-[11px] font-bold text-text-muted mt-0.5">
+                            Code {rec.primary.code} · {rec.primary.hex?.toUpperCase()}
+                          </p>
                         </div>
 
                         <button
                           type="button"
-                          onClick={() => handleOpenResults(msg.id, rec)}
-                          className="w-full h-10 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] text-white font-button text-[10.5px] font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
+                          onClick={() => handleSaveRecommendation(msg.id, rec)}
+                          aria-label="Save palette"
+                          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                            isSaved
+                              ? "bg-secondary text-white"
+                              : "bg-surface-alt text-text-muted hover:text-primary"
+                          }`}
                         >
-                          <Palette size={14} />
-                          <span>Open Mixing Slip &amp; Share PNG</span>
-                          <ArrowUpRight size={14} />
+                          {isSaved ? <Check size={15} strokeWidth={3} /> : <Bookmark size={15} />}
                         </button>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
 
-              {/* Mobile Quick Starter Chips (shown before user sends first message) */}
-              {messages.length === 1 && !sending && (
-                <div className="lg:hidden pt-1">
-                  <p className="font-button text-[9.5px] font-bold tracking-[0.08em] uppercase text-text-soft mb-2">
-                    QUICK STARTERS
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {QUICK_PROMPTS.slice(0, 3).map((q) => (
+                      {/* Pairings Pills */}
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        {(rec.pairings || []).map((p, idx) => (
+                          <div
+                            key={idx}
+                            className="inline-flex items-center gap-1.5 bg-bg border border-border/80 py-1 pl-1.5 pr-2.5 rounded-full"
+                          >
+                            <span
+                              className="w-3.5 h-3.5 rounded-full border border-black/15"
+                              style={{ backgroundColor: p.hex || "#FFFFFF" }}
+                            />
+                            <span className="font-num text-[10.5px] font-bold text-text-muted">
+                              {p.use}: {p.name} ({p.code})
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
                       <button
-                        key={q}
                         type="button"
-                        onClick={() => handleSendMessage(q)}
-                        className="text-left px-3 py-2 rounded-2xl bg-white/85 border border-border/80 font-body text-xs text-text hover:border-primary/40 cursor-pointer"
+                        onClick={() => handleOpenResults(msg.id, rec)}
+                        className="w-full h-10 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] text-white font-button text-[10.5px] font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
                       >
-                        {q}
+                        <Palette size={14} />
+                        <span>Open Mixing Slip &amp; Share PNG</span>
+                        <ArrowUpRight size={14} />
                       </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Typing / Vision Analysis Indicator */}
-              {sending && (
-                <div className="flex items-start">
-                  <div className="bg-white/92 border border-white rounded-[20px] rounded-bl-md px-4 py-3 shadow-xs flex items-center gap-2.5 text-text-muted">
-                    <Loader2 size={15} className="animate-spin text-primary" />
-                    <span className="font-body text-xs lg:text-sm">
-                      Inspecting lighting &amp; matching Finecoat / Shield codes…
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {errorBanner && (
-                <div className="p-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs lg:text-sm font-body flex items-start gap-2">
-                  <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                  <span>{errorBanner}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Pinned Bottom Composer Bar */}
-            <div className="shrink-0 px-3 sm:px-5 py-2.5 sm:py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] lg:pb-4 border-t border-black/6 bg-white/80 backdrop-blur-xl">
-              {/* Staged Image Preview Chip */}
-              {stagedImage && (
-                <div className="mb-2.5 inline-flex items-center gap-2.5 bg-bg border border-primary/30 rounded-2xl p-1.5 pr-3">
-                  <img
-                    src={stagedImage.previewUrl}
-                    alt="Attached room"
-                    className="w-11 h-11 rounded-xl object-cover border border-black/10"
-                  />
-                  <div className="text-left">
-                    <div className="font-heading text-xs font-semibold text-text">
-                      Room photo attached
                     </div>
-                    <div className="font-body text-[10.5px] text-text-muted">
-                      Add a note or tap Send
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setStagedImage(null)}
-                    aria-label="Remove photo"
-                    className="w-6 h-6 rounded-full bg-white text-text-muted hover:text-red-500 flex items-center justify-center cursor-pointer"
-                  >
-                    <X size={13} />
-                  </button>
+                  )}
                 </div>
-              )}
+              );
+            })}
 
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSendMessage();
-                }}
-                className="flex items-end gap-1.5 sm:gap-2 w-full min-w-0"
-              >
-                <button
-                  type="button"
-                  onClick={() => startCamera()}
-                  aria-label="Open live camera"
-                  title="Snap your room live"
-                  className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 mb-[2px] sm:mb-0 rounded-full bg-bg border border-border text-text hover:text-primary hover:border-primary/40 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                >
-                  <Camera size={17} />
-                </button>
+            {sending && (
+              <div className="flex items-start">
+                <div className="bg-white/92 border border-white rounded-[20px] rounded-bl-md px-4 py-3 shadow-xs flex items-center gap-2.5 text-text-muted">
+                  <Loader2 size={15} className="animate-spin text-primary" />
+                  <span className="font-body text-xs lg:text-sm">
+                    Inspecting lighting &amp; matching Finecoat / Shield codes…
+                  </span>
+                </div>
+              </div>
+            )}
 
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  aria-label="Upload room photo"
-                  title="Upload room photo"
-                  className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 mb-[2px] sm:mb-0 rounded-full bg-bg border border-border text-text hover:text-primary hover:border-primary/40 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                >
-                  <ImagePlus size={17} />
-                </button>
+            {errorBanner && (
+              <div className="p-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs lg:text-sm font-body flex items-start gap-2">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{errorBanner}</span>
+              </div>
+            )}
+          </div>
 
-                <textarea
-                  ref={textareaRef}
-                  rows={1}
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (
-                      e.key === "Enter" &&
-                      !e.shiftKey &&
-                      !e.nativeEvent.isComposing &&
-                      window.matchMedia("(pointer: fine)").matches
-                    ) {
-                      e.preventDefault();
-                      handleSendMessage();
-                    }
-                  }}
-                  placeholder="Ask about your room..."
-                  className="block flex-1 min-w-0 w-full h-[40px] lg:h-[44px] min-h-[40px] lg:min-h-[44px] max-h-[140px] sm:max-h-[160px] bg-bg/95 border border-border focus:border-primary rounded-[22px] px-3.5 sm:px-4 py-[9px] lg:py-[11px] text-[16px] sm:text-sm leading-[1.35] font-body text-text placeholder:text-text-soft focus:outline-none transition-colors resize-none overflow-hidden break-words whitespace-pre-wrap scrollbar-none"
-                />
-
-                <button
-                  type="submit"
-                  disabled={sending || (!inputText.trim() && !stagedImage)}
-                  aria-label="Send message"
-                  className="w-10 h-10 lg:w-11 lg:h-11 rounded-full btn-terracotta text-white flex items-center justify-center shrink-0 disabled:opacity-45 active:scale-95 transition-all cursor-pointer"
-                >
-                  <Send size={16} />
-                </button>
-              </form>
-            </div>
-          </section>
+          {/* Pinned Unified Composer Slot */}
+          <div className="shrink-0 px-3.5 sm:px-6 pt-2 pb-[max(0.9rem,env(safe-area-inset-bottom))] lg:pb-5">
+            {composerCard}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* UNIFIED FULL-SCREEN CAMERA OVERLAY (Mobile + Desktop) */}
       {cameraOpen &&
