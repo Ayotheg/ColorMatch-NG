@@ -1,6 +1,6 @@
 -- ============================================================
 -- ColorMatch NG — Supabase Schema & Row-Level Security (RLS)
--- Run this once in your Supabase SQL Editor (supabase.com/dashboard)
+-- Safe to re-run in your Supabase SQL Editor (supabase.com/dashboard)
 -- ============================================================
 
 -- 1. User Profiles table (linked to auth.users)
@@ -15,14 +15,17 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+drop policy if exists "Users can view their own profile" on public.profiles;
 create policy "Users can view their own profile"
   on public.profiles for select
   using (auth.uid() = id);
 
+drop policy if exists "Users can insert their own profile" on public.profiles;
 create policy "Users can insert their own profile"
   on public.profiles for insert
   with check (auth.uid() = id);
 
+drop policy if exists "Users can update their own profile" on public.profiles;
 create policy "Users can update their own profile"
   on public.profiles for update
   using (auth.uid() = id);
@@ -72,14 +75,17 @@ create index if not exists idx_color_matches_user_created
 
 alter table public.color_matches enable row level security;
 
+drop policy if exists "Users can view their own color matches" on public.color_matches;
 create policy "Users can view their own color matches"
   on public.color_matches for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert their own color matches" on public.color_matches;
 create policy "Users can insert their own color matches"
   on public.color_matches for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can delete their own color matches" on public.color_matches;
 create policy "Users can delete their own color matches"
   on public.color_matches for delete
   using (auth.uid() = user_id);
@@ -95,15 +101,18 @@ set search_path = public, auth
 as $$
 declare
   v_encrypted_password text;
-  v_found boolean := false;
 begin
-  select u.encrypted_password, true
-    into v_encrypted_password, v_found
+  if coalesce(trim(p_email), '') = '' then
+    return 'none';
+  end if;
+
+  select u.encrypted_password
+    into v_encrypted_password
   from auth.users u
   where lower(u.email) = lower(trim(p_email))
   limit 1;
 
-  if not v_found then
+  if not found then
     return 'none';
   end if;
 
