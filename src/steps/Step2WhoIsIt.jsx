@@ -58,19 +58,19 @@ export default function Step2WhoIsIt() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1 pb-4 md:py-6 scrollbar-none flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-2.5 pb-24 md:py-6 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
-          <div className="mb-3.5 md:mb-6 lg:mb-7">
-            <h1 className="font-title text-[25px] sm:text-[30px] lg:text-[42px] font-black text-text leading-[1.06] tracking-tight mb-1.5">
+          <div className="mb-5 md:mb-6 lg:mb-7">
+            <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[42px] font-black text-text leading-[1.12] tracking-tight mb-2">
               Who is this <span className="font-brand font-extrabold text-primary">room</span> for?
             </h1>
-            <p className="font-body text-[13px] md:text-[15px] lg:text-base text-text-muted leading-snug max-w-2xl">
+            <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-2xl">
               We calibrate sheen, scrub-resistance, and shade depth around who uses it.
             </p>
           </div>
 
-          {/* Mobile: compact 2x2 | Desktop: spacious 2x2 horizontal cards with generous padding */}
-          <div className="grid grid-cols-2 gap-2.5 md:gap-4 lg:gap-5 mb-3.5 md:mb-5">
+          {/* Mobile: airy single-column horizontal cards | Tablet/Desktop: spacious 2x2 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 md:gap-4 lg:gap-5 mb-5">
             {OCCUPANTS.map((item) => {
               const Icon = item.icon;
               const isSelected = selectedWho === item.id;
@@ -79,40 +79,40 @@ export default function Step2WhoIsIt() {
                   key={item.id}
                   type="button"
                   onClick={() => setAnswer("who", item.id)}
-                  className={`text-left p-3.5 md:p-5 lg:p-6 rounded-[20px] lg:rounded-[26px] min-h-[132px] md:min-h-[156px] lg:min-h-[168px] flex flex-col lg:flex-row lg:items-center justify-between lg:justify-start lg:gap-5 relative transition-all duration-200 cursor-pointer ${
+                  className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] sm:min-h-[156px] lg:min-h-[168px] flex flex-row sm:flex-col lg:flex-row items-center sm:items-start lg:items-center justify-start sm:justify-between lg:justify-start gap-4 lg:gap-5 relative transition-all duration-200 cursor-pointer ${
                     isSelected
                       ? "atelier-card-selected"
                       : "atelier-card hover:shadow-md hover:-translate-y-0.5"
                   }`}
                 >
                   {isSelected ? (
-                    <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center absolute top-3.5 right-3.5 lg:top-5 lg:right-5 shadow-sm">
+                    <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center absolute top-4 right-4 lg:top-5 lg:right-5 shadow-sm">
                       <Check size={13} strokeWidth={3} />
                     </span>
                   ) : (
-                    <span className="w-5 h-5 rounded-full border border-[#D5CCC0] bg-white/80 absolute top-3.5 right-3.5 lg:top-5 lg:right-5" />
+                    <span className="w-5 h-5 rounded-full border border-[#D5CCC0] bg-white/80 absolute top-4 right-4 lg:top-5 lg:right-5" />
                   )}
 
                   <div
-                    className={`w-9 h-9 md:w-11 md:h-11 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
+                    className={`w-11 h-11 lg:w-14 lg:h-14 rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
                       isSelected ? "bg-primary text-white" : `${item.iconBg} ${item.iconColor}`
                     }`}
                   >
                     <Icon size={22} strokeWidth={1.9} />
                   </div>
 
-                  <div className="mt-2.5 lg:mt-0 lg:pr-8">
+                  <div className="min-w-0 pr-7 sm:pr-0 lg:pr-8">
                     <span
-                      className={`font-button text-[8px] lg:text-[10px] font-extrabold tracking-[0.09em] uppercase ${
+                      className={`font-button text-[9.5px] lg:text-[10px] font-extrabold tracking-[0.09em] uppercase ${
                         isSelected ? "text-primary" : "text-text-soft"
                       }`}
                     >
                       {item.tag}
                     </span>
-                    <div className="font-title text-[14.5px] md:text-[18px] lg:text-[21px] font-extrabold text-text mt-0.5 leading-tight">
+                    <div className="font-title text-[16.5px] md:text-[18px] lg:text-[21px] font-extrabold text-text mt-0.5 leading-snug">
                       {item.id}
                     </div>
-                    <p className="font-body text-[11px] md:text-[13px] lg:text-[14px] text-text-muted mt-1 leading-snug">
+                    <p className="font-body text-[13px] md:text-[13.5px] lg:text-[14px] text-text-muted mt-1 leading-relaxed">
                       {item.desc}
                     </p>
                   </div>
@@ -121,11 +121,11 @@ export default function Step2WhoIsIt() {
             })}
           </div>
 
-          <div className="bg-white/75 backdrop-blur-md border border-white/95 rounded-[18px] lg:rounded-[20px] p-3 lg:p-4 flex items-center gap-3">
-            <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+          <div className="bg-white/75 backdrop-blur-md border border-white/95 rounded-[20px] p-4 flex items-center gap-3.5">
+            <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
               <ShieldCheck size={18} />
             </div>
-            <p className="font-body text-[11.5px] lg:text-sm text-text-muted leading-snug">
+            <p className="font-body text-[13px] lg:text-sm text-text-muted leading-relaxed">
               Homes with kids automatically prioritize scrub-resistant satin finishes &amp; mid-tone shades that hide everyday wall marks.
             </p>
           </div>

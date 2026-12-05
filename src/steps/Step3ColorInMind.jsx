@@ -118,20 +118,20 @@ export default function Step3ColorInMind() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1 pb-4 md:py-5 scrollbar-none flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-2.5 pb-24 md:py-5 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
           {/* Header + Search Bar */}
-          <div className="lg:flex lg:items-end lg:justify-between lg:gap-8 mb-3 lg:mb-5">
+          <div className="lg:flex lg:items-end lg:justify-between lg:gap-8 mb-4 lg:mb-5">
             <div>
-              <h1 className="font-title text-[25px] sm:text-[30px] lg:text-[40px] font-black text-text leading-[1.06] tracking-tight mb-1">
+              <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[40px] font-black text-text leading-[1.12] tracking-tight mb-2">
                 Have a <span className="font-brand font-extrabold text-primary">color</span> in mind?
               </h1>
-              <p className="font-body text-[12.5px] md:text-[15px] lg:text-base text-text-muted leading-snug">
+              <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed">
                 Pick from the Nigerian paint chart, describe a mood, or let AI decide.
               </p>
             </div>
 
-            <label className="mt-3 lg:mt-0 lg:w-[360px] shrink-0 flex items-center gap-2.5 bg-white/90 backdrop-blur-md border border-white shadow-xs rounded-full px-4 py-2 lg:h-12 focus-within:border-primary transition-all">
+            <label className="mt-4 lg:mt-0 lg:w-[360px] shrink-0 flex items-center gap-2.5 bg-white/90 backdrop-blur-md border border-white shadow-xs rounded-full px-4 py-2.5 lg:h-12 focus-within:border-primary transition-all">
               <Search size={16} className="text-text-soft shrink-0" />
               <input
                 type="text"
@@ -158,13 +158,13 @@ export default function Step3ColorInMind() {
             <div className="lg:col-span-8">
               {/* Family Pills */}
               {!searchQuery && (
-                <div className="flex gap-1.5 lg:gap-2 overflow-x-auto scrollbar-none pb-1.5 mb-2.5 lg:mb-4 lg:flex-wrap">
+                <div className="flex gap-2 overflow-x-auto scrollbar-none pb-2 mb-3.5 lg:mb-4 lg:flex-wrap">
                   {FAMILIES.map((fam) => (
                     <button
                       key={fam.id}
                       type="button"
                       onClick={() => setActiveFamily(fam.id)}
-                      className={`shrink-0 font-heading text-[11px] lg:text-[13px] font-semibold px-3 lg:px-4 py-1 lg:py-1.5 rounded-full transition-all cursor-pointer ${
+                      className={`shrink-0 font-heading text-[12.5px] lg:text-[13px] font-semibold px-3.5 lg:px-4 py-1.5 rounded-full transition-all cursor-pointer ${
                         activeFamily === fam.id
                           ? "bg-primary text-white shadow-sm"
                           : "bg-white/85 text-text-muted border border-border/80 hover:text-text"
@@ -176,10 +176,10 @@ export default function Step3ColorInMind() {
                 </div>
               )}
 
-              {/* Swatch Grid: 4-col mobile, spacious 5-col desktop */}
+              {/* Swatch Grid: breathable 3-col mobile, 4-col sm, spacious 5-col desktop */}
               {filteredColors.length === 0 ? (
-                <div className="atelier-card p-6 rounded-[22px] text-center mb-3">
-                  <p className="font-body text-xs lg:text-sm text-text-muted">
+                <div className="atelier-card p-6 rounded-[22px] text-center mb-4">
+                  <p className="font-body text-sm text-text-muted">
                     No chart colors matched —{" "}
                     <button
                       type="button"
@@ -192,7 +192,7 @@ export default function Step3ColorInMind() {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 lg:gap-3.5 mb-3 lg:mb-0 lg:max-h-[420px] lg:overflow-y-auto lg:pr-1 scrollbar-none">
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-3 lg:gap-3.5 mb-5 lg:mb-0 lg:max-h-[420px] lg:overflow-y-auto lg:pr-1 scrollbar-none">
                   {filteredColors.map((item) => {
                     const isSelected = selectedColor === item.name && hasColorInMind === true;
                     return (
@@ -200,28 +200,28 @@ export default function Step3ColorInMind() {
                         key={item.code}
                         type="button"
                         onClick={() => handleColorPick(item.name)}
-                        className={`text-left p-1.5 lg:p-2.5 rounded-[14px] lg:rounded-[18px] transition-all duration-200 cursor-pointer ${
+                        className={`text-left p-2 lg:p-2.5 rounded-[16px] lg:rounded-[18px] transition-all duration-200 cursor-pointer ${
                           isSelected
                             ? "atelier-card-selected"
                             : "atelier-card hover:shadow-md"
                         }`}
                       >
                         <div
-                          className="aspect-square rounded-[9px] lg:rounded-[12px] w-full border border-black/8 relative mb-1 lg:mb-2 shadow-inner"
+                          className="aspect-square rounded-[10px] lg:rounded-[12px] w-full border border-black/8 relative mb-1.5 lg:mb-2 shadow-inner"
                           style={{ backgroundColor: item.hex }}
                         >
                           {isSelected && (
                             <div className="absolute inset-0 flex items-center justify-center">
-                              <span className="w-5 h-5 lg:w-7 lg:h-7 rounded-full bg-white text-primary flex items-center justify-center shadow-md">
-                                <Check size={13} strokeWidth={3} />
+                              <span className="w-6 h-6 lg:w-7 lg:h-7 rounded-full bg-white text-primary flex items-center justify-center shadow-md">
+                                <Check size={14} strokeWidth={3} />
                               </span>
                             </div>
                           )}
                         </div>
-                        <div className="font-title text-[10.5px] lg:text-[13.5px] font-bold text-text truncate leading-tight">
+                        <div className="font-title text-[12px] lg:text-[13.5px] font-bold text-text truncate leading-snug">
                           {item.name}
                         </div>
-                        <div className="font-num text-[9.5px] lg:text-[11.5px] font-bold text-text-soft mt-0.5">
+                        <div className="font-num text-[10.5px] lg:text-[11.5px] font-bold text-text-soft mt-0.5">
                           {item.code}
                         </div>
                       </button>
@@ -231,7 +231,7 @@ export default function Step3ColorInMind() {
               )}
             </div>
 
-            {/* Right 4 Cols: Desktop Studio Sidebar (Mobile compact 2-col row below grid) */}
+            {/* Right 4 Cols: Desktop Studio Sidebar (Mobile spacious stacked/2-col row below grid) */}
             <div className="lg:col-span-4 lg:space-y-4">
               {/* Desktop Live Swatch Preview when a chart color is active */}
               {selectedColorObj && (
@@ -254,37 +254,37 @@ export default function Step3ColorInMind() {
                 </div>
               )}
 
-              <p className="hidden lg:block font-button text-[10.5px] font-bold tracking-[0.09em] uppercase text-text-soft pl-1">
+              <p className="font-button text-[10.5px] font-bold tracking-[0.09em] uppercase text-text-soft pl-1 mb-2.5 lg:mb-0">
                 OR EXPLORE FREELY
               </p>
 
-              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2 lg:gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 lg:gap-3.5">
                 <button
                   type="button"
                   onClick={handleDescribeMode}
-                  className={`text-left p-2.5 lg:p-5 rounded-[16px] lg:rounded-[22px] flex items-center gap-2.5 lg:gap-4 transition-all cursor-pointer ${
+                  className={`text-left p-4 lg:p-5 rounded-[20px] lg:rounded-[22px] flex items-center gap-3.5 lg:gap-4 transition-all cursor-pointer ${
                     describeMode ? "atelier-card-selected" : "atelier-card hover:shadow-md"
                   }`}
                 >
                   <div
-                    className={`w-8 h-8 lg:w-11 lg:h-11 rounded-lg lg:rounded-xl flex items-center justify-center shrink-0 ${
+                    className={`w-10 h-10 lg:w-11 lg:h-11 rounded-xl flex items-center justify-center shrink-0 ${
                       describeMode ? "bg-primary text-white" : "bg-primary-soft text-primary"
                     }`}
                   >
                     <PenLine size={18} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-title text-[12px] lg:text-[16px] font-extrabold text-text leading-tight">
+                    <div className="font-title text-[15px] lg:text-[16px] font-extrabold text-text leading-snug">
                       Describe a vibe
                     </div>
-                    <div className="font-body text-[10px] lg:text-[13px] text-text-muted truncate lg:whitespace-normal mt-0.5">
+                    <div className="font-body text-[12.5px] lg:text-[13px] text-text-muted mt-0.5 leading-snug">
                       Type any mood, inspiration, or shade name
                     </div>
                   </div>
                 </button>
 
                 {describeMode && (
-                  <div className="col-span-2 lg:col-span-1">
+                  <div className="sm:col-span-2 lg:col-span-1">
                     <textarea
                       rows={3}
                       value={describeText}
@@ -298,14 +298,14 @@ export default function Step3ColorInMind() {
                 <button
                   type="button"
                   onClick={handleNoPreference}
-                  className={`text-left p-2.5 lg:p-5 rounded-[16px] lg:rounded-[22px] flex items-center gap-2.5 lg:gap-4 transition-all cursor-pointer ${
+                  className={`text-left p-4 lg:p-5 rounded-[20px] lg:rounded-[22px] flex items-center gap-3.5 lg:gap-4 transition-all cursor-pointer ${
                     hasColorInMind === false
                       ? "atelier-card-selected"
                       : "atelier-card hover:shadow-md"
                   }`}
                 >
                   <div
-                    className={`w-8 h-8 lg:w-11 lg:h-11 rounded-lg lg:rounded-xl flex items-center justify-center shrink-0 ${
+                    className={`w-10 h-10 lg:w-11 lg:h-11 rounded-xl flex items-center justify-center shrink-0 ${
                       hasColorInMind === false
                         ? "bg-primary text-white"
                         : "bg-secondary-light text-secondary"
@@ -314,10 +314,10 @@ export default function Step3ColorInMind() {
                     <Sparkles size={18} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-title text-[12px] lg:text-[16px] font-extrabold text-text leading-tight">
+                    <div className="font-title text-[15px] lg:text-[16px] font-extrabold text-text leading-snug">
                       Let AI decide
                     </div>
-                    <div className="font-body text-[10px] lg:text-[13px] text-text-muted truncate lg:whitespace-normal mt-0.5">
+                    <div className="font-body text-[12.5px] lg:text-[13px] text-text-muted mt-0.5 leading-snug">
                       Auto-match the best shade for your space
                     </div>
                   </div>

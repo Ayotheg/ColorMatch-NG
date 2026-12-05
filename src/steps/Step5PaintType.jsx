@@ -66,19 +66,19 @@ export default function Step5PaintType() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1 pb-4 md:py-6 scrollbar-none flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-2.5 pb-24 md:py-6 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
-          <div className="mb-3.5 md:mb-6 lg:mb-7">
-            <h1 className="font-title text-[25px] sm:text-[30px] lg:text-[42px] font-black text-text leading-[1.06] tracking-tight mb-1.5">
+          <div className="mb-5 md:mb-6 lg:mb-7">
+            <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[42px] font-black text-text leading-[1.12] tracking-tight mb-2">
               Choose your <span className="font-brand font-extrabold text-primary">paint finish</span>
             </h1>
-            <p className="font-body text-[13px] md:text-[15px] lg:text-base text-text-muted leading-snug max-w-2xl">
+            <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-2xl">
               Pick the sheen and texture that fits how this space is used every day.
             </p>
           </div>
 
-          {/* Mobile: compact 2x2 | Desktop: spacious 2x2 landscape cards with consistent alignment */}
-          <div className="grid grid-cols-2 gap-2.5 md:gap-4 lg:gap-5">
+          {/* Mobile: airy single-column cards | Tablet/Desktop: spacious 2x2 landscape cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 md:gap-4 lg:gap-5">
             {PAINT_FINISHES.map((finish) => {
               const Icon = finish.icon;
               const isSelected = selectedPaintType === finish.id;
@@ -87,7 +87,7 @@ export default function Step5PaintType() {
                   key={finish.id}
                   type="button"
                   onClick={() => setAnswer("paintType", finish.id)}
-                  className={`text-left p-3.5 md:p-5 lg:p-6 rounded-[20px] lg:rounded-[26px] min-h-[158px] lg:min-h-[180px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
+                  className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] sm:min-h-[168px] lg:min-h-[180px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
                     isSelected
                       ? "atelier-card-selected"
                       : "atelier-card hover:shadow-md hover:-translate-y-0.5"
@@ -97,16 +97,16 @@ export default function Step5PaintType() {
                   <div className="flex items-start justify-between gap-3 w-full">
                     <div className="flex items-center gap-3">
                       <div
-                        className={`w-9 h-9 md:w-11 md:h-11 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
+                        className={`w-10 h-10 md:w-11 md:h-11 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
                             ? "bg-primary text-white"
                             : `${finish.iconBg} ${finish.iconColor}`
                         }`}
                       >
-                        <Icon size={20} strokeWidth={1.9} />
+                        <Icon size={21} strokeWidth={1.9} />
                       </div>
-                      <div className="hidden lg:flex flex-col">
-                        <span className="font-button text-[10px] font-extrabold tracking-[0.09em] uppercase text-text-soft">
+                      <div className="flex flex-col">
+                        <span className="font-button text-[9.5px] lg:text-[10px] font-extrabold tracking-[0.09em] uppercase text-text-soft">
                           {finish.sub}
                         </span>
                         <span
@@ -127,16 +127,11 @@ export default function Step5PaintType() {
                   </div>
 
                   {/* Bottom Content: strictly aligned across all 4 cards */}
-                  <div className="mt-3 lg:mt-5">
-                    <span
-                      className={`lg:hidden inline-block font-heading text-[9px] font-semibold px-2 py-0.5 rounded-full mb-1 ${finish.iconBg} ${finish.iconColor}`}
-                    >
-                      {finish.tag}
-                    </span>
-                    <div className="font-title text-[16px] md:text-[19px] lg:text-[22px] font-extrabold text-text leading-tight">
+                  <div className="mt-3.5 lg:mt-5">
+                    <div className="font-title text-[17.5px] md:text-[19px] lg:text-[22px] font-extrabold text-text leading-snug">
                       {finish.title}
                     </div>
-                    <p className="font-body text-[11px] md:text-[13px] lg:text-[14.5px] text-text-muted leading-relaxed mt-1 lg:mt-1.5">
+                    <p className="font-body text-[13.5px] lg:text-[14.5px] text-text-muted leading-relaxed mt-1.5">
                       {finish.desc}
                     </p>
                   </div>

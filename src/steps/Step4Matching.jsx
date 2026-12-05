@@ -128,13 +128,13 @@ export default function Step4Matching() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1 pb-4 md:py-5 scrollbar-none flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-2.5 pb-24 md:py-5 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
-          <div className="mb-3.5 md:mb-6">
-            <h1 className="font-title text-[25px] sm:text-[30px] lg:text-[40px] font-black text-text leading-[1.06] tracking-tight mb-1.5">
+          <div className="mb-5 md:mb-6">
+            <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[40px] font-black text-text leading-[1.12] tracking-tight mb-2">
               Matching <span className="font-brand font-extrabold text-primary">existing</span> elements?
             </h1>
-            <p className="font-body text-[12.5px] md:text-[15px] lg:text-base text-text-muted leading-snug max-w-2xl">
+            <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-2xl">
               Select items already in your space and pick their closest shade from our default Nigerian paint chart.
             </p>
           </div>
@@ -142,7 +142,7 @@ export default function Step4Matching() {
           <div className="lg:grid lg:grid-cols-12 lg:gap-7 lg:items-start">
             {/* Left 5 Cols: Elements + Blank Canvas */}
             <div className="lg:col-span-5">
-              <div className="grid grid-cols-2 gap-2.5 lg:gap-3.5 mb-2.5 lg:mb-4">
+              <div className="grid grid-cols-2 gap-3.5 mb-3.5 lg:mb-4">
                 {selectionTypes.map((item) => {
                   const Icon = item.icon;
                   const isSelected = selectedMatching.includes(item.id);
@@ -151,33 +151,33 @@ export default function Step4Matching() {
                       key={item.id}
                       type="button"
                       onClick={() => toggleSelection(item.id)}
-                      className={`text-left py-3 px-3 lg:p-5 rounded-[18px] lg:rounded-[22px] flex lg:flex-col items-center lg:items-start gap-2.5 lg:gap-3.5 lg:min-h-[128px] relative transition-all duration-200 cursor-pointer ${
+                      className={`text-left p-4 lg:p-5 rounded-[20px] lg:rounded-[22px] flex flex-col items-start justify-between gap-3 lg:gap-3.5 min-h-[112px] lg:min-h-[128px] relative transition-all duration-200 cursor-pointer ${
                         isSelected
                           ? "atelier-card-selected"
                           : "atelier-card hover:shadow-md hover:-translate-y-0.5"
                       }`}
                     >
                       <div
-                        className={`w-9 h-9 lg:w-11 lg:h-11 rounded-xl lg:rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
+                        className={`w-10 h-10 lg:w-11 lg:h-11 rounded-xl lg:rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
                             ? "bg-primary text-white"
                             : "bg-surface-alt text-text-muted"
                         }`}
                       >
-                        <Icon size={19} strokeWidth={1.9} />
+                        <Icon size={20} strokeWidth={1.9} />
                       </div>
 
-                      <div className="min-w-0 pr-4 lg:pr-0">
-                        <div className="font-title text-[13.5px] lg:text-[17px] font-extrabold text-text truncate leading-tight">
+                      <div className="min-w-0 w-full">
+                        <div className="font-title text-[15.5px] lg:text-[17px] font-extrabold text-text truncate leading-snug">
                           {item.label}
                         </div>
-                        <div className="hidden lg:block font-body text-xs text-text-muted mt-0.5">
+                        <div className="font-body text-[12px] text-text-muted mt-0.5 leading-snug">
                           {item.sub}
                         </div>
                       </div>
 
                       {isSelected && (
-                        <span className="w-[18px] h-[18px] lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center absolute top-2.5 right-2.5 lg:top-4 lg:right-4 shadow-sm">
+                        <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center absolute top-3.5 right-3.5 lg:top-4 lg:right-4 shadow-sm">
                           <Check size={12} strokeWidth={3} />
                         </span>
                       )}
@@ -190,16 +190,16 @@ export default function Step4Matching() {
               <button
                 type="button"
                 onClick={() => toggleSelection("Nothing")}
-                className={`w-full text-left py-2.5 px-3.5 lg:p-4 rounded-[16px] lg:rounded-[20px] flex items-center justify-between transition-all cursor-pointer mb-2.5 lg:mb-0 ${
+                className={`w-full text-left py-3.5 px-4 lg:p-4 rounded-[18px] lg:rounded-[20px] flex items-center justify-between transition-all cursor-pointer mb-4 lg:mb-0 ${
                   isNothing
                     ? "atelier-card-selected"
                     : "bg-surface-alt/90 border border-border/80 hover:bg-white"
                 }`}
               >
-                <div className="flex items-center gap-2.5">
-                  <Ban size={16} className={isNothing ? "text-primary" : "text-text-muted"} />
+                <div className="flex items-center gap-3">
+                  <Ban size={17} className={isNothing ? "text-primary" : "text-text-muted"} />
                   <span
-                    className={`font-heading text-xs lg:text-sm font-semibold ${
+                    className={`font-heading text-[13.5px] lg:text-sm font-semibold ${
                       isNothing ? "text-text" : "text-text-muted"
                     }`}
                   >
@@ -217,13 +217,13 @@ export default function Step4Matching() {
             {/* Right 7 Cols: Default Nigerian Paint Chart Picker */}
             <div className="lg:col-span-7">
               {hasRealElements ? (
-                <div className="atelier-card p-3.5 lg:p-6 rounded-[20px] lg:rounded-[26px] border-primary/25 bg-[#FFFDF9]">
-                  <div className="flex items-center justify-between gap-3 mb-3 lg:mb-4">
+                <div className="atelier-card p-4 lg:p-6 rounded-[22px] lg:rounded-[26px] border-primary/25 bg-[#FFFDF9]">
+                  <div className="flex items-center justify-between gap-3 mb-3.5 lg:mb-4">
                     <div className="min-w-0">
-                      <p className="font-button text-[8.5px] lg:text-[10px] font-bold tracking-[0.09em] uppercase text-primary">
+                      <p className="font-button text-[9.5px] lg:text-[10px] font-bold tracking-[0.09em] uppercase text-primary">
                         ELEMENT COLOR (DEFAULT CHART)
                       </p>
-                      <div className="font-title text-[14px] lg:text-[20px] font-extrabold text-text truncate mt-0.5">
+                      <div className="font-title text-[16px] lg:text-[20px] font-extrabold text-text truncate mt-0.5">
                         {matchedChartItem
                           ? `${matchedChartItem.name} (${matchedChartItem.code})`
                           : "Custom Element Shade"}
@@ -231,13 +231,13 @@ export default function Step4Matching() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <div className="inline-flex items-center gap-1.5 bg-surface-alt px-3 py-1.5 rounded-full font-num text-[10.5px] lg:text-xs font-bold text-text">
+                      <div className="inline-flex items-center gap-1.5 bg-surface-alt px-3 py-1.5 rounded-full font-num text-[11px] lg:text-xs font-bold text-text">
                         <Pipette size={13} className="text-primary" />
                         <span>{selectedColor.toUpperCase()}</span>
                       </div>
                       <label
                         aria-label="Pick custom element shade"
-                        className="w-7 h-7 lg:w-8 lg:h-8 rounded-lg border border-white shadow-sm cursor-pointer overflow-hidden relative shrink-0"
+                        className="w-8 h-8 rounded-lg border border-white shadow-sm cursor-pointer overflow-hidden relative shrink-0"
                         style={{
                           background:
                             "conic-gradient(#e66465, #f6b73c, #4d9f0c, #3f87a6, #9198e5, #e66465)",
@@ -254,13 +254,13 @@ export default function Step4Matching() {
                   </div>
 
                   {/* Family Filter Strip */}
-                  <div className="flex gap-1.5 lg:gap-2 overflow-x-auto scrollbar-none pb-1.5 mb-2.5 lg:mb-3.5 lg:flex-wrap">
+                  <div className="flex gap-2 overflow-x-auto scrollbar-none pb-2 mb-3 lg:mb-3.5 lg:flex-wrap">
                     {CHART_FAMILIES.map((fam) => (
                       <button
                         key={fam.id}
                         type="button"
                         onClick={() => setActiveFamily(fam.id)}
-                        className={`shrink-0 font-heading text-[10.5px] lg:text-xs font-semibold px-2.5 lg:px-3.5 py-0.5 lg:py-1 rounded-full transition-all cursor-pointer ${
+                        className={`shrink-0 font-heading text-[12px] font-semibold px-3 lg:px-3.5 py-1 rounded-full transition-all cursor-pointer ${
                           activeFamily === fam.id
                             ? "bg-primary text-white shadow-xs"
                             : "bg-surface-alt text-text-muted hover:text-text"
@@ -271,8 +271,8 @@ export default function Step4Matching() {
                     ))}
                   </div>
 
-                  {/* Default Paint Chart Swatches — larger readable desktop chips */}
-                  <div className="grid grid-cols-4 gap-1.5 lg:gap-3 max-h-[152px] lg:max-h-[300px] overflow-y-auto scrollbar-none pr-0.5">
+                  {/* Default Paint Chart Swatches — breathable 3-col mobile, 4-col desktop */}
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 lg:gap-3 max-h-[220px] lg:max-h-[300px] overflow-y-auto scrollbar-none pr-0.5">
                     {chartColors.map((c) => {
                       const isActive = c.hex.toLowerCase() === selectedColor.toLowerCase();
                       return (
@@ -280,28 +280,28 @@ export default function Step4Matching() {
                           key={c.code}
                           type="button"
                           onClick={() => setAnswer("matchingColor", c.hex)}
-                          className={`text-left p-1 lg:p-2 rounded-[11px] lg:rounded-[15px] border transition-all cursor-pointer ${
+                          className={`text-left p-1.5 lg:p-2 rounded-[13px] lg:rounded-[15px] border transition-all cursor-pointer ${
                             isActive
                               ? "border-primary bg-primary-soft/40 shadow-xs"
                               : "border-black/6 bg-white hover:border-primary/35"
                           }`}
                         >
                           <div
-                            className="h-7 lg:h-12 rounded-[7px] lg:rounded-[10px] w-full border border-black/8 relative mb-0.5 lg:mb-1.5 shadow-inner"
+                            className="h-9 lg:h-12 rounded-[8px] lg:rounded-[10px] w-full border border-black/8 relative mb-1.5 shadow-inner"
                             style={{ backgroundColor: c.hex }}
                           >
                             {isActive && (
                               <span className="absolute inset-0 flex items-center justify-center">
-                                <span className="w-4 h-4 lg:w-6 lg:h-6 rounded-full bg-white text-primary flex items-center justify-center shadow">
+                                <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-white text-primary flex items-center justify-center shadow">
                                   <Check size={12} strokeWidth={3} />
                                 </span>
                               </span>
                             )}
                           </div>
-                          <div className="font-title text-[9.5px] lg:text-[12.5px] font-bold text-text truncate leading-tight">
+                          <div className="font-title text-[11px] lg:text-[12.5px] font-bold text-text truncate leading-snug">
                             {c.name}
                           </div>
-                          <div className="hidden lg:block font-num text-[10.5px] font-semibold text-text-soft">
+                          <div className="font-num text-[9.5px] lg:text-[10.5px] font-semibold text-text-soft">
                             {c.code}
                           </div>
                         </button>

@@ -89,14 +89,14 @@ export default function Step1Room() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1 pb-4 md:py-6 scrollbar-none flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-2.5 pb-24 md:py-6 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
-          <div className="mb-3.5 md:mb-6 lg:mb-7 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-2.5 lg:gap-6">
+          <div className="mb-5 md:mb-6 lg:mb-7 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3.5 lg:gap-6">
             <div>
-              <h1 className="font-title text-[25px] sm:text-[30px] lg:text-[42px] font-black text-text leading-[1.06] tracking-tight mb-1.5">
+              <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[42px] font-black text-text leading-[1.12] tracking-tight mb-2">
                 Which <span className="font-brand font-extrabold text-primary">room</span> are we painting?
               </h1>
-              <p className="font-body text-[13px] md:text-[15px] lg:text-base text-text-muted leading-snug max-w-xl">
+              <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-xl">
                 Every space handles light and wear differently. Pick where we're starting.
               </p>
             </div>
@@ -104,14 +104,14 @@ export default function Step1Room() {
             <button
               type="button"
               onClick={() => navigate("/chat")}
-              className="w-full lg:w-auto shrink-0 py-2 px-3.5 lg:py-2.5 lg:px-4 rounded-2xl lg:rounded-full bg-gradient-to-r from-[#231F1D] to-[#171513] text-white border border-white/15 shadow-md hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-between lg:justify-center gap-2.5 cursor-pointer"
+              className="w-full lg:w-auto shrink-0 py-2.5 px-4 lg:py-2.5 lg:px-4 rounded-2xl lg:rounded-full bg-gradient-to-r from-[#231F1D] to-[#171513] text-white border border-white/15 shadow-md hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-between lg:justify-center gap-3 cursor-pointer"
             >
-              <span className="flex items-center gap-2">
-                <span className="w-7 h-7 rounded-full bg-primary/25 text-[#F29B56] flex items-center justify-center shrink-0">
-                  <Camera size={14} />
+              <span className="flex items-center gap-2.5">
+                <span className="w-8 h-8 lg:w-7 lg:h-7 rounded-full bg-primary/25 text-[#F29B56] flex items-center justify-center shrink-0">
+                  <Camera size={15} />
                 </span>
-                <span className="text-left leading-tight">
-                  <span className="block font-heading text-[11.5px] lg:text-xs font-semibold text-white">
+                <span className="text-left leading-snug">
+                  <span className="block font-heading text-[12.5px] lg:text-xs font-semibold text-white">
                     Don&apos;t want to select? Show AI your room
                   </span>
                   <span className="hidden lg:block font-body text-[10.5px] text-white/65">
@@ -119,17 +119,17 @@ export default function Step1Room() {
                   </span>
                 </span>
               </span>
-              <span className="inline-flex items-center gap-1 font-button text-[9.5px] font-bold tracking-[0.07em] uppercase text-[#F2A66B] shrink-0">
+              <span className="inline-flex items-center gap-1 font-button text-[10px] lg:text-[9.5px] font-bold tracking-[0.07em] uppercase text-[#F2A66B] shrink-0">
                 <Sparkles size={11} />
                 <span>Try AI</span>
               </span>
             </button>
           </div>
 
-          {/* Mobile: compact 2x2 + stacked rows | Desktop (lg+): Editorial 12-col Bento Grid */}
+          {/* Mobile: airy 2x2 + stacked rows | Desktop (lg+): Editorial 12-col Bento Grid */}
           <div className="lg:grid lg:grid-cols-12 lg:gap-5 lg:items-stretch">
             {/* Left 7 cols: Spacious 2x2 Core Rooms */}
-            <div className="lg:col-span-7 grid grid-cols-2 gap-2.5 md:gap-4 lg:gap-5 mb-2.5 lg:mb-0">
+            <div className="lg:col-span-7 grid grid-cols-2 gap-3.5 md:gap-4 lg:gap-5 mb-3.5 lg:mb-0">
               {CORE_ROOMS.map((room) => {
                 const Icon = room.icon;
                 const isSelected = selectedRoom === room.id;
@@ -138,14 +138,14 @@ export default function Step1Room() {
                     key={room.id}
                     type="button"
                     onClick={() => setAnswer("room", room.id)}
-                    className={`text-left p-3.5 md:p-5 lg:p-6 rounded-[20px] lg:rounded-[26px] min-h-[98px] md:min-h-[146px] lg:min-h-[178px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
+                    className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] min-h-[124px] md:min-h-[146px] lg:min-h-[178px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
                       isSelected
                         ? "atelier-card-selected"
                         : "atelier-card hover:shadow-md hover:-translate-y-0.5"
                     }`}
                   >
                     {isSelected ? (
-                      <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center absolute top-3.5 right-3.5 lg:top-5 lg:right-5 shadow-sm">
+                      <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center absolute top-4 right-4 lg:top-5 lg:right-5 shadow-sm">
                         <Check size={13} strokeWidth={3} />
                       </span>
                     ) : (
@@ -153,18 +153,18 @@ export default function Step1Room() {
                     )}
 
                     <div
-                      className={`w-9 h-9 md:w-11 md:h-11 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl flex items-center justify-center transition-colors ${
+                      className={`w-10 h-10 md:w-11 md:h-11 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl flex items-center justify-center transition-colors ${
                         isSelected ? "bg-primary text-white" : `${room.iconBg} ${room.iconColor}`
                       }`}
                     >
-                      <Icon size={20} strokeWidth={1.9} />
+                      <Icon size={21} strokeWidth={1.9} />
                     </div>
 
-                    <div className="mt-2.5 lg:mt-4">
-                      <div className="font-title text-[14.5px] md:text-[17px] lg:text-[20px] font-extrabold text-text leading-tight">
+                    <div className="mt-3.5 lg:mt-4">
+                      <div className="font-title text-[16px] md:text-[17px] lg:text-[20px] font-extrabold text-text leading-snug">
                         {room.label}
                       </div>
-                      <div className="font-body text-[11px] md:text-[13px] text-text-muted mt-0.5 lg:hidden">
+                      <div className="font-body text-[12.5px] md:text-[13px] text-text-muted mt-1 leading-snug lg:hidden">
                         {room.sub}
                       </div>
                       <div className="hidden lg:block font-body text-[13.5px] text-text-muted mt-1.5 leading-snug">
@@ -177,12 +177,12 @@ export default function Step1Room() {
             </div>
 
             {/* Right 5 cols: Tall Photographic Exterior Showcase + Spacious Office Card */}
-            <div className="lg:col-span-5 flex flex-col gap-2.5 md:gap-4 lg:gap-5">
+            <div className="lg:col-span-5 flex flex-col gap-3.5 md:gap-4 lg:gap-5">
               {/* Exterior Facade Card (moved on top on desktop for editorial hierarchy) */}
               <button
                 type="button"
                 onClick={() => setAnswer("room", "Exterior")}
-                className={`order-2 lg:order-1 w-full text-left relative h-[96px] md:h-[140px] lg:h-auto lg:flex-1 lg:min-h-[224px] rounded-[20px] lg:rounded-[26px] overflow-hidden shadow-md transition-all duration-200 cursor-pointer group ${
+                className={`order-2 lg:order-1 w-full text-left relative h-[112px] md:h-[140px] lg:h-auto lg:flex-1 lg:min-h-[224px] rounded-[22px] lg:rounded-[26px] overflow-hidden shadow-md transition-all duration-200 cursor-pointer group ${
                   selectedRoom === "Exterior"
                     ? "ring-2 ring-primary ring-offset-2 ring-offset-bg"
                     : "border border-white/85 hover:shadow-lg"
@@ -200,16 +200,16 @@ export default function Step1Room() {
                       "linear-gradient(180deg, rgba(20,18,16,0.22) 0%, rgba(20,18,16,0.38) 45%, rgba(20,18,16,0.86) 100%)",
                   }}
                 />
-                <div className="relative z-10 h-full px-3.5 md:px-5 lg:p-6 py-3 flex lg:flex-col items-center lg:items-start justify-between">
-                  <div className="flex lg:w-full items-center justify-between gap-3">
-                    <div className="w-9 h-9 lg:w-11 lg:h-11 rounded-xl lg:rounded-2xl bg-white/22 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shrink-0">
+                <div className="relative z-10 h-full px-4 md:px-5 lg:p-6 py-4 flex lg:flex-col items-center lg:items-start justify-between">
+                  <div className="flex lg:w-full items-center justify-between gap-3.5">
+                    <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-xl lg:rounded-2xl bg-white/22 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shrink-0">
                       <Trees size={20} strokeWidth={1.9} />
                     </div>
                     <div className="lg:hidden">
-                      <div className="font-title text-[15.5px] font-extrabold text-white leading-tight">
+                      <div className="font-title text-[16.5px] font-extrabold text-white leading-snug">
                         Exterior &amp; Facade
                       </div>
-                      <div className="font-body text-[11px] text-white/85 mt-0.5">
+                      <div className="font-body text-[12.5px] text-white/85 mt-0.5 leading-snug">
                         Weatherproof Texcoat &amp; outdoor spaces
                       </div>
                     </div>
@@ -236,13 +236,13 @@ export default function Step1Room() {
                   </div>
 
                   {/* Mobile right badge */}
-                  <div className="lg:hidden shrink-0">
+                  <div className="lg:hidden shrink-0 self-start">
                     {selectedRoom === "Exterior" ? (
                       <span className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shadow-lg">
                         <Check size={14} strokeWidth={3} />
                       </span>
                     ) : (
-                      <span className="font-button text-[8.5px] font-bold tracking-[0.09em] uppercase text-white bg-white/22 backdrop-blur-md border border-white/30 px-2.5 py-1 rounded-full">
+                      <span className="font-button text-[9px] font-bold tracking-[0.09em] uppercase text-white bg-white/22 backdrop-blur-md border border-white/30 px-2.5 py-1 rounded-full">
                         OUTDOOR
                       </span>
                     )}
@@ -254,26 +254,26 @@ export default function Step1Room() {
               <button
                 type="button"
                 onClick={() => setAnswer("room", "Office/ School")}
-                className={`order-1 lg:order-2 w-full text-left py-2.5 px-3.5 md:p-5 lg:p-6 lg:min-h-[126px] rounded-[20px] lg:rounded-[26px] flex items-center gap-3.5 lg:gap-4 relative transition-all duration-200 cursor-pointer ${
+                className={`order-1 lg:order-2 w-full text-left p-4 md:p-5 lg:p-6 lg:min-h-[126px] rounded-[22px] lg:rounded-[26px] flex items-center gap-3.5 lg:gap-4 relative transition-all duration-200 cursor-pointer ${
                   selectedRoom === "Office/ School"
                     ? "atelier-card-selected"
                     : "atelier-card hover:shadow-md hover:-translate-y-0.5"
                 }`}
               >
                 <div
-                  className={`w-9 h-9 md:w-11 md:h-11 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
+                  className={`w-10 h-10 md:w-11 md:h-11 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
                     selectedRoom === "Office/ School"
                       ? "bg-primary text-white"
                       : "bg-surface-alt text-text"
                   }`}
                 >
-                  <Building2 size={20} strokeWidth={1.9} />
+                  <Building2 size={21} strokeWidth={1.9} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-title text-[14.5px] md:text-[17px] lg:text-[19px] font-extrabold text-text leading-tight">
+                  <div className="font-title text-[16px] md:text-[17px] lg:text-[19px] font-extrabold text-text leading-snug">
                     Office / School
                   </div>
-                  <div className="font-body text-[11px] md:text-[13px] lg:text-[13.5px] text-text-muted mt-0.5 lg:mt-1 leading-snug">
+                  <div className="font-body text-[12.5px] md:text-[13px] lg:text-[13.5px] text-text-muted mt-0.5 lg:mt-1 leading-snug">
                     Workspaces, classrooms &amp; studios
                   </div>
                 </div>
