@@ -4,6 +4,7 @@ import { Cloud, LogOut, Download, ChevronRight, LogIn } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
+import { MaltSupportCard } from "../components/BuyMeAMalt";
 import BottomDock from "../components/BottomDock";
 import { fetchSavedMatches } from "../utils/matchesService";
 
@@ -157,6 +158,13 @@ export default function Profile() {
                     <ChevronRight size={16} className="text-text-soft" />
                   </div>
                 </button>
+              </div>
+
+              <p className="font-button text-[10px] lg:text-[11px] font-bold tracking-[0.09em] uppercase text-text-soft mb-2.5 pl-1">
+                SUPPORT THE CREATOR
+              </p>
+              <div className="atelier-card rounded-[24px] lg:rounded-[28px] overflow-hidden mb-6">
+                <MaltSupportCard variant="profile" />
               </div>
 
               {user ? (

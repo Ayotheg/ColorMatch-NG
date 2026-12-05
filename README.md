@@ -88,6 +88,7 @@ ColorMatch-NG/
 │   ├── components/
 │   │   ├── BottomDock.jsx             # Mobile icon-only liquid-glass bottom dock + New Match FAB
 │   │   ├── Button.jsx                 # Terracotta pill CTA button
+│   │   ├── BuyMeAMalt.jsx             # Custom malt bottle SVG, navbar/auth orb & post-match support card
 │   │   ├── Navbar.jsx                 # Top liquid-glass capsule navbar (BrandLockup + desktop pure-flex links)
 │   │   ├── ProgressBar.jsx            # 6-step segmented quiz indicator
 │   │   └── QuizActionBar.jsx          # Desktop studio footer bar + mobile floating '>' orb
@@ -280,6 +281,7 @@ OPENROUTER_API_KEY=
 
 ## 🙏 Credits & License
 
+- Built by [@ayotheg](https://buymeamalt.com/@ayotheg) — enjoy ColorMatch NG? [Buy me a malt](https://buymeamalt.com/@ayotheg)
 - Paint catalog mapped from **Finecoat / Shield** Nigerian paint ranges
 - Multimodal AI inference powered by **Google Gemini** (`gemini-3.5-flash-lite`), with optional OpenRouter support
 - Auth & persistence powered by **Supabase**
