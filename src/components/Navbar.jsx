@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { User, Palette, Bookmark, Plus, Camera } from "lucide-react";
+import { User, Palette, Bookmark, Plus, MessageCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useQuiz } from "../context/QuizContext";
 
@@ -110,9 +110,9 @@ function DesktopNavLinks() {
     },
     {
       path: "/chat",
-      label: "AI Room Chat",
-      shortLabel: "AI Chat",
-      icon: Camera,
+      label: "Matchi AI",
+      shortLabel: "Matchi",
+      icon: MessageCircle,
       activeMatch: pathname.startsWith("/chat"),
     },
     {

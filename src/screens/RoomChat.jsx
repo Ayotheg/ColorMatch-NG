@@ -5,19 +5,18 @@ import {
   Camera,
   ImagePlus,
   ArrowUp,
-  Sparkles,
   X,
   ArrowUpRight,
   Bookmark,
   Check,
   Palette,
-  Loader2,
   AlertCircle,
   RotateCcw,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
+import { MatchiMark } from "../components/MatchiMark";
 import {
   prepareRoomImage,
   captureVideoFrame,
@@ -265,7 +264,7 @@ export default function RoomChat() {
         quizState: {
           room: rec.room || "Living Room",
           paintType: rec.paintType || "Satin",
-          who: "AI Room Vision",
+          who: "Matchi AI",
           matching: ["Room Photo"],
         },
         result: {
@@ -296,7 +295,7 @@ export default function RoomChat() {
         savedMatch: savedMatch || {
           room: rec.room || "Living Room",
           paintType: rec.paintType || "Satin",
-          who: "AI Room Vision",
+          who: "Matchi AI",
         },
       },
     });
@@ -369,7 +368,7 @@ export default function RoomChat() {
             handleSendMessage();
           }
         }}
-        placeholder="Describe your room, tiles & mood..."
+        placeholder="Ask Matchi about your room..."
         className="block w-full h-[48px] sm:h-[54px] min-h-[48px] sm:min-h-[54px] max-h-[140px] sm:max-h-[160px] bg-transparent px-4 sm:px-5 pt-3.5 pb-1.5 text-[16px] sm:text-[15px] leading-[1.45] font-body text-text placeholder:text-text-soft/90 focus:outline-none resize-none overflow-hidden break-words whitespace-pre-wrap scrollbar-none"
       />
 
@@ -397,6 +396,22 @@ export default function RoomChat() {
             <ImagePlus size={15} strokeWidth={2} className="shrink-0" />
             <span className="hidden sm:inline">Photo</span>
           </button>
+
+          {!isEmpty && (
+            <>
+              <span className="w-px h-4 bg-black/10 mx-0.5 shrink-0" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={handleResetChat}
+                aria-label="New chat"
+                title="Start fresh chat"
+                className="h-9 px-2.5 sm:px-3 rounded-full bg-transparent hover:bg-bg border border-transparent hover:border-black/[0.06] text-text-muted hover:text-text flex items-center gap-1.5 font-heading text-xs font-medium transition-colors cursor-pointer"
+              >
+                <RotateCcw size={14} strokeWidth={2} className="shrink-0" />
+                <span className="hidden sm:inline">New</span>
+              </button>
+            </>
+          )}
         </div>
 
         <button
@@ -454,16 +469,13 @@ export default function RoomChat() {
         /* MINIMAL CENTERED EMPTY STATE (Mobile + Desktop Single Column) */
         <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 flex flex-col justify-center pb-[max(1.5rem,env(safe-area-inset-bottom))] scrollbar-none">
           <div className="w-full max-w-[700px] mx-auto my-auto py-6">
-            <div className="text-center mb-6 sm:mb-8">
-              <div className="w-10 h-10 rounded-2xl bg-primary-soft/90 border border-primary/15 text-primary flex items-center justify-center mx-auto mb-3.5 shadow-xs">
-                <Sparkles size={18} />
-              </div>
-              <h1 className="font-title text-[28px] sm:text-[38px] lg:text-[42px] font-black text-text leading-[1.08] tracking-tight">
-                Show AI your{" "}
-                <span className="font-brand font-extrabold text-primary">room.</span>
+            <div className="text-center mb-6 sm:mb-7">
+              <MatchiMark size={52} className="mx-auto mb-3" />
+              <h1 className="font-title text-[30px] sm:text-[40px] lg:text-[44px] font-black text-text leading-[1.06] tracking-tight">
+                Matchi <span className="font-brand font-extrabold text-primary">AI</span>
               </h1>
-              <p className="font-body text-[13.5px] sm:text-[15px] text-text-muted mt-2 max-w-md mx-auto leading-relaxed">
-                Snap a photo, upload an image, or describe your tiles, curtains &amp; light for verified Nigerian paint codes.
+              <p className="font-body text-[14px] sm:text-[15px] text-text-muted mt-1.5">
+                Snap your space. Find your shade.
               </p>
             </div>
 
@@ -475,35 +487,15 @@ export default function RoomChat() {
             )}
 
             {composerCard}
-
-            <p className="hidden sm:block text-center font-body text-[11.5px] text-text-soft mt-3">
-              Matched to verified Finecoat / Shield Nigerian paint charts
-            </p>
           </div>
         </div>
       ) : (
-        /* FOCUSED SINGLE-COLUMN ACTIVE THREAD */
+        /* FOCUSED SINGLE-COLUMN ACTIVE THREAD (Zero redundant top sub-header) */
         <div className="flex-1 min-h-0 flex flex-col w-full max-w-[760px] mx-auto overflow-hidden">
-          {/* Quiet Top Bar with New Chat Action */}
-          <div className="shrink-0 px-4 sm:px-6 pt-1 pb-2 flex items-center justify-between gap-3">
-            <span className="font-heading text-xs sm:text-[13px] font-semibold text-text-muted flex items-center gap-1.5">
-              <Sparkles size={13} className="text-primary" />
-              <span>AI Room Consultant</span>
-            </span>
-            <button
-              type="button"
-              onClick={handleResetChat}
-              className="rounded-full bg-white/80 hover:bg-white border border-black/[0.07] px-3 py-1.5 font-heading text-xs font-medium text-text-muted hover:text-text flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <RotateCcw size={12} />
-              <span>New chat</span>
-            </button>
-          </div>
-
           {/* Scrollable Messages Stream */}
           <div
             ref={messagesContainerRef}
-            className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-3 space-y-5 scrollbar-none"
+            className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-2 pb-4 space-y-5 scrollbar-none"
           >
             {messages.map((msg) => {
               const isUser = msg.role === "user";
@@ -513,115 +505,122 @@ export default function RoomChat() {
               return (
                 <div
                   key={msg.id}
-                  className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
+                  className={`flex ${isUser ? "justify-end" : "items-start gap-2.5"}`}
                 >
+                  {!isUser && <MatchiMark size={26} className="mt-1 shrink-0" />}
                   <div
-                    className={`max-w-[88%] sm:max-w-[80%] min-w-0 rounded-[22px] px-4 py-3 shadow-xs ${
-                      isUser
-                        ? "bg-gradient-to-br from-[#231F1D] to-[#141210] text-white rounded-br-md"
-                        : "bg-white/92 border border-white text-text rounded-bl-md"
+                    className={`min-w-0 flex flex-col ${
+                      isUser ? "items-end max-w-[88%] sm:max-w-[80%]" : "items-start flex-1 max-w-full"
                     }`}
                   >
-                    {msg.image?.previewUrl && (
-                      <img
-                        src={msg.image.previewUrl}
-                        alt="Uploaded room"
-                        className="w-full max-w-[260px] max-h-[200px] object-cover rounded-[14px] mb-2.5 border border-white/15"
-                      />
-                    )}
-                    <p className="font-body text-[13.5px] lg:text-[14.5px] leading-relaxed whitespace-pre-wrap break-words">
-                      {msg.text}
-                    </p>
-                  </div>
+                    <div
+                      className={`max-w-full rounded-[22px] px-4 py-3 shadow-xs ${
+                        isUser
+                          ? "bg-gradient-to-br from-[#231F1D] to-[#141210] text-white rounded-br-md"
+                          : "max-w-[92%] sm:max-w-[85%] bg-white/92 border border-white text-text rounded-bl-md"
+                      }`}
+                    >
+                      {msg.image?.previewUrl && (
+                        <img
+                          src={msg.image.previewUrl}
+                          alt="Uploaded room"
+                          className="w-full max-w-[260px] max-h-[200px] object-cover rounded-[14px] mb-2.5 border border-white/15"
+                        />
+                      )}
+                      <p className="font-body text-[13.5px] lg:text-[14.5px] leading-relaxed whitespace-pre-wrap break-words">
+                        {msg.text}
+                      </p>
+                    </div>
 
-                  {/* Interactive Finecoat / Shield Swatch Card */}
-                  {!isUser && rec?.primary && (
-                    <div className="mt-2.5 w-full max-w-[94%] sm:max-w-[460px] atelier-card rounded-[24px] p-3.5 lg:p-4 border-primary/25 bg-[#FFFDF9] shadow-md">
-                      <div className="flex items-start gap-3.5 mb-3">
-                        <div
-                          className="w-[68px] h-[68px] lg:w-[76px] lg:h-[76px] rounded-[18px] border border-black/10 p-2 flex flex-col justify-end shrink-0 shadow-inner"
-                          style={{ backgroundColor: rec.primary.hex || "#88C0E0" }}
-                        >
-                          <span
-                            className={`font-num text-[10.5px] font-extrabold ${
-                              isLightHex(rec.primary.hex) ? "text-text/90" : "text-white/95"
-                            }`}
+                    {/* Interactive Finecoat / Shield Swatch Card */}
+                    {!isUser && rec?.primary && (
+                      <div className="mt-2.5 w-full max-w-[96%] sm:max-w-[460px] atelier-card rounded-[24px] p-3.5 lg:p-4 border-primary/25 bg-[#FFFDF9] shadow-md">
+                        <div className="flex items-start gap-3.5 mb-3">
+                          <div
+                            className="w-[68px] h-[68px] lg:w-[76px] lg:h-[76px] rounded-[18px] border border-black/10 p-2 flex flex-col justify-end shrink-0 shadow-inner"
+                            style={{ backgroundColor: rec.primary.hex || "#88C0E0" }}
                           >
-                            {rec.primary.code}
-                          </span>
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
-                            <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-primary">
-                              {rec.room || "ROOM MATCH"}
-                            </span>
-                            <span className="w-1 h-1 rounded-full bg-text-soft" />
-                            <span className="font-heading text-[10px] font-semibold text-secondary bg-secondary-light px-2 py-0.5 rounded-full">
-                              {rec.paintType || "Satin"}
+                            <span
+                              className={`font-num text-[10.5px] font-extrabold ${
+                                isLightHex(rec.primary.hex) ? "text-text/90" : "text-white/95"
+                              }`}
+                            >
+                              {rec.primary.code}
                             </span>
                           </div>
-                          <h3 className="font-title text-[18px] lg:text-[20px] font-black text-text leading-tight truncate">
-                            {rec.primary.name}
-                          </h3>
-                          <p className="font-num text-[11px] font-bold text-text-muted mt-0.5">
-                            Code {rec.primary.code} · {rec.primary.hex?.toUpperCase()}
-                          </p>
+
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                              <span className="font-button text-[9px] font-bold tracking-[0.08em] uppercase text-primary">
+                                {rec.room || "ROOM MATCH"}
+                              </span>
+                              <span className="w-1 h-1 rounded-full bg-text-soft" />
+                              <span className="font-heading text-[10px] font-semibold text-secondary bg-secondary-light px-2 py-0.5 rounded-full">
+                                {rec.paintType || "Satin"}
+                              </span>
+                            </div>
+                            <h3 className="font-title text-[18px] lg:text-[20px] font-black text-text leading-tight truncate">
+                              {rec.primary.name}
+                            </h3>
+                            <p className="font-num text-[11px] font-bold text-text-muted mt-0.5">
+                              Code {rec.primary.code} · {rec.primary.hex?.toUpperCase()}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleSaveRecommendation(msg.id, rec)}
+                            aria-label="Save palette"
+                            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                              isSaved
+                                ? "bg-secondary text-white"
+                                : "bg-surface-alt text-text-muted hover:text-primary"
+                            }`}
+                          >
+                            {isSaved ? <Check size={15} strokeWidth={3} /> : <Bookmark size={15} />}
+                          </button>
+                        </div>
+
+                        {/* Pairings Pills */}
+                        <div className="flex flex-wrap gap-1.5 mb-3">
+                          {(rec.pairings || []).map((p, idx) => (
+                            <div
+                              key={idx}
+                              className="inline-flex items-center gap-1.5 bg-bg border border-border/80 py-1 pl-1.5 pr-2.5 rounded-full"
+                            >
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-black/15"
+                                style={{ backgroundColor: p.hex || "#FFFFFF" }}
+                              />
+                              <span className="font-num text-[10.5px] font-bold text-text-muted">
+                                {p.use}: {p.name} ({p.code})
+                              </span>
+                            </div>
+                          ))}
                         </div>
 
                         <button
                           type="button"
-                          onClick={() => handleSaveRecommendation(msg.id, rec)}
-                          aria-label="Save palette"
-                          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
-                            isSaved
-                              ? "bg-secondary text-white"
-                              : "bg-surface-alt text-text-muted hover:text-primary"
-                          }`}
+                          onClick={() => handleOpenResults(msg.id, rec)}
+                          className="w-full h-10 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] text-white font-button text-[10.5px] font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
                         >
-                          {isSaved ? <Check size={15} strokeWidth={3} /> : <Bookmark size={15} />}
+                          <Palette size={14} />
+                          <span>Open Mixing Slip &amp; Share PNG</span>
+                          <ArrowUpRight size={14} />
                         </button>
                       </div>
-
-                      {/* Pairings Pills */}
-                      <div className="flex flex-wrap gap-1.5 mb-3">
-                        {(rec.pairings || []).map((p, idx) => (
-                          <div
-                            key={idx}
-                            className="inline-flex items-center gap-1.5 bg-bg border border-border/80 py-1 pl-1.5 pr-2.5 rounded-full"
-                          >
-                            <span
-                              className="w-3.5 h-3.5 rounded-full border border-black/15"
-                              style={{ backgroundColor: p.hex || "#FFFFFF" }}
-                            />
-                            <span className="font-num text-[10.5px] font-bold text-text-muted">
-                              {p.use}: {p.name} ({p.code})
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleOpenResults(msg.id, rec)}
-                        className="w-full h-10 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] text-white font-button text-[10.5px] font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
-                      >
-                        <Palette size={14} />
-                        <span>Open Mixing Slip &amp; Share PNG</span>
-                        <ArrowUpRight size={14} />
-                      </button>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               );
             })}
 
             {sending && (
-              <div className="flex items-start">
-                <div className="bg-white/92 border border-white rounded-[20px] rounded-bl-md px-4 py-3 shadow-xs flex items-center gap-2.5 text-text-muted">
-                  <Loader2 size={15} className="animate-spin text-primary" />
+              <div className="flex items-start gap-2.5">
+                <MatchiMark size={24} className="mt-1.5 shrink-0 animate-pulse" />
+                <div className="bg-white/92 border border-white rounded-[20px] rounded-bl-md px-4 py-3 shadow-xs flex items-center gap-2 text-text-muted">
                   <span className="font-body text-xs lg:text-sm">
-                    Inspecting lighting &amp; matching Finecoat / Shield codes…
+                    Matchi is matching shades…
                   </span>
                 </div>
               </div>
