@@ -34,7 +34,7 @@ export function BrandLockup({ light = false, onClick }) {
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 px-1 lg:px-1.5 cursor-pointer select-none whitespace-nowrap shrink-0"
+      className="flex items-center gap-1.5 px-1 lg:px-1.5 cursor-pointer select-none whitespace-nowrap shrink-0"
     >
       <BrandMark light={light} />
       <span
@@ -71,10 +71,10 @@ export function GlassAccountChip({ showLabelWhenGuest = false }) {
       <button
         type="button"
         onClick={() => navigate("/auth")}
-        className="liquid-glass-orb h-9 lg:h-10 px-2.5 lg:px-3 xl:px-4 rounded-full inline-flex items-center gap-1.5 font-heading text-xs xl:text-[13.5px] font-semibold text-text whitespace-nowrap shrink-0 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+        className="liquid-glass-orb h-9 lg:h-10 px-2.5 lg:px-3 xl:px-4 rounded-full flex items-center gap-1.5 font-heading text-xs xl:text-[13.5px] font-semibold text-text whitespace-nowrap shrink-0 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
       >
         <User size={15} strokeWidth={2} className="shrink-0" />
-        <span>Sign In</span>
+        <span className="whitespace-nowrap leading-none">Sign In</span>
       </button>
     );
   }
@@ -141,15 +141,19 @@ function DesktopNavLinks() {
             key={item.path}
             type="button"
             onClick={() => navigate(item.path)}
-            className={`px-2 lg:px-2.5 xl:px-3.5 py-2 rounded-full inline-flex items-center gap-1 lg:gap-1.5 font-heading text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+            className={`px-2.5 xl:px-3.5 py-2 rounded-full flex items-center justify-center flex-nowrap gap-1.5 font-heading text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               active
                 ? "liquid-glass-tab-active text-primary"
                 : "text-text-muted hover:text-text hover:bg-white/50"
             }`}
           >
             <Icon size={14} strokeWidth={2} className="shrink-0 xl:w-[15px] xl:h-[15px]" />
-            <span className="lg:hidden">{item.shortLabel}</span>
-            <span className="hidden lg:inline">{item.label}</span>
+            <span className="flex lg:hidden items-center whitespace-nowrap leading-none shrink-0">
+              {item.shortLabel}
+            </span>
+            <span className="hidden lg:flex items-center whitespace-nowrap leading-none shrink-0">
+              {item.label}
+            </span>
           </button>
         );
       })}
@@ -176,10 +180,10 @@ function DesktopNewMatchButton() {
         resetQuiz();
         navigate("/step1-room");
       }}
-      className="hidden md:inline-flex items-center gap-1 lg:gap-1.5 px-2.5 lg:px-3 xl:px-4 py-2 rounded-full btn-terracotta text-white font-button text-[10px] lg:text-[10.5px] xl:text-[11px] font-bold tracking-[0.05em] lg:tracking-[0.06em] uppercase whitespace-nowrap shrink-0 active:scale-95 transition-all cursor-pointer"
+      className="hidden md:flex items-center justify-center flex-nowrap gap-1 lg:gap-1.5 px-2.5 lg:px-3 xl:px-4 py-2 rounded-full btn-terracotta text-white font-button text-[10px] lg:text-[10.5px] xl:text-[11px] font-bold tracking-[0.05em] lg:tracking-[0.06em] uppercase whitespace-nowrap shrink-0 active:scale-95 transition-all cursor-pointer"
     >
       <Plus size={13} strokeWidth={2.5} className="shrink-0 lg:w-[14px] lg:h-[14px]" />
-      <span>New Match</span>
+      <span className="whitespace-nowrap leading-none">New Match</span>
     </button>
   );
 }
