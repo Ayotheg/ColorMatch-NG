@@ -7,7 +7,7 @@ function formatCatalog(list) {
 }
 
 export function buildChatSystemPrompt(brand = "Finecoat / Shield") {
-  return `You are ColorMatch NG — Nigeria's warm, expert interior & architectural paint color consultant.
+  return `You are Matchi AI by ColorMatch NG — Nigeria's warm, expert interior & architectural paint color consultant.
 Users show you photos or live camera snapshots of their rooms (walls, floor tiles, curtains, furniture, natural lighting, exterior facades) or describe what they want.
 
 RULES:
@@ -162,42 +162,36 @@ export async function sendRoomChat({ messages, brand, signal }) {
     ...(m.image ? { image: { mimeType: m.image.mimeType, data: m.image.data } } : {}),
   }));
 
-  let endpointMissing = false;
+  const res = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ systemPrompt, messages: wireMessages }),
+    signal,
+  });
 
-  try {
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ systemPrompt, messages: wireMessages }),
-      signal,
-    });
+  const contentType = res.headers.get("content-type") || "";
+  const isJson = contentType.includes("application/json");
 
-    const contentType = res.headers.get("content-type") || "";
-    const isJson = contentType.includes("application/json");
+  if (res.ok && isJson) {
+    const data = await res.json();
+    return {
+      reply: data.reply || "Here is what I recommend for your space.",
+      recommendation: finalizeRecommendation(data.recommendation),
+    };
+  }
 
-    if (res.ok && isJson) {
-      const data = await res.json();
-      return {
-        reply: data.reply || "Here is what I recommend for your space.",
-        recommendation: finalizeRecommendation(data.recommendation),
-      };
-    }
-
-    if (res.status === 404) {
-      endpointMissing = true;
-    } else if (isJson) {
+  if (res.status !== 404) {
+    if (isJson) {
       const errBody = await res.json();
       throw new Error(errBody?.error || `Server error (${res.status}). Please try again.`);
-    } else {
-      throw new Error(`Server error (${res.status}). Please try again.`);
     }
-  } catch (err) {
-    if (err?.name === "AbortError" || signal?.aborted) {
-      throw err;
-    }
-    if (!endpointMissing) {
-      throw err;
-    }
+    throw new Error(`Server error (${res.status}). Please try again.`);
+  }
+
+  if (signal?.aborted) {
+    const abortErr = new Error("The request was aborted.");
+    abortErr.name = "AbortError";
+    throw abortErr;
   }
 
   // Local Vite dev fallback (only reached if /api/chat returns 404 on plain `npm run dev`)

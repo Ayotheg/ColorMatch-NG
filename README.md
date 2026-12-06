@@ -20,12 +20,12 @@ Customers walk into a paint shop knowing they want to repaint — whether for a 
   - **Password Manager Support & Guest Bypass:** Visually hidden `autoComplete="username"` field across credential steps plus an unobtrusive **Continue as Guest** path directly into the studio.
   - **6-Scene Nigerian Architectural Slideshow:** Pure-opacity GPU-isolated crossfade across Lagos and Abuja spaces — full-height straight split panel on desktop and auto-shuffling hero background above a curved-top sheet on mobile.
 
-- **📷 AI Room Vision & Live Camera Chat (`/chat` + `POST /api/chat`)**
-  - Multimodal **Google Gemini (`gemini-3.5-flash-lite`)** consultation supporting live camera capture, mobile full-screen camera viewfinder, and gallery image uploads (with client-side JPEG resizing ≤ `1024px`).
+- **📷 Matchi AI Room Vision & Live Camera Chat (`/chat` + `POST /api/chat`)**
+  - Multimodal **Google Gemini (`gemini-3.5-flash-lite`)** consultation featuring a minimal unified composer, in-flight **Stop** abort control, full-screen two-control live camera viewfinder, and gallery image uploads (with client-side JPEG resizing ≤ `1024px`).
   - Returns structured Nigerian paint chart recommendations directly inside chat as interactive Finecoat/Shield swatch cards with one-tap **Save** and handoff to the **Mixing Slip & Share PNG** screen (`/results`).
 
 - **🧩 6-Step Context-Aware Paint Studio (`/step1-room` → `/step6-concerns` + `/exterior`)**
-  - **Step 1 — Room Type (`/step1-room`):** Bedroom, Living Room, Kitchen, Bathroom, Office / School, and Exterior & Facade — plus a quiet optional *"Show AI your room"* escape hatch.
+  - **Step 1 — Room Type (`/step1-room`):** Bedroom, Living Room, Kitchen, Bathroom, Office / School, and Exterior & Facade — plus a quiet optional *"Ask Matchi AI"* escape hatch.
   - **Step 1B — Exterior Zone (`/exterior`):** Main Facade, Gate & Fence, Patio / Veranda, Pool & Courtyard, and Garage & Compound tuned for Nigerian sun/rain durability.
   - **Step 2 — Occupants (`/step2-who-is-it`):** Family with Kids, Adults Only, Elderly & Calm, Guests & Hosting.
   - **Step 3 — Color in Mind (`/step3-color-in-mind`):** Searchable Nigerian Finecoat/Shield color chart across 11 color families, custom mood description, or *"Let AI decide"*.
@@ -78,8 +78,7 @@ ColorMatch-NG/
 │   ├── colormatch-icon.svg            # Scalable standalone ColorMatch NG brand icon SVG
 │   ├── favicon-32x32.png              # 32×32 crisp PNG favicon fallback
 │   ├── favicon.ico                    # Multi-size 16/32/48 ICO favicon fallback
-│   ├── favicon.svg                    # Light/dark adaptive BrandMark SVG favicon
-│   └── icons.svg
+│   └── favicon.svg                    # Light/dark adaptive BrandMark SVG favicon
 │
 ├── src/
 │   ├── assets/
@@ -94,6 +93,7 @@ ColorMatch-NG/
 │   │   ├── BottomDock.jsx             # Mobile icon-only liquid-glass bottom dock + New Match FAB
 │   │   ├── Button.jsx                 # Terracotta pill CTA button
 │   │   ├── BuyMeAMalt.jsx             # Custom malt bottle SVG & Profile page creator support card
+│   │   ├── MatchiMark.jsx             # Matte fanned paint-swatch emblem for Matchi AI
 │   │   ├── Navbar.jsx                 # Top liquid-glass capsule navbar (BrandLockup + desktop pure-flex links)
 │   │   ├── ProgressBar.jsx            # 6-step segmented quiz indicator
 │   │   └── QuizActionBar.jsx          # Desktop studio footer bar + mobile floating '>' orb
@@ -119,12 +119,12 @@ ColorMatch-NG/
 │   │   ├── NotFound.jsx               # 404 fallback screen
 │   │   ├── Profile.jsx                # Account settings, paint brand preferences & JSON export
 │   │   ├── Results.jsx                # Mixing slip, saved toggle, PNG card export & shop locator
-│   │   ├── RoomChat.jsx               # Live camera + photo AI Room Chat workspace
+│   │   ├── RoomChat.jsx               # Matchi AI live camera + photo chat workspace
 │   │   ├── SavedPalettes.jsx          # Cloud / local palette vault with room filters & KPI strip
 │   │   └── Welcome.jsx                # Studio welcome showcase view
 │   │
 │   ├── steps/
-│   │   ├── Step1Room.jsx              # Step 1: Room or Exterior choice (+ quiet AI Chat link)
+│   │   ├── Step1Room.jsx              # Step 1: Room or Exterior choice (+ quiet Ask Matchi AI link)
 │   │   ├── Exterior.jsx               # Step 1B: Exterior zone selector
 │   │   ├── Step2WhoIsIt.jsx           # Step 2: Room occupant profile
 │   │   ├── Step3ColorInMind.jsx       # Step 3: Paint chart search, custom mood, or AI choice
@@ -177,7 +177,7 @@ Auth (/) — Email-First Flow
 
 Studio & Vision Paths
   Guest / Signed-In ──▶ /step1-room ──▶ (6-step guided quiz) ──▶ /loading ──▶ /results (Mixing Slip + PNG)
-                   └──▶ /chat (Live camera / gallery upload AI chat) ────────▶ /results or Save inline
+                   └──▶ /chat (Matchi AI live camera / photo chat) ──▶ /results or Save inline
 ```
 
 ### API Endpoints
@@ -275,7 +275,7 @@ OPENROUTER_API_KEY=
 - [x] 6-step Context-Aware Color Studio (`/step1-room` → `/step6-concerns` + `/exterior`)
 - [x] Finecoat / Shield Nigerian Paint Chart catalog & Shopkeeper PNG Mixing Slip (`/results`)
 - [x] Google Gemini (`gemini-3.5-flash-lite`) serverless endpoints (`/api/suggest`, `/api/chat`)
-- [x] AI Room Vision & Live Camera Chat (`/chat`)
+- [x] Matchi AI Room Vision & Live Camera Chat (`/chat`)
 - [x] Supabase Cloud Color Vault, Profile settings & guest-to-account sync (`/saved`, `/profile`)
 - [x] Unified progressive email-first authentication with OTP recovery & architectural slideshow (`/`)
 - [ ] Optional rate-limiting / usage guardrails for AI Room Chat (`/api/chat`)

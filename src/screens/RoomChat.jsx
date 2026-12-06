@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
@@ -12,6 +12,7 @@ import {
   Palette,
   AlertCircle,
   RotateCcw,
+  ChevronLeft,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
@@ -72,11 +73,30 @@ export default function RoomChat() {
   const textareaRef = useRef(null);
   const abortControllerRef = useRef(null);
   const pendingSubmissionRef = useRef(null);
+  const msgSeqRef = useRef(0);
+  const isMountedRef = useRef(true);
+  const cameraRequestIdRef = useRef(0);
+  const cameraPendingRef = useRef(false);
+  const lastFocusedElRef = useRef(null);
+  const cameraCloseBtnRef = useRef(null);
+  const cameraShutterBtnRef = useRef(null);
+  const savingIdsRef = useRef(new Set());
+
+  const nextMsgId = (prefix) => `${prefix}-${Date.now()}-${++msgSeqRef.current}`;
+  const isEmpty = messages.length === 0;
 
   useEffect(() => {
     setNavbar({
       left: (
-        <div className="pl-1.5">
+        <div className="flex items-center gap-1 pl-0.5 sm:pl-1.5">
+          <button
+            type="button"
+            onClick={() => navigate("/saved")}
+            aria-label="Back to saved palettes"
+            className="md:hidden w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text hover:bg-white/60 active:scale-95 transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
+          >
+            <ChevronLeft size={18} strokeWidth={2.2} />
+          </button>
           <BrandLockup onClick={() => navigate("/saved")} />
         </div>
       ),
@@ -92,10 +112,10 @@ export default function RoomChat() {
     }
   }, [messages, sending]);
 
-  useEffect(() => {
+  const syncTextareaHeight = useCallback(() => {
     const el = textareaRef.current;
     if (!el) return;
-    if (!inputText) {
+    if (!el.value) {
       el.style.height = "";
       el.style.overflowY = "hidden";
       return;
@@ -105,19 +125,58 @@ export default function RoomChat() {
     const nextHeight = Math.min(el.scrollHeight, maxHeight);
     el.style.height = `${nextHeight}px`;
     el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
-  }, [inputText]);
+  }, []);
+
+  useEffect(() => {
+    syncTextareaHeight();
+  }, [inputText, isEmpty, syncTextareaHeight]);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return undefined;
+
+    let lastWidth = el.clientWidth;
+    let observer = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const nextWidth = Math.round(entry.contentRect.width);
+        if (nextWidth !== lastWidth) {
+          lastWidth = nextWidth;
+          syncTextareaHeight();
+        }
+      });
+      observer.observe(el);
+    }
+
+    window.addEventListener("resize", syncTextareaHeight);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", syncTextareaHeight);
+    };
+  }, [syncTextareaHeight]);
 
   // Manage live camera MediaStream lifecycle cleanly
-  const stopCamera = () => {
+  const stopCamera = useCallback(() => {
+    cameraRequestIdRef.current += 1;
+    cameraPendingRef.current = false;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     setCameraOpen(false);
-  };
+  }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
+      cameraRequestIdRef.current += 1;
+      cameraPendingRef.current = false;
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
@@ -130,11 +189,10 @@ export default function RoomChat() {
   }, []);
 
   const startCamera = async () => {
+    if (cameraOpen || cameraPendingRef.current) return;
     setErrorBanner("");
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
+    lastFocusedElRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setErrorBanner(
@@ -143,31 +201,56 @@ export default function RoomChat() {
       return;
     }
 
+    cameraPendingRef.current = true;
+    const requestId = ++cameraRequestIdRef.current;
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      setCameraOpen(true);
-    } catch {
+      let stream;
       try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+      } catch (err) {
+        if (
+          err?.name === "NotAllowedError" ||
+          err?.name === "PermissionDeniedError" ||
+          err?.name === "SecurityError"
+        ) {
+          throw err;
+        }
         // Fallback to any available webcam if rear-facing constraints fail
-        const stream = await navigator.mediaDevices.getUserMedia({
+        stream = await navigator.mediaDevices.getUserMedia({
           video: true,
           audio: false,
         });
-        streamRef.current = stream;
-        setCameraOpen(true);
-      } catch {
-        setErrorBanner(
-          "Camera permission denied or unavailable. You can still upload a room photo."
-        );
+      }
+
+      if (!isMountedRef.current || cameraRequestIdRef.current !== requestId) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch {
+      if (!isMountedRef.current || cameraRequestIdRef.current !== requestId) {
+        return;
+      }
+      setErrorBanner(
+        "Camera permission denied or unavailable. You can still upload a room photo."
+      );
+    } finally {
+      if (cameraRequestIdRef.current === requestId) {
+        cameraPendingRef.current = false;
       }
     }
   };
 
-  // Attach MediaStream to full-screen video element & support Escape to close
+  // Attach MediaStream to full-screen video element, trap dialog focus, & support Escape to close
   useEffect(() => {
     if (!cameraOpen) return undefined;
 
@@ -176,19 +259,48 @@ export default function RoomChat() {
       videoRef.current.play().catch(() => {});
     }
 
+    const rafId = requestAnimationFrame(() => {
+      cameraShutterBtnRef.current?.focus();
+    });
+
     const onKeyDown = (e) => {
       if (e.key === "Escape") {
-        if (streamRef.current) {
-          streamRef.current.getTracks().forEach((t) => t.stop());
-          streamRef.current = null;
-        }
-        setCameraOpen(false);
+        e.preventDefault();
+        stopCamera();
+        return;
+      }
+      if (e.key === "Tab") {
+        const focusables = [cameraCloseBtnRef.current, cameraShutterBtnRef.current].filter(
+          Boolean
+        );
+        if (focusables.length === 0) return;
+        e.preventDefault();
+        const idx = focusables.indexOf(document.activeElement);
+        const nextIdx = e.shiftKey
+          ? idx <= 0
+            ? focusables.length - 1
+            : idx - 1
+          : idx === -1 || idx >= focusables.length - 1
+            ? 0
+            : idx + 1;
+        focusables[nextIdx]?.focus();
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [cameraOpen]);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("keydown", onKeyDown);
+      const prevFocused = lastFocusedElRef.current;
+      if (prevFocused && prevFocused.isConnected) {
+        requestAnimationFrame(() => {
+          if (prevFocused.isConnected) {
+            prevFocused.focus();
+          }
+        });
+      }
+    };
+  }, [cameraOpen, stopCamera]);
 
   const handleSnapFrame = () => {
     try {
@@ -219,7 +331,7 @@ export default function RoomChat() {
   };
 
   const handleSendMessage = async (overrideText = null, overrideImage = null) => {
-    if (sending) return;
+    if (sending || abortControllerRef.current) return;
 
     const textToSend = (overrideText !== null ? overrideText : inputText).trim();
     const imageToSend = overrideImage !== null ? overrideImage : stagedImage;
@@ -228,7 +340,7 @@ export default function RoomChat() {
 
     setErrorBanner("");
     const userMsg = {
-      id: `user-${Date.now()}`,
+      id: nextMsgId("user"),
       role: "user",
       text: textToSend || "Analyze this room photo and recommend the best Nigerian paint shades.",
       image: imageToSend || null,
@@ -263,14 +375,18 @@ export default function RoomChat() {
       setMessages((prev) => [
         ...prev,
         {
-          id: `ai-${Date.now()}`,
+          id: nextMsgId("ai"),
           role: "model",
           text: res.reply,
           recommendation: res.recommendation,
         },
       ]);
     } catch (err) {
-      if (err?.name === "AbortError" || controller.signal.aborted) {
+      if (
+        err?.name === "AbortError" ||
+        controller.signal.aborted ||
+        abortControllerRef.current !== controller
+      ) {
         return;
       }
       pendingSubmissionRef.current = null;
@@ -307,7 +423,10 @@ export default function RoomChat() {
   };
 
   const handleSaveRecommendation = async (msgId, rec) => {
-    if (!rec) return;
+    if (!rec) return null;
+    if (savedIds[msgId]) return savedIds[msgId];
+    if (savingIdsRef.current.has(msgId)) return null;
+    savingIdsRef.current.add(msgId);
     try {
       const saved = await saveColorMatch({
         user,
@@ -327,6 +446,8 @@ export default function RoomChat() {
       return saved;
     } catch {
       return null;
+    } finally {
+      savingIdsRef.current.delete(msgId);
     }
   };
 
@@ -365,7 +486,6 @@ export default function RoomChat() {
     setSavedIds({});
   };
 
-  const isEmpty = messages.length === 0;
   const canSend = !sending && Boolean(inputText.trim() || stagedImage);
   const showStarterTray = isEmpty && !inputText.trim() && !stagedImage && !sending;
 
@@ -399,7 +519,7 @@ export default function RoomChat() {
               type="button"
               onClick={() => setStagedImage(null)}
               aria-label="Remove photo"
-              className="w-6 h-6 rounded-full bg-white text-text-muted hover:text-red-500 border border-black/[0.06] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="w-6 h-6 rounded-full bg-white text-text-muted hover:text-red-500 border border-black/[0.06] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
             >
               <X size={13} />
             </button>
@@ -424,8 +544,9 @@ export default function RoomChat() {
             handleSendMessage();
           }
         }}
+        aria-label="Message Matchi AI"
         placeholder="Ask Matchi about your room..."
-        className="block w-full h-[48px] sm:h-[54px] min-h-[48px] sm:min-h-[54px] max-h-[140px] sm:max-h-[160px] bg-transparent px-4 sm:px-5 pt-3.5 pb-1.5 text-[16px] sm:text-[15px] leading-[1.45] font-body text-text placeholder:text-text-soft/90 focus:outline-none resize-none overflow-hidden break-words whitespace-pre-wrap scrollbar-none"
+        className="block w-full h-[48px] sm:h-[54px] min-h-[48px] sm:min-h-[54px] max-h-[140px] sm:max-h-[160px] bg-transparent px-4 sm:px-5 pt-3.5 pb-1.5 text-[16px] [@media(hover:hover)_and_(pointer:fine)]:text-[15px] leading-[1.45] font-body text-text placeholder:text-text-soft/90 focus:outline-none resize-none overflow-hidden break-words whitespace-pre-wrap scrollbar-none"
       />
 
       {/* Embedded Action Row Inside Chat Box */}
@@ -436,7 +557,7 @@ export default function RoomChat() {
             onClick={() => startCamera()}
             aria-label="Open live camera"
             title="Take a room photo"
-            className="h-9 px-3 rounded-full bg-bg/90 hover:bg-primary-soft/75 border border-black/[0.06] hover:border-primary/25 text-text-muted hover:text-primary flex items-center gap-1.5 font-heading text-xs font-medium transition-colors cursor-pointer"
+            className="h-9 px-3 rounded-full bg-bg/90 hover:bg-primary-soft/75 border border-black/[0.06] hover:border-primary/25 text-text-muted hover:text-primary flex items-center gap-1.5 font-heading text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
           >
             <Camera size={15} strokeWidth={2} className="shrink-0" />
             <span className="hidden sm:inline">Camera</span>
@@ -447,7 +568,7 @@ export default function RoomChat() {
             onClick={() => fileInputRef.current?.click()}
             aria-label="Upload room photo"
             title="Upload a room photo"
-            className="h-9 px-3 rounded-full bg-bg/90 hover:bg-primary-soft/75 border border-black/[0.06] hover:border-primary/25 text-text-muted hover:text-primary flex items-center gap-1.5 font-heading text-xs font-medium transition-colors cursor-pointer"
+            className="h-9 px-3 rounded-full bg-bg/90 hover:bg-primary-soft/75 border border-black/[0.06] hover:border-primary/25 text-text-muted hover:text-primary flex items-center gap-1.5 font-heading text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
           >
             <ImagePlus size={15} strokeWidth={2} className="shrink-0" />
             <span className="hidden sm:inline">Photo</span>
@@ -461,7 +582,7 @@ export default function RoomChat() {
                 onClick={handleResetChat}
                 aria-label="New chat"
                 title="Start fresh chat"
-                className="h-9 px-2.5 sm:px-3 rounded-full bg-transparent hover:bg-bg border border-transparent hover:border-black/[0.06] text-text-muted hover:text-text flex items-center gap-1.5 font-heading text-xs font-medium transition-colors cursor-pointer"
+                className="h-9 px-2.5 sm:px-3 rounded-full bg-transparent hover:bg-bg border border-transparent hover:border-black/[0.06] text-text-muted hover:text-text flex items-center gap-1.5 font-heading text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
               >
                 <RotateCcw size={14} strokeWidth={2} className="shrink-0" />
                 <span className="hidden sm:inline">New</span>
@@ -481,7 +602,7 @@ export default function RoomChat() {
             }}
             aria-label="Stop response"
             title="Stop generating"
-            className="w-9 h-9 rounded-full bg-[#1B1816] hover:bg-[#2F2A27] text-white shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition-all cursor-pointer"
+            className="w-9 h-9 rounded-full bg-[#1B1816] hover:bg-[#2F2A27] text-white shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2"
           >
             <span className="w-3 h-3 rounded-[2.5px] bg-white block" />
           </button>
@@ -491,7 +612,7 @@ export default function RoomChat() {
             type="submit"
             disabled={!canSend}
             aria-label="Send message"
-            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all ${
+            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2 ${
               canSend
                 ? "btn-terracotta text-white active:scale-95 cursor-pointer"
                 : "bg-black/[0.06] text-text-soft/70 cursor-not-allowed"
@@ -516,8 +637,9 @@ export default function RoomChat() {
               <button
                 key={item.label}
                 type="button"
+                disabled={sending}
                 onClick={() => handleSendMessage(item.prompt)}
-                className="px-2.5 py-1 rounded-full bg-white/90 hover:bg-primary-soft/75 border border-black/[0.07] hover:border-primary/30 font-body text-[11.5px] sm:text-xs text-text-muted hover:text-primary transition-all cursor-pointer"
+                className="px-2.5 py-1 rounded-full bg-white/90 hover:bg-primary-soft/75 border border-black/[0.07] hover:border-primary/30 font-body text-[11.5px] sm:text-xs text-text-muted hover:text-primary transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
               >
                 {item.label}
               </button>
@@ -539,10 +661,20 @@ export default function RoomChat() {
         className="hidden"
       />
 
-      {isEmpty ? (
-        /* MINIMAL CENTERED EMPTY STATE (Mobile + Desktop Single Column) */
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 flex flex-col justify-center pb-[max(1.5rem,env(safe-area-inset-bottom))] scrollbar-none">
-          <div className="w-full max-w-[700px] mx-auto my-auto py-6">
+      {/* Unified layout tree — keeps Slot 2 (composerCard) mounted across isEmpty flips */}
+      <div
+        className={
+          isEmpty
+            ? "flex-1 min-h-0 flex flex-col w-full mx-auto overflow-y-auto px-4 sm:px-6 scrollbar-none"
+            : "flex-1 min-h-0 flex flex-col w-full max-w-[760px] mx-auto overflow-hidden"
+        }
+      >
+        {/* Slot 0: Top flexible spacer (empty state only) */}
+        {isEmpty ? <div className="flex-1 min-h-[24px]" aria-hidden="true" /> : null}
+
+        {/* Slot 1: Empty Hero OR Scrollable Messages Stream */}
+        {isEmpty ? (
+          <div className="w-full max-w-[700px] mx-auto shrink-0 pt-2">
             <div className="text-center mb-6 sm:mb-7">
               <MatchiMark size={52} className="mx-auto mb-3" />
               <h1 className="font-title text-[30px] sm:text-[40px] lg:text-[44px] font-black text-text leading-[1.06] tracking-tight">
@@ -552,25 +684,18 @@ export default function RoomChat() {
                 Snap your space. Find your shade.
               </p>
             </div>
-
-            {errorBanner && (
-              <div className="mb-3.5 p-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm font-body flex items-start gap-2">
-                <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                <span>{errorBanner}</span>
-              </div>
-            )}
-
-            {composerCard}
           </div>
-        </div>
-      ) : (
-        /* FOCUSED SINGLE-COLUMN ACTIVE THREAD (Zero redundant top sub-header) */
-        <div className="flex-1 min-h-0 flex flex-col w-full max-w-[760px] mx-auto overflow-hidden">
-          {/* Scrollable Messages Stream */}
+        ) : (
           <div
             ref={messagesContainerRef}
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions text"
+            aria-busy={sending}
+            aria-label="Matchi AI conversation"
             className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-2 pb-4 space-y-5 scrollbar-none"
           >
+            <h1 className="sr-only">Matchi AI Chat</h1>
             {messages.map((msg) => {
               const isUser = msg.role === "user";
               const rec = msg.recommendation;
@@ -643,12 +768,15 @@ export default function RoomChat() {
 
                           <button
                             type="button"
+                            disabled={isSaved}
+                            aria-pressed={isSaved}
+                            aria-label={isSaved ? "Palette saved" : "Save palette"}
+                            title={isSaved ? "Saved to your palettes" : "Save palette"}
                             onClick={() => handleSaveRecommendation(msg.id, rec)}
-                            aria-label="Save palette"
-                            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 ${
                               isSaved
-                                ? "bg-secondary text-white"
-                                : "bg-surface-alt text-text-muted hover:text-primary"
+                                ? "bg-secondary text-white cursor-default"
+                                : "bg-surface-alt text-text-muted hover:text-primary cursor-pointer"
                             }`}
                           >
                             {isSaved ? <Check size={15} strokeWidth={3} /> : <Bookmark size={15} />}
@@ -676,7 +804,7 @@ export default function RoomChat() {
                         <button
                           type="button"
                           onClick={() => handleOpenResults(msg.id, rec)}
-                          className="w-full h-10 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] text-white font-button text-[10.5px] font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
+                          className="w-full h-10 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] text-white font-button text-[10.5px] font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2"
                         >
                           <Palette size={14} />
                           <span>Open Mixing Slip &amp; Share PNG</span>
@@ -690,8 +818,8 @@ export default function RoomChat() {
             })}
 
             {sending && (
-              <div className="flex items-start gap-2.5">
-                <MatchiMark size={24} className="mt-1.5 shrink-0 animate-pulse" />
+              <div role="status" aria-live="polite" className="flex items-start gap-2.5">
+                <MatchiMark size={26} className="mt-1 shrink-0 animate-pulse" />
                 <div className="bg-white/92 border border-white rounded-[20px] rounded-bl-md px-4 py-3 shadow-xs flex items-center gap-2 text-text-muted">
                   <span className="font-body text-xs lg:text-sm">
                     Matchi is matching shades…
@@ -699,27 +827,47 @@ export default function RoomChat() {
                 </div>
               </div>
             )}
-
-            {errorBanner && (
-              <div className="p-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs lg:text-sm font-body flex items-start gap-2">
-                <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                <span>{errorBanner}</span>
-              </div>
-            )}
           </div>
+        )}
 
-          {/* Pinned Unified Composer Slot */}
-          <div className="shrink-0 px-3.5 sm:px-6 pt-2 pb-[max(0.9rem,env(safe-area-inset-bottom))] lg:pb-5">
-            {composerCard}
-          </div>
+        {/* Slot 2: Always-mounted Composer & Visible Error Alert */}
+        <div
+          className={
+            isEmpty
+              ? "w-full max-w-[700px] mx-auto shrink-0"
+              : "shrink-0 px-3.5 sm:px-6 pt-2 pb-[max(0.9rem,env(safe-area-inset-bottom))] lg:pb-5"
+          }
+        >
+          {errorBanner && (
+            <div
+              role="alert"
+              className="mb-2.5 sm:mb-3 p-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm font-body flex items-start gap-2"
+            >
+              <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{errorBanner}</span>
+            </div>
+          )}
+
+          {composerCard}
         </div>
-      )}
+
+        {/* Slot 3: Bottom flexible spacer (empty state only) */}
+        {isEmpty ? (
+          <div
+            className="flex-1 min-h-[max(1.5rem,env(safe-area-inset-bottom))]"
+            aria-hidden="true"
+          />
+        ) : null}
+      </div>
 
       {/* UNIFIED FULL-SCREEN CAMERA OVERLAY (Mobile + Desktop) */}
       {cameraOpen &&
         createPortal(
           <div
             data-testid="fullscreen-camera"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Live room camera"
             className="fixed inset-0 z-[200] w-screen h-[100dvh] bg-black overflow-hidden select-none"
           >
             <video
@@ -732,20 +880,22 @@ export default function RoomChat() {
 
             {/* Exit button — only top control */}
             <button
+              ref={cameraCloseBtnRef}
               type="button"
               onClick={stopCamera}
               aria-label="Close camera"
-              className="absolute top-[max(1.25rem,env(safe-area-inset-top))] right-5 z-10 w-11 h-11 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-md border border-white/25 text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+              className="absolute top-[max(1.25rem,env(safe-area-inset-top))] right-5 z-10 w-11 h-11 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-md border border-white/25 text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               <X size={21} strokeWidth={2.2} />
             </button>
 
             {/* Round white click shutter — only bottom control */}
             <button
+              ref={cameraShutterBtnRef}
               type="button"
               onClick={handleSnapFrame}
               aria-label="Take photo"
-              className="group absolute bottom-[max(2.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-10 w-[76px] h-[76px] rounded-full border-[4px] border-white p-[5px] bg-black/15 shadow-[0_8px_28px_rgba(0,0,0,0.45)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+              className="group absolute bottom-[max(2.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-10 w-[76px] h-[76px] rounded-full border-[4px] border-white p-[5px] bg-black/15 shadow-[0_8px_28px_rgba(0,0,0,0.45)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-black"
             >
               <span className="w-full h-full rounded-full bg-white group-hover:bg-white/92 group-active:scale-90 transition-transform" />
             </button>

@@ -34,7 +34,11 @@ export function BrandLockup({ light = false, onClick }) {
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className="flex items-center gap-1.5 px-1 lg:px-1.5 cursor-pointer select-none whitespace-nowrap shrink-0"
+      className={`flex items-center gap-1.5 px-1 lg:px-1.5 select-none whitespace-nowrap shrink-0 ${
+        onClick
+          ? "cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
+          : ""
+      }`}
     >
       <BrandMark light={light} />
       <span
@@ -59,7 +63,7 @@ export function GlassAccountChip({ showLabelWhenGuest = false }) {
         type="button"
         onClick={() => navigate("/profile")}
         aria-label="Your profile"
-        className="w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num font-extrabold text-xs lg:text-[13px] flex items-center justify-center shrink-0 border-[1.5px] border-white/95 shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
+        className="w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num font-extrabold text-xs lg:text-[13px] flex items-center justify-center shrink-0 border-[1.5px] border-white/95 shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 focus-visible:ring-offset-2"
       >
         {initials}
       </button>
@@ -71,7 +75,7 @@ export function GlassAccountChip({ showLabelWhenGuest = false }) {
       <button
         type="button"
         onClick={() => navigate("/auth")}
-        className="liquid-glass-orb h-9 lg:h-10 px-2.5 lg:px-3 xl:px-4 rounded-full flex items-center gap-1.5 font-heading text-xs xl:text-[13.5px] font-semibold text-text whitespace-nowrap shrink-0 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+        className="liquid-glass-orb h-9 lg:h-10 px-2.5 lg:px-3 xl:px-4 rounded-full flex items-center gap-1.5 font-heading text-xs xl:text-[13.5px] font-semibold text-text whitespace-nowrap shrink-0 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
       >
         <User size={15} strokeWidth={2} className="shrink-0" />
         <span className="whitespace-nowrap leading-none">Sign In</span>
@@ -84,7 +88,7 @@ export function GlassAccountChip({ showLabelWhenGuest = false }) {
       type="button"
       onClick={() => navigate("/auth")}
       aria-label="Sign in"
-      className="liquid-glass-orb w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center shrink-0 text-text hover:scale-105 active:scale-95 transition-all cursor-pointer"
+      className="liquid-glass-orb w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center shrink-0 text-text hover:scale-105 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
     >
       <User size={16} strokeWidth={2} />
     </button>
@@ -141,7 +145,8 @@ function DesktopNavLinks() {
             key={item.path}
             type="button"
             onClick={() => navigate(item.path)}
-            className={`px-2.5 xl:px-3.5 py-2 rounded-full flex items-center justify-center flex-nowrap gap-1.5 font-heading text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+            aria-current={active ? "page" : undefined}
+            className={`px-2.5 xl:px-3.5 py-2 rounded-full flex items-center justify-center flex-nowrap gap-1.5 font-heading text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 ${
               active
                 ? "liquid-glass-tab-active text-primary"
                 : "text-text-muted hover:text-text hover:bg-white/50"
@@ -180,7 +185,7 @@ function DesktopNewMatchButton() {
         resetQuiz();
         navigate("/step1-room");
       }}
-      className="hidden md:flex items-center justify-center flex-nowrap gap-1 lg:gap-1.5 px-2.5 lg:px-3 xl:px-4 py-2 rounded-full btn-terracotta text-white font-button text-[10px] lg:text-[10.5px] xl:text-[11px] font-bold tracking-[0.05em] lg:tracking-[0.06em] uppercase whitespace-nowrap shrink-0 active:scale-95 transition-all cursor-pointer"
+      className="hidden md:flex items-center justify-center flex-nowrap gap-1 lg:gap-1.5 px-2.5 lg:px-3 xl:px-4 py-2 rounded-full btn-terracotta text-white font-button text-[10px] lg:text-[10.5px] xl:text-[11px] font-bold tracking-[0.05em] lg:tracking-[0.06em] uppercase whitespace-nowrap shrink-0 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2"
     >
       <Plus size={13} strokeWidth={2.5} className="shrink-0 lg:w-[14px] lg:h-[14px]" />
       <span className="whitespace-nowrap leading-none">New Match</span>
@@ -196,7 +201,7 @@ function NavBar({ left, right, hidden = false, dark = false }) {
   if (hidden) return null;
 
   return (
-    <header className="px-3.5 sm:px-6 lg:px-8 pt-2.5 sm:pt-4 pb-1.5 sm:pb-2.5 relative z-30 shrink-0">
+    <header className="px-3.5 sm:px-6 lg:px-8 pt-[max(0.625rem,env(safe-area-inset-top))] sm:pt-4 pb-1.5 sm:pb-2.5 relative z-30 shrink-0">
       <nav
         aria-label="Top Navigation"
         className={`max-w-6xl mx-auto flex items-center justify-between gap-1.5 lg:gap-2 xl:gap-4 px-2 sm:px-3 lg:px-3.5 py-1.5 lg:py-2 rounded-full relative transition-all duration-300 ${

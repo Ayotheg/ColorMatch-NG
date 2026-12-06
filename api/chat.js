@@ -74,18 +74,38 @@ export default async function handler(req, res) {
     });
   }
 
+  const upstreamController = new AbortController();
+  const handleDisconnect = () => {
+    if (!res.writableEnded) {
+      upstreamController.abort();
+    }
+  };
+  req.on?.("aborted", handleDisconnect);
+  res.on?.("close", handleDisconnect);
+
   try {
-    const result = await callGeminiChat(systemPrompt, messages, geminiKey);
+    const result = await callGeminiChat(
+      systemPrompt,
+      messages,
+      geminiKey,
+      upstreamController.signal
+    );
     return res.status(200).json(result);
   } catch (err) {
+    if (err?.name === "AbortError" || upstreamController.signal.aborted) {
+      return res.writableEnded ? undefined : res.status(499).end();
+    }
     console.error("[/api/chat] Error:", err);
     return res.status(502).json({
       error: err?.message || "Failed to generate AI chat response. Please try again.",
     });
+  } finally {
+    req.off?.("aborted", handleDisconnect);
+    res.off?.("close", handleDisconnect);
   }
 }
 
-async function callGeminiChat(systemPrompt, messages, apiKey) {
+async function callGeminiChat(systemPrompt, messages, apiKey, signal) {
   const configuredModel = process.env.GEMINI_MODEL?.trim();
   const model =
     !configuredModel || configuredModel === "gemini-2.5-flash"
@@ -148,6 +168,7 @@ async function callGeminiChat(systemPrompt, messages, apiKey) {
       contents,
       generationConfig,
     }),
+    signal,
   });
 
   const data = await response.json();

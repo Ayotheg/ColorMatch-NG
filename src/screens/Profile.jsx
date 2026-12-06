@@ -98,7 +98,7 @@ export default function Profile() {
                 <button
                   type="button"
                   onClick={cycleBrand}
-                  className="w-full px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between border-b border-black/5 hover:bg-black/[0.02] transition-colors text-left cursor-pointer"
+                  className="w-full px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between border-b border-black/5 hover:bg-black/[0.02] transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
                 >
                   <div>
                     <div className="font-heading text-[13.5px] lg:text-[15.5px] font-semibold text-text">
@@ -115,10 +115,16 @@ export default function Profile() {
 
                 <div className="px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between border-b border-black/5">
                   <div>
-                    <div className="font-heading text-[13.5px] lg:text-[15.5px] font-semibold text-text">
+                    <div
+                      id="auto-save-label"
+                      className="font-heading text-[13.5px] lg:text-[15.5px] font-semibold text-text"
+                    >
                       Auto-Save Results
                     </div>
-                    <div className="font-body text-[11.5px] lg:text-[13px] text-text-muted mt-0.5">
+                    <div
+                      id="auto-save-desc"
+                      className="font-body text-[11.5px] lg:text-[13px] text-text-muted mt-0.5"
+                    >
                       Store every match in your history
                     </div>
                   </div>
@@ -126,8 +132,10 @@ export default function Profile() {
                     type="button"
                     role="switch"
                     aria-checked={profile.auto_save}
+                    aria-labelledby="auto-save-label"
+                    aria-describedby="auto-save-desc"
                     onClick={() => updateProfile({ auto_save: !profile.auto_save })}
-                    className={`w-12 h-7 rounded-full p-0.5 transition-colors cursor-pointer flex items-center ${
+                    className={`w-12 h-7 rounded-full p-0.5 transition-colors cursor-pointer flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 ${
                       profile.auto_save ? "bg-secondary justify-end" : "bg-border justify-start"
                     }`}
                   >
@@ -138,7 +146,7 @@ export default function Profile() {
                 <button
                   type="button"
                   onClick={handleExport}
-                  className="w-full px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between hover:bg-black/[0.02] transition-colors text-left cursor-pointer"
+                  className="w-full px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between hover:bg-black/[0.02] transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
                 >
                   <div className="flex items-center gap-3">
                     <Download size={18} className="text-text-muted" />
@@ -171,7 +179,7 @@ export default function Profile() {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="w-full lg:w-auto lg:px-8 h-12 lg:h-[52px] rounded-full bg-[#FFF7F6] border border-[#B4473A]/20 text-[#B4473A] font-heading text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#FEECE9] active:scale-[0.98] transition-all cursor-pointer"
+                  className="w-full lg:w-auto lg:px-8 h-12 lg:h-[52px] rounded-full bg-[#FFF7F6] border border-[#B4473A]/20 text-[#B4473A] font-heading text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#FEECE9] active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B4473A]/55 focus-visible:ring-offset-2"
                 >
                   <LogOut size={16} />
                   <span>Sign Out</span>
@@ -180,7 +188,7 @@ export default function Profile() {
                 <button
                   type="button"
                   onClick={() => navigate("/auth")}
-                  className="w-full lg:w-auto lg:px-10 h-12 lg:h-[52px] rounded-full btn-terracotta text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                  className="w-full lg:w-auto lg:px-10 h-12 lg:h-[52px] rounded-full btn-terracotta text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2"
                 >
                   <LogIn size={16} />
                   <span>Sign In or Create Account</span>

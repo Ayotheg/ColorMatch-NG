@@ -152,7 +152,7 @@ export function MaltSupportCard({ className = "" }) {
       href={BUY_ME_A_MALT_URL}
       target="_blank"
       rel="noopener noreferrer"
-      className={`w-full px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between gap-3 hover:bg-[#FDF5EA]/60 transition-colors text-left group ${className}`}
+      className={`w-full px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between gap-3 hover:bg-[#FDF5EA]/60 transition-colors text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 ${className}`}
     >
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FBEBD9] to-[#F4D5B2] border border-[#D96518]/20 flex items-center justify-center shrink-0">
