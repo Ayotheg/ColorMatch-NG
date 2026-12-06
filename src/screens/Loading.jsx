@@ -113,7 +113,7 @@ export default function Loading() {
       </div>
 
       <p className="font-num text-[11.5px] font-semibold text-text-soft">
-        Powered by Gemini AI · {user ? "Auto-saving to Supabase" : "Ready in seconds"}
+        Powered by Gemini AI · {user ? "Auto-saving to your account" : "Ready in seconds"}
       </p>
     </div>
   );

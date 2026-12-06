@@ -1108,7 +1108,7 @@ export default function Auth() {
                         <p className="font-body text-[11.5px] text-white/70 bg-white/8 border border-white/12 rounded-xl px-3.5 py-2.5 text-left leading-relaxed">
                           {legalNote === "terms"
                             ? "ColorMatch NG provides AI-assisted Nigerian paint shade guidance. Always test a sample pot in your room’s natural light before full-wall application."
-                            : "We store only your profile name, email, and saved paint palettes in Supabase to sync across your devices. We never sell your data."}
+                            : "We store only your profile name, email, and saved paint palettes securely to sync across your devices. We never sell your data."}
                         </p>
                       )}
                     </div>
