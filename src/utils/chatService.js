@@ -153,7 +153,7 @@ export function captureVideoFrame(videoEl, maxDim = 1024, quality = 0.84) {
 /**
  * Send multimodal room chat messages to /api/chat (with local Vite dev fallback if 404).
  */
-export async function sendRoomChat({ messages, brand }) {
+export async function sendRoomChat({ messages, brand, signal }) {
   const systemPrompt = buildChatSystemPrompt(brand);
 
   const wireMessages = messages.map((m) => ({
@@ -169,6 +169,7 @@ export async function sendRoomChat({ messages, brand }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ systemPrompt, messages: wireMessages }),
+      signal,
     });
 
     const contentType = res.headers.get("content-type") || "";
@@ -191,6 +192,9 @@ export async function sendRoomChat({ messages, brand }) {
       throw new Error(`Server error (${res.status}). Please try again.`);
     }
   } catch (err) {
+    if (err?.name === "AbortError" || signal?.aborted) {
+      throw err;
+    }
     if (!endpointMissing) {
       throw err;
     }
@@ -237,6 +241,7 @@ export async function sendRoomChat({ messages, brand }) {
       contents,
       generationConfig,
     }),
+    signal,
   });
 
   const data = await response.json();

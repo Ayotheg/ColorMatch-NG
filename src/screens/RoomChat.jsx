@@ -70,6 +70,8 @@ export default function RoomChat() {
   const fileInputRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const textareaRef = useRef(null);
+  const abortControllerRef = useRef(null);
+  const pendingSubmissionRef = useRef(null);
 
   useEffect(() => {
     setNavbar({
@@ -119,6 +121,10 @@ export default function RoomChat() {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
+      }
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
       }
     };
   }, []);
@@ -228,6 +234,14 @@ export default function RoomChat() {
       image: imageToSend || null,
     };
 
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    pendingSubmissionRef.current = {
+      id: userMsg.id,
+      text: textToSend,
+      image: imageToSend || null,
+    };
+
     const nextHistory = [...messages, userMsg];
     setMessages(nextHistory);
     setInputText("");
@@ -238,8 +252,14 @@ export default function RoomChat() {
       const res = await sendRoomChat({
         messages: nextHistory,
         brand: profile.preferred_brand || "Finecoat / Shield",
+        signal: controller.signal,
       });
 
+      if (controller.signal.aborted || abortControllerRef.current !== controller) {
+        return;
+      }
+
+      pendingSubmissionRef.current = null;
       setMessages((prev) => [
         ...prev,
         {
@@ -250,9 +270,39 @@ export default function RoomChat() {
         },
       ]);
     } catch (err) {
+      if (err?.name === "AbortError" || controller.signal.aborted) {
+        return;
+      }
+      pendingSubmissionRef.current = null;
       setErrorBanner(err?.message || "AI could not respond right now. Please try again.");
     } finally {
-      setSending(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setSending(false);
+      }
+    }
+  };
+
+  const handleStopGeneration = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setSending(false);
+    setErrorBanner("");
+
+    const pending = pendingSubmissionRef.current;
+    pendingSubmissionRef.current = null;
+
+    if (pending) {
+      setMessages((prev) => prev.filter((m) => m.id !== pending.id));
+      if (!inputText.trim() && !stagedImage) {
+        if (pending.text) setInputText(pending.text);
+        if (pending.image) setStagedImage(pending.image);
+      }
+      requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+      });
     }
   };
 
@@ -302,6 +352,12 @@ export default function RoomChat() {
   };
 
   const handleResetChat = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    pendingSubmissionRef.current = null;
+    setSending(false);
     setMessages([]);
     setInputText("");
     setStagedImage(null);
@@ -414,18 +470,36 @@ export default function RoomChat() {
           )}
         </div>
 
-        <button
-          type="submit"
-          disabled={!canSend}
-          aria-label="Send message"
-          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all ${
-            canSend
-              ? "btn-terracotta text-white active:scale-95 cursor-pointer"
-              : "bg-black/[0.06] text-text-soft/70 cursor-not-allowed"
-          }`}
-        >
-          <ArrowUp size={17} strokeWidth={2.4} />
-        </button>
+        {sending ? (
+          <button
+            key="stop-response-btn"
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              handleStopGeneration();
+            }}
+            aria-label="Stop response"
+            title="Stop generating"
+            className="w-9 h-9 rounded-full bg-[#1B1816] hover:bg-[#2F2A27] text-white shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition-all cursor-pointer"
+          >
+            <span className="w-3 h-3 rounded-[2.5px] bg-white block" />
+          </button>
+        ) : (
+          <button
+            key="send-message-btn"
+            type="submit"
+            disabled={!canSend}
+            aria-label="Send message"
+            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all ${
+              canSend
+                ? "btn-terracotta text-white active:scale-95 cursor-pointer"
+                : "bg-black/[0.06] text-text-soft/70 cursor-not-allowed"
+            }`}
+          >
+            <ArrowUp size={17} strokeWidth={2.4} />
+          </button>
+        )}
       </div>
 
       {/* Integrated Try Asking Tray Inside Chat Box */}
