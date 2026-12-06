@@ -50,6 +50,8 @@ function buildChatResponseSchema(primaryEnumIds, pairingEnumIds) {
             },
           },
           reason: { type: "STRING" },
+          pairingWhy: { type: "STRING" },
+          painterTip: { type: "STRING" },
         },
       },
     },

@@ -782,20 +782,26 @@ export default function RoomChat() {
 
                         {/* Pairings Pills */}
                         <div className="flex flex-wrap gap-1.5 mb-3">
-                          {(rec.pairings || []).map((p, idx) => (
-                            <div
-                              key={idx}
-                              className="inline-flex items-center gap-1.5 bg-bg border border-border/80 py-1 pl-1.5 pr-2.5 rounded-full"
-                            >
-                              <span
-                                className="w-3.5 h-3.5 rounded-full border border-black/15"
-                                style={{ backgroundColor: p.hex || "#F8F8F5" }}
-                              />
-                              <span className="font-num text-[10.5px] font-bold text-text-muted">
-                                {p.use}: {p.name} ({p.code})
-                              </span>
-                            </div>
-                          ))}
+                          {(rec.pairings || []).map((p, idx) => {
+                            const rawUse = String(p.use || "").trim();
+                            const displayUse = /^accent(\s+wall)?$/i.test(rawUse)
+                              ? "1 Standout Wall"
+                              : rawUse || "Pairing";
+                            return (
+                              <div
+                                key={idx}
+                                className="inline-flex items-center gap-1.5 bg-bg border border-border/80 py-1 pl-1.5 pr-2.5 rounded-full"
+                              >
+                                <span
+                                  className="w-3.5 h-3.5 rounded-full border border-black/15"
+                                  style={{ backgroundColor: p.hex || "#F8F8F5" }}
+                                />
+                                <span className="font-num text-[10.5px] font-bold text-text-muted">
+                                  {displayUse}: {p.name} ({p.code})
+                                </span>
+                              </div>
+                            );
+                          })}
                         </div>
 
                         {rec.primary.shopNote && (
@@ -813,7 +819,7 @@ export default function RoomChat() {
                           className="w-full h-10 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] text-white font-button text-[10.5px] font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2"
                         >
                           <Palette size={14} />
-                          <span>Open Mixing Slip &amp; Share PNG</span>
+                          <span>View Room Preview &amp; Shop List</span>
                           <ArrowUpRight size={14} />
                         </button>
                       </div>

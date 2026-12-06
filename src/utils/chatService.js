@@ -207,6 +207,8 @@ function buildLocalChatSchema(primaryIds, pairingIds) {
             },
           },
           reason: { type: "STRING" },
+          pairingWhy: { type: "STRING" },
+          painterTip: { type: "STRING" },
         },
       },
     },

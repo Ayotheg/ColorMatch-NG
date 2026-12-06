@@ -288,6 +288,380 @@ export function resolveCatalogShade(
   });
 }
 
+// ─── PAIRING SCIENCE & PLAIN-ENGLISH HOMEOWNER GUIDES ──────────────────────
+
+export function getBrightnessLabel(lrv = 50) {
+  const val = Number(lrv);
+  const safeLrv = Number.isFinite(val) ? val : 50;
+  if (safeLrv >= 74) {
+    return {
+      tag: "Bright & Airy",
+      hint: "Reflects daylight strongly — helps smaller or dim rooms feel open.",
+    };
+  }
+  if (safeLrv >= 50) {
+    return {
+      tag: "Light & Balanced",
+      hint: "Bright and welcoming without feeling harsh or stark.",
+    };
+  }
+  if (safeLrv >= 28) {
+    return {
+      tag: "Soft Mid-Tone",
+      hint: "Adds cozy warmth and hides everyday dust or scuffs well.",
+    };
+  }
+  if (safeLrv >= 14) {
+    return {
+      tag: "Rich & Deep",
+      hint: "Strong personality — looks best balanced with lighter walls or white ceilings.",
+    };
+  }
+  return {
+    tag: "Bold Dark Tone",
+    hint: "High-drama depth — best used on 1 standout wall, lower bands, or gates.",
+  };
+}
+
+export function scorePairingHarmony(
+  primaryShade,
+  candidateShade,
+  { isExterior = false, style = "balanced" } = {}
+) {
+  if (!primaryShade || !candidateShade) return -999;
+  if (candidateShade.id === primaryShade.id) return -999;
+  if (candidateShade.id === "int-bw") return -999;
+  if (!isExterior && candidateShade.id === "int-bb" && style !== "bold") return -999;
+
+  const primaryHex = sanitizeHex(primaryShade.hex) || "#71B5B8";
+  const candidateHex = sanitizeHex(candidateShade.hex) || "#EAD8A4";
+  const pLrv = Number.isFinite(Number(primaryShade.lrv))
+    ? Number(primaryShade.lrv)
+    : rgbToLrv(hexToRgb(primaryHex));
+  const cLrv = Number.isFinite(Number(candidateShade.lrv))
+    ? Number(candidateShade.lrv)
+    : rgbToLrv(hexToRgb(candidateHex));
+
+  const dE = oklabDeltaE(primaryHex, candidateHex);
+  const lrvGap = Math.abs(pLrv - cLrv);
+
+  const pLch = oklabToOklch(rgbToOklab(hexToRgb(primaryHex)));
+  const cLch = oklabToOklch(rgbToOklab(hexToRgb(candidateHex)));
+  const C = cLch.C;
+  let hueDiff = Math.abs(pLch.h - cLch.h);
+  if (hueDiff > 180) hueDiff = 360 - hueDiff;
+
+  const pTemp = getTempBucket(primaryShade.undertone || classifyUndertone(hexToRgb(primaryHex)));
+  const cTemp = getTempBucket(candidateShade.undertone || classifyUndertone(hexToRgb(candidateHex)));
+
+  let score = 0;
+
+  // Heavy penalty on muddy near-identical tones so two similar shades never fight awkwardly
+  if (dE < 12 || lrvGap < 12) {
+    score -= 45;
+  }
+
+  // Directional lightness contrast
+  if (pLrv >= 55) {
+    if (cLrv <= pLrv - 16) {
+      score += 22;
+      if (cLrv >= 10 && cLrv <= 48) score += 10;
+    }
+  } else if (pLrv < 45) {
+    if (cLrv >= 58) score += 30;
+    if (cLrv < 28) score -= 30;
+  }
+
+  // Style preference scoring
+  if (style === "safe") {
+    if (cTemp === pTemp || cTemp === "neutral" || pTemp === "neutral") score += 24;
+    else score -= 6;
+    if (C <= 0.11) score += 16;
+    if (lrvGap >= 16 && lrvGap <= 52) score += 22;
+    if (C > 0.15) score -= 18;
+  } else if (style === "bold") {
+    if (lrvGap >= 28 && dE >= 22) score += 28;
+    if (C >= 0.06 && C <= 0.19) score += 18;
+    if (hueDiff >= 65 && hueDiff <= 170) score += 18;
+  } else {
+    if (lrvGap >= 20 && lrvGap <= 62) score += 24;
+    if (dE >= 15 && dE <= 48) score += 20;
+    if (cTemp === pTemp || cTemp === "neutral" || pTemp === "neutral") score += 18;
+    else if (hueDiff >= 50) score += 8;
+  }
+
+  // Exterior Nigerian facade practicality
+  if (isExterior) {
+    if (pLrv >= 50 && cLrv >= 10 && cLrv <= 44) score += 16;
+    if (pLrv < 50 && (cLrv >= 58 || ["tex-17-01", "tex-17-00", "tex-17-04"].includes(candidateShade.id))) {
+      score += 18;
+    }
+    if (candidateShade.tags?.includes("popular")) score += 4;
+  } else if (style !== "bold" && candidateShade.tags?.includes("popular")) {
+    score += 3;
+  }
+
+  return score;
+}
+
+export function describePairingRelationship(
+  primaryShade,
+  pairingShade,
+  { isExterior = false } = {}
+) {
+  if (!primaryShade || !pairingShade) {
+    return {
+      harmonyTag: "Balanced Contrast",
+      harmonyExplanation: "Chosen to give clean visual separation from the main walls.",
+    };
+  }
+
+  const primaryHex = sanitizeHex(primaryShade.hex) || "#71B5B8";
+  const pairingHex = sanitizeHex(pairingShade.hex) || "#EAD8A4";
+  const pLrv = Number.isFinite(Number(primaryShade.lrv))
+    ? Number(primaryShade.lrv)
+    : rgbToLrv(hexToRgb(primaryHex));
+  const sLrv = Number.isFinite(Number(pairingShade.lrv))
+    ? Number(pairingShade.lrv)
+    : rgbToLrv(hexToRgb(pairingHex));
+
+  const pTemp = getTempBucket(primaryShade.undertone || classifyUndertone(hexToRgb(primaryHex)));
+  const cTemp = getTempBucket(pairingShade.undertone || classifyUndertone(hexToRgb(pairingHex)));
+  const surfaceText = isExterior ? "lower bands and pillars" : "1 standout wall";
+
+  if (pLrv >= 55 && sLrv <= pLrv - 16) {
+    return {
+      harmonyTag: "Deep-on-Light Contrast",
+      harmonyExplanation: `${pairingShade.name} adds crisp depth against light ${primaryShade.name} main walls, making ${surfaceText} pop without darkening the whole space.`,
+    };
+  }
+  if (pLrv < 50 && sLrv >= 55) {
+    return {
+      harmonyTag: "Light-on-Deep Balance",
+      harmonyExplanation: `Light ${pairingShade.name} lifts deeper ${primaryShade.name} surfaces and reflects daylight so the space stays balanced and open.`,
+    };
+  }
+  if (pTemp === cTemp || cTemp === "neutral" || pTemp === "neutral") {
+    const tempWord = cTemp === "neutral" ? (pTemp === "neutral" ? "balanced" : pTemp) : cTemp;
+    return {
+      harmonyTag: "Soft Tonal Harmony",
+      harmonyExplanation: `Both ${primaryShade.name} and ${pairingShade.name} share calm ${tempWord} undertones with clean light-to-dark separation for a natural, cozy look.`,
+    };
+  }
+  return {
+    harmonyTag: "Warm & Cool Balance",
+    harmonyExplanation: `Pairing ${primaryShade.name} (${pTemp}) with ${pairingShade.name} (${cTemp}) keeps the palette lively so neither warm nor cool tones take over.`,
+  };
+}
+
+export function getRecommendedPairings(
+  primaryShade,
+  { isExterior = false, style = "balanced", excludeIds = [], limit = 3 } = {}
+) {
+  if (!primaryShade) return [];
+  const excluded = new Set([primaryShade.id, "int-bw", ...(excludeIds || [])]);
+  const pool = (isExterior ? texcoatColors : emulsionColors).filter(
+    (c) => !excluded.has(c.id)
+  );
+
+  const scored = pool
+    .map((candidate) => ({
+      shade: candidate,
+      score: scorePairingHarmony(primaryShade, candidate, { isExterior, style }),
+    }))
+    .sort((a, b) => b.score - a.score || a.shade.id.localeCompare(b.shade.id));
+
+  return scored.slice(0, limit).map(({ shade, score }) => {
+    const hydrated = hydrateShade(shade, {
+      use: isExterior ? "Trim / Lower Band" : "Standout wall",
+    });
+    const rel = describePairingRelationship(primaryShade, hydrated, { isExterior });
+    return {
+      ...hydrated,
+      ...rel,
+      pairingScore: score,
+    };
+  });
+}
+
+export function getRoomRoleGuide({
+  roomName = "Living Room",
+  paintType = "Emulsion",
+  isExterior: forceExterior,
+  primary,
+  nonCeilingPairings = [],
+  showCeiling,
+} = {}) {
+  const exterior =
+    typeof forceExterior === "boolean"
+      ? forceExterior
+      : paintType === "Texcoat" || roomName === "Exterior";
+  const resolvedShowCeiling = typeof showCeiling === "boolean" ? showCeiling : !exterior;
+  const isGloss = !exterior && String(paintType || "").toLowerCase() === "gloss";
+  const roomLower = String(roomName || "").toLowerCase();
+
+  const mainRole = exterior
+    ? {
+        label: "Main Facade Walls",
+        shortLabel: "Main Facade",
+        proportion: "~70%",
+        placement: "Covers the main upper exterior and compound walls.",
+      }
+    : isGloss
+    ? {
+        label: "Upper Walls",
+        shortLabel: "Upper Walls",
+        proportion: "~55%",
+        placement: "Paint the upper wall area above the chair rail or lower border.",
+      }
+    : {
+        label: "Main Walls (3 Walls)",
+        shortLabel: "3 Main Walls",
+        proportion: "~70%",
+        placement: "Paint 3 of your 4 walls with this color — it sets the overall feel of the room.",
+      };
+
+  const ceilingRole = resolvedShowCeiling
+    ? {
+        label: "Ceiling (Standard White)",
+        shortLabel: "Ceiling · BW",
+        proportion: "~20%",
+        placement:
+          "Nigerian standard ceiling color — reflects light down and makes the room feel taller.",
+      }
+    : null;
+
+  const pairingRoles = (nonCeilingPairings || []).map((p, idx) => {
+    const u = String(p?.use || "").toLowerCase();
+    const rel = describePairingRelationship(primary, p, { isExterior: exterior });
+
+    let role;
+    if (exterior) {
+      if (/gate|fence/.test(u)) {
+        role = {
+          label: "Gate & Fence Trim",
+          shortLabel: "Gate / Fence",
+          proportion: "~15–30%",
+          placement: "Weather-tough contrast for metal gates, security doors, or perimeter rails.",
+        };
+      } else if (/border|pillar|window|arch|trim/.test(u) || idx > 0) {
+        role = {
+          label: idx === 0 ? "Lower Band & Pillars" : "Pillars & Window Borders",
+          shortLabel: idx === 0 ? "Lower Band" : "Pillars / Borders",
+          proportion: idx === 0 ? "~25%" : "~15%",
+          placement:
+            idx === 0
+              ? "Paint the bottom 1–1.2m wall band and pillars to hide rain splash and compound dust."
+              : "Frames pillars, arches, and window edges for crisp curb appeal.",
+        };
+      } else {
+        role = {
+          label: "Lower Band & Pillars",
+          shortLabel: "Lower Band",
+          proportion: "~30%",
+          placement: "Paint the bottom 1–1.2m wall band and pillars to hide rain splash and compound dust.",
+        };
+      }
+    } else if (isGloss) {
+      if (idx === 0) {
+        role = {
+          label: "Lower Half Wall",
+          shortLabel: "Lower Half",
+          proportion: "~35%",
+          placement: "Paint from floor to waist height so shoe marks and handprints wipe clean.",
+        };
+      } else {
+        role = {
+          label: "Doors & Window Trim",
+          shortLabel: "Doors & Trim",
+          proportion: "~10%",
+          placement: "Protective wipe-clean gloss finish for wooden doors, skirting, and window frames.",
+        };
+      }
+    } else if (idx === 0) {
+      if (/bed/.test(roomLower)) {
+        role = {
+          label: "1 Standout Wall (Behind the Bed)",
+          shortLabel: "Headboard Wall",
+          proportion: "~10%",
+          placement: "Paint ONLY the wall behind your bed headboard for a calm, hotel-style look.",
+        };
+      } else if (/kitchen/.test(roomLower)) {
+        role = {
+          label: "Feature Wall or Door Trim",
+          shortLabel: "Feature / Trim",
+          proportion: "~10%",
+          placement: "Use on doors, window frames, or one short dining-side wall away from cooking splash.",
+        };
+      } else if (/bath/.test(roomLower)) {
+        role = {
+          label: "Vanity Wall or Trim",
+          shortLabel: "Vanity / Trim",
+          proportion: "~10%",
+          placement: "Use on the mirror/vanity wall or door frames while keeping other walls bright.",
+        };
+      } else if (/office|school/.test(roomLower)) {
+        role = {
+          label: "1 Focus Wall (Behind Desk / Board)",
+          shortLabel: "1 Focus Wall",
+          proportion: "~10%",
+          placement: "Paint just one wall behind the desk or display area so the room stays bright and focused.",
+        };
+      } else {
+        role = {
+          label: "1 Standout Wall (TV / Sofa Wall)",
+          shortLabel: "1 Standout Wall",
+          proportion: "~10%",
+          placement: "Paint ONLY 1 wall (behind your TV or main sofa) so the room pops without feeling crowded.",
+        };
+      }
+    } else {
+      role = {
+        label: /trim|door|frame/.test(u) ? "Doors & Window Trim" : "Secondary Contrast Detail",
+        shortLabel: "Doors / Detail",
+        proportion: "~5%",
+        placement: "Use sparingly on window frames, doors, or recessed wall niches to tie the room together.",
+      };
+    }
+
+    return {
+      ...role,
+      harmonyTag: p?.harmonyTag || rel.harmonyTag,
+      harmonyExplanation: p?.harmonyExplanation || rel.harmonyExplanation,
+    };
+  });
+
+  return {
+    isExterior: exterior,
+    mainRole,
+    ceilingRole,
+    pairingRoles,
+  };
+}
+
+export function getPainterTip({
+  paintType = "Emulsion",
+  isExterior: forceExterior,
+  primary,
+  standout,
+} = {}) {
+  const exterior = typeof forceExterior === "boolean" ? forceExterior : paintType === "Texcoat";
+  const mainName = primary?.name || "your main wall shade";
+  const standoutName = standout?.name || "your standout shade";
+
+  if (exterior) {
+    return `Scrub off loose dust or green algae and prime dry walls before rolling Texcoat. Buy a full 20L drum of ${mainName} for main walls, plus 1–2 smaller buckets of ${standoutName} for the bottom splash band and pillars.`;
+  }
+  if (String(paintType || "").toLowerCase() === "gloss") {
+    return `Keep Brilliant White (BW) overhead in flat Emulsion so spotlights don't glare. Buy your main tin in ${mainName} and a smaller tin of ${standoutName} for the wipe-clean lower half and doors.`;
+  }
+  const finishNote =
+    String(paintType || "").toLowerCase() === "satin"
+      ? "wipeable Satin (easy to clean handprints)"
+      : "smooth Emulsion";
+  return `Always paint Brilliant White (BW) ceilings in flat Emulsion so spotlights never show roller shine. Buy a full bucket of ${mainName} in ${finishNote} for 3 walls, and just one small 4L tin of ${standoutName} for your 1 standout wall.`;
+}
+
 // ─── DETERMINISTIC CANDIDATE SCORING (QUIZ & CHAT) ─────────────────────────
 
 function scoreElementHarmony(candidate, targetHex) {
@@ -477,18 +851,35 @@ export function rankQuizCandidates(quizState = {}) {
     }
   }
 
-  // Ensure diverse complementary pairing options alongside top candidates
+  // Ensure mathematically strong complementary & bold pairing options alongside top candidates
+  const topPrimary =
+    primaryCandidates[0] ||
+    (isExterior ? CATALOG_BY_ID["tex-17-01"] : CATALOG_BY_ID["int-3033"]);
+  const balancedSeeds = getRecommendedPairings(topPrimary, {
+    isExterior,
+    style: "balanced",
+    limit: 6,
+  });
+  const boldSeeds = getRecommendedPairings(topPrimary, {
+    isExterior,
+    style: "bold",
+    limit: 4,
+  });
+
   const pairingSet = new Map();
-  if (!isExterior) {
+  if (!isExterior && CATALOG_BY_ID["int-bw"]) {
     pairingSet.set("int-bw", CATALOG_BY_ID["int-bw"]);
   }
-  for (const c of primaryCandidates.slice(0, 10)) {
+  for (const seed of [...balancedSeeds, ...boldSeeds]) {
+    if (CATALOG_BY_ID[seed.id]) pairingSet.set(seed.id, CATALOG_BY_ID[seed.id]);
+  }
+  for (const c of primaryCandidates.slice(0, 8)) {
     pairingSet.set(c.id, c);
   }
-  const accentSeeds = isExterior
-    ? ["tex-17-00", "tex-17-01", "tex-17-16", "tex-17-05", "tex-17-14", "tex-17-08", "tex-17-03", "tex-17-29"]
-    : ["int-3033", "int-4046", "int-3040", "int-3034", "int-17-31", "int-1703", "int-9093", "int-9095", "int-6070", "int-7082", "int-0012", "int-bb"];
-  for (const id of accentSeeds) {
+  const fallbackAnchors = isExterior
+    ? ["tex-17-00", "tex-17-01", "tex-17-16", "tex-17-05", "tex-17-14", "tex-17-08"]
+    : ["int-3033", "int-3040", "int-3034", "int-17-31", "int-6070", "int-7082"];
+  for (const id of fallbackAnchors) {
     if (CATALOG_BY_ID[id]) pairingSet.set(id, CATALOG_BY_ID[id]);
   }
 
@@ -625,16 +1016,21 @@ export function buildQuizPromptData(quizState = {}) {
 
 STRICT SELECTION RULES:
 1. Pick "primaryId" and every "pairings[].id" ONLY from the provided candidate IDs. NEVER invent a shade name, code, or hex.
-2. Notice LRV (0 = black, 100 = white) and undertones:
-   - Dim / low-light rooms need higher LRV (55+) reflective shades unless dark accents are requested.
-   - Coordinate warm floor tiles/wood (warm undertones) with warm neutrals/earthy tones or gentle soft contrast — avoid jarring undertones.
+2. Contrast & Undertone rules (avoid muddy duplicates):
+   - NEVER pair two nearly identical creams or mid-tones (ensure clear light-to-dark contrast between Main Walls and the Standout/Trim shade).
+   - Dim / low-light rooms need bright, reflective Main Wall shades (LRV 55+) unless deep moods are requested.
+   - Coordinate warm floor tiles/wood (warm undertones) with warm neutrals/earthy tones or clean balanced contrast.
 3. Brand shade nuance:
    - Only set "preferredBrandVariant" to "Finecoat" or "Prestige" if choosing an interior shade that differs by brand (e.g., int-0004 Orange is bright on Finecoat vs deeper burnt terracotta on Prestige; int-1021 Rose is lighter on Finecoat vs deeper rosewood on Prestige; int-3041 Bluff Buff leans ochre on Prestige). Otherwise set "either".
 4. Ceiling & Pairing rule:
    - ${isExterior
-     ? 'For Exterior Texcoat: DO NOT include an interior ceiling pairing. Pick 1–2 practical Exterior trim / gate / lower-band Texcoat pairings instead.'
-     : 'For Nigerian interiors: ALWAYS include Brilliant White (id: "int-bw", use: "Ceiling") plus 1 complementary Accent Wall or Trim shade (avoid picking the exact same shade as primaryId).'}
-${wantsPurple ? '5. Purple honesty: Standard walk-in Nigerian charts only carry "int-8090" (8090 Lilac Haze). If the user wanted deep purple, select the best walk-in fit ("int-8090" or warm neutral) and note Prestige carries deeper purples on their extended Satin/Matte special-order sheet.\n' : ""}Keep "reason" warm, specific to the customer's space and lighting, and concise (2–3 sentences).`;
+     ? 'For Exterior Texcoat: DO NOT include an interior ceiling pairing. Pick 1–2 practical Exterior lower-band / pillar / gate Texcoat pairings instead.'
+     : 'For Nigerian interiors: Brilliant White (id: "int-bw", use: "Ceiling") is ALWAYS the standard ceiling overhead. Add 1 complementary 1-Standout-Wall or Door-Trim shade (use: "Standout wall") that clearly contrasts cleanly with primaryId.'}
+${wantsPurple ? '5. Purple honesty: Standard walk-in Nigerian charts only carry "int-8090" (8090 Lilac Haze). If the user wanted deep purple, select the best walk-in fit ("int-8090" or warm neutral) and note Prestige carries deeper purples on their extended Satin/Matte special-order sheet.\n' : ""}6. Plain-English homeowner output:
+   - Avoid design jargon (never use raw "LRV" numbers or vague bare "accent" without saying where to paint).
+   - Keep "reason" warm and clear (2 sentences explaining why the Main Walls fit the room).
+   - Populate "pairingWhy" (1–2 plain sentences explaining how the Standout/Trim shade balances or contrasts with the Main Walls).
+   - Populate "painterTip" (1 crisp buying/application tip, e.g., bucket sizes or flat Emulsion on the BW ceiling).`;
 
   const userPrompt = `Customer Brief:
 - Space: ${roomLabel}
@@ -689,9 +1085,9 @@ RULES:
    - If the user asks for deep purple: recommend "int-8090" (8090 Lilac Haze) as the closest walk-in chart shade and explain honestly that deeper purples sit on Prestige's special-order extended Satin/Matte sheet.
    - If the user asks about Dulux, Berger, President, or other brands: never fabricate their codes — state clearly that ColorMatch NG v1 verifies everyday Finecoat & Prestige walk-in codes and give the closest shade/swatch they can take to a paint mixing centre to match.
 4. Ceiling & Exterior rule:
-   - For interior rooms, populate "recommendation" with Brilliant White ("int-bw", use: "Ceiling") + 1 complementary Accent/Trim pairing (different from primaryId).
-   - For Exterior / Texcoat (${prefersExterior ? "note: exterior context detected" : "when outdoor"}): pick a "tex-*" primaryId and pair ONLY with exterior Texcoat/Gloss trim or gate shades (DO NOT add an interior ceiling).
-5. Keep "reply" concise (2–4 crisp, helpful sentences). Only populate "recommendation" when suggesting concrete colors (or omit it for pure chit-chat).${measuredBlock}
+   - For interior rooms, populate "recommendation" with Brilliant White ("int-bw", use: "Ceiling") as the Nigerian standard ceiling + 1 clearly contrasting Standout Wall / Trim pairing (use: "Standout wall", never a near-duplicate of primaryId).
+   - For Exterior / Texcoat (${prefersExterior ? "note: exterior context detected" : "when outdoor"}): pick a "tex-*" primaryId and pair ONLY with exterior Texcoat lower-band / pillar / gate shades (DO NOT add an interior ceiling).
+5. Plain-English Results: Avoid jargon like raw "LRV" or vague "accent". When suggesting colors, keep "reply" helpful (2–3 sentences), populate "pairingWhy" (plain sentence on how the standout/trim color balances the main walls), and add "painterTip" (1 practical shop/painter tip).${measuredBlock}
 
 VERIFIED INTERIOR CATALOG SUBSET (Emulsion / Satin / Gloss):
 ${interiorCandidates.map(formatShadeForPrompt).join("\n")}
@@ -709,6 +1105,108 @@ ${exteriorCandidates.map(formatShadeForPrompt).join("\n")}${wantsPurple ? "\nNOT
 }
 
 // ─── RESULT & CHAT HYDRATION / NORMALIZATION ───────────────────────────────
+
+function finalizePairings(
+  primary,
+  rawPairings,
+  { isExterior = false } = {}
+) {
+  const finalFinish = isExterior ? "texcoat" : "interior";
+
+  let pairings = (Array.isArray(rawPairings) ? rawPairings : [])
+    .filter((p) => p && (p.id || p.name || p.code))
+    .map((p) =>
+      resolveCatalogShade(p, {
+        finish:
+          finalFinish === "texcoat" && /gloss|gate|trim|door/i.test(p.use || "")
+            ? "interior"
+            : finalFinish,
+        use: p.use || (finalFinish === "texcoat" ? "Trim / Lower Band" : "Standout wall"),
+        preferredBrandVariant: p.preferredBrandVariant || "either",
+      })
+    )
+    .filter(Boolean);
+
+  if (finalFinish === "texcoat") {
+    // Strip hallucinated interior ceilings on outdoor Texcoat facades
+    pairings = pairings.filter((p) => !/ceiling/i.test(p.use || "") && p.id !== "int-bw");
+  } else {
+    const hasCeiling = pairings.some((p) => p.id === "int-bw" || /ceiling/i.test(p.use || ""));
+    if (!hasCeiling && CATALOG_BY_ID["int-bw"]) {
+      pairings.unshift(hydrateShade(CATALOG_BY_ID["int-bw"], { use: "Ceiling" }));
+    }
+  }
+
+  const usedIds = new Set([primary.id, "int-bw"]);
+  const seenKeys = new Set();
+  const normalized = [];
+
+  for (const p of pairings) {
+    const isCeiling = !isExterior && (p.id === "int-bw" || /ceiling/i.test(p.use || ""));
+    if (isCeiling) {
+      const k = `${p.id}-ceiling`;
+      if (!seenKeys.has(k)) {
+        seenKeys.add(k);
+        normalized.push(p);
+      }
+      continue;
+    }
+
+    let chosen = p;
+    const dE = oklabDeltaE(primary.hex, chosen.hex);
+    const lrvGap = Math.abs((primary.lrv ?? 50) - (chosen.lrv ?? 50));
+    const isTooMuddy = chosen.id === primary.id || (dE < 11 && lrvGap < 11);
+
+    if (isTooMuddy || usedIds.has(chosen.id)) {
+      const swap = getRecommendedPairings(primary, {
+        isExterior,
+        style: "balanced",
+        excludeIds: Array.from(usedIds),
+        limit: 1,
+      })[0];
+      if (!swap) continue;
+      chosen = { ...swap, use: p.use || swap.use };
+    }
+
+    usedIds.add(chosen.id);
+    const rel = describePairingRelationship(primary, chosen, { isExterior });
+    const k = `${chosen.id}-${(chosen.use || "").toLowerCase()}`;
+    if (!seenKeys.has(k)) {
+      seenKeys.add(k);
+      normalized.push({
+        ...chosen,
+        harmonyTag: chosen.harmonyTag || rel.harmonyTag,
+        harmonyExplanation: chosen.harmonyExplanation || rel.harmonyExplanation,
+      });
+    }
+  }
+
+  // Ensure every palette has at least one non-ceiling standout/trim pairing
+  const nonCeilingCount = normalized.filter(
+    (p) => p.id !== "int-bw" && !/ceiling/i.test(p.use || "")
+  ).length;
+  if (nonCeilingCount === 0) {
+    const fallback = getRecommendedPairings(primary, {
+      isExterior,
+      style: "balanced",
+      excludeIds: Array.from(usedIds),
+      limit: 1,
+    })[0];
+    if (fallback) {
+      normalized.push(fallback);
+    } else if (isExterior) {
+      const backupId = primary.id === "tex-17-01" ? "tex-17-05" : "tex-17-01";
+      const h = hydrateShade(CATALOG_BY_ID[backupId], { use: "Trim / Lower Band" });
+      normalized.push({ ...h, ...describePairingRelationship(primary, h, { isExterior: true }) });
+    } else {
+      const backupId = primary.id === "int-3040" ? "int-3034" : "int-3040";
+      const h = hydrateShade(CATALOG_BY_ID[backupId], { use: "Standout wall" });
+      normalized.push({ ...h, ...describePairingRelationship(primary, h, { isExterior: false }) });
+    }
+  }
+
+  return normalized;
+}
 
 export function normalizeQuizResult(raw, { quizState = {}, isExterior: forceExterior } = {}) {
   if (!raw || typeof raw !== "object") return null;
@@ -738,7 +1236,9 @@ export function normalizeQuizResult(raw, { quizState = {}, isExterior: forceExte
   if (!primary) return null;
 
   const primaryIsExterior = primary.id?.startsWith("tex-");
-  const finalFinish = primaryIsExterior ? "texcoat" : finish;
+  const finalExterior = primaryIsExterior || isExterior;
+  const roomName = quizState.room || (finalExterior ? "Exterior" : "Living Room");
+  const paintType = finalExterior ? "Texcoat" : quizState.paintType || "Emulsion";
 
   const rawPairings = Array.isArray(raw.pairings)
     ? raw.pairings
@@ -746,55 +1246,35 @@ export function normalizeQuizResult(raw, { quizState = {}, isExterior: forceExte
     ? raw.secondary
     : [];
 
-  let pairings = rawPairings
-    .filter((p) => p && (p.id || p.name || p.code))
-    .map((p) =>
-      resolveCatalogShade(p, {
-        finish:
-          finalFinish === "texcoat" && /gloss|gate|trim|door/i.test(p.use || "")
-            ? "interior"
-            : finalFinish,
-        use: p.use || (finalFinish === "texcoat" ? "Gate / Trim" : "Accent wall"),
-        preferredBrandVariant: p.preferredBrandVariant || "either",
-      })
-    )
-    .filter(Boolean);
-
-  if (finalFinish === "texcoat") {
-    // Strip hallucinated interior ceilings on outdoor Texcoat facades
-    pairings = pairings.filter((p) => !/ceiling/i.test(p.use || "") && p.id !== "int-bw");
-    if (pairings.length === 0) {
-      const backupId = primary.id === "tex-17-01" ? "tex-17-05" : "tex-17-01";
-      pairings.push(
-        hydrateShade(CATALOG_BY_ID[backupId], { use: "Trim / Lower Band" })
-      );
-    }
-  } else {
-    const hasCeiling = pairings.some((p) => p.id === "int-bw" || /ceiling/i.test(p.use || ""));
-    if (!hasCeiling) {
-      pairings.unshift(hydrateShade(CATALOG_BY_ID["int-bw"], { use: "Ceiling" }));
-    }
-    if (pairings.length === 1) {
-      const accentId = primary.id === "int-3040" ? "int-3034" : "int-3040";
-      pairings.push(hydrateShade(CATALOG_BY_ID[accentId], { use: "Accent wall" }));
-    }
-  }
-
-  // Deduplicate pairings & avoid duplicating primary except BW
-  const seen = new Set();
-  pairings = pairings.filter((p) => {
-    if (p.id === primary.id && p.id !== "int-bw") return false;
-    const k = `${p.id}-${(p.use || "").toLowerCase()}`;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
+  const pairings = finalizePairings(primary, rawPairings, {
+    isExterior: finalExterior,
+    roomName,
+    paintType,
   });
+
+  const firstStandout = pairings.find(
+    (p) => p.id !== "int-bw" && !/ceiling/i.test(p.use || "")
+  );
 
   const reason =
     String(raw.reason || raw.explanation || "").trim() ||
-    `${primary.name} (${primary.code}) fits your space cleanly with balanced reflectance and Nigerian paint-shop availability.`;
+    `${primary.name} (${primary.code}) fits your space cleanly and is easy to buy at everyday Finecoat and Prestige paint shops.`;
 
-  return { primary, pairings, reason };
+  const pairingWhy =
+    String(raw.pairingWhy || "").trim() ||
+    firstStandout?.harmonyExplanation ||
+    describePairingRelationship(primary, firstStandout, { isExterior: finalExterior }).harmonyExplanation;
+
+  const painterTip =
+    String(raw.painterTip || "").trim() ||
+    getPainterTip({
+      paintType,
+      isExterior: finalExterior,
+      primary,
+      standout: firstStandout,
+    });
+
+  return { primary, pairings, reason, pairingWhy, painterTip };
 }
 
 export function normalizeChatRecommendation(rec) {
@@ -825,50 +1305,43 @@ export function normalizeChatRecommendation(rec) {
   if (!primary) return null;
 
   const primaryIsTex = primary.id?.startsWith("tex-");
-  const resolvedFinish = primaryIsTex ? "texcoat" : finish;
+  const finalExterior = primaryIsTex || isExterior;
+  const resolvedRoom = roomRaw || (finalExterior ? "Exterior" : "Living Room");
+  const resolvedPaint = finalExterior ? "Texcoat" : paintTypeRaw || "Satin";
 
-  let pairings = (Array.isArray(rec.pairings) ? rec.pairings : [])
-    .filter((p) => p && (p.id || p.name || p.code))
-    .map((p) =>
-      resolveCatalogShade(p, {
-        finish:
-          resolvedFinish === "texcoat" && /gloss|gate|trim|door/i.test(p.use || "")
-            ? "interior"
-            : resolvedFinish,
-        use: p.use || (resolvedFinish === "texcoat" ? "Gate / Trim" : "Accent wall"),
-      })
-    )
-    .filter(Boolean);
-
-  if (resolvedFinish === "texcoat") {
-    pairings = pairings.filter((p) => !/ceiling/i.test(p.use || "") && p.id !== "int-bw");
-    if (pairings.length === 0) {
-      const backupId = primary.id === "tex-17-01" ? "tex-17-05" : "tex-17-01";
-      pairings.push(hydrateShade(CATALOG_BY_ID[backupId], { use: "Trim / Gate" }));
-    }
-  } else {
-    const hasCeiling = pairings.some((p) => p.id === "int-bw" || /ceiling/i.test(p.use || ""));
-    if (!hasCeiling) {
-      pairings.unshift(hydrateShade(CATALOG_BY_ID["int-bw"], { use: "Ceiling" }));
-    }
-  }
-
-  const seen = new Set();
-  pairings = pairings.filter((p) => {
-    if (p.id === primary.id && p.id !== "int-bw") return false;
-    const k = `${p.id}-${(p.use || "").toLowerCase()}`;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
+  const pairings = finalizePairings(primary, rec.pairings, {
+    isExterior: finalExterior,
+    roomName: resolvedRoom,
+    paintType: resolvedPaint,
   });
 
+  const firstStandout = pairings.find(
+    (p) => p.id !== "int-bw" && !/ceiling/i.test(p.use || "")
+  );
+
+  const pairingWhy =
+    String(rec.pairingWhy || "").trim() ||
+    firstStandout?.harmonyExplanation ||
+    describePairingRelationship(primary, firstStandout, { isExterior: finalExterior }).harmonyExplanation;
+
+  const painterTip =
+    String(rec.painterTip || "").trim() ||
+    getPainterTip({
+      paintType: resolvedPaint,
+      isExterior: finalExterior,
+      primary,
+      standout: firstStandout,
+    });
+
   return {
-    room: roomRaw || (resolvedFinish === "texcoat" ? "Exterior" : "Living Room"),
-    paintType: resolvedFinish === "texcoat" ? "Texcoat" : paintTypeRaw || "Satin",
+    room: resolvedRoom,
+    paintType: resolvedPaint,
     primary,
     pairings,
     reason:
       String(rec.reason || "").trim() ||
       `${primary.name} (${primary.code}) harmonizes with your room's natural light and finishes.`,
+    pairingWhy,
+    painterTip,
   };
 }

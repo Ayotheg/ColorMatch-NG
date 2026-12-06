@@ -32,6 +32,8 @@ function buildSuggestSchema(allowedPrimaryIds, allowedPairingIds) {
         },
       },
       reason: { type: "STRING" },
+      pairingWhy: { type: "STRING" },
+      painterTip: { type: "STRING" },
     },
   };
 }
@@ -165,7 +167,7 @@ async function callOpenRouterDirect(promptData, quizState, apiKey) {
       messages: [
         {
           role: "system",
-          content: `${promptData.systemPrompt}\nRespond ONLY with JSON: {"primaryId":"","preferredBrandVariant":"either","pairings":[{"id":"","use":""}],"reason":""}`,
+          content: `${promptData.systemPrompt}\nRespond ONLY with JSON: {"primaryId":"","preferredBrandVariant":"either","pairings":[{"id":"","use":""}],"reason":"","pairingWhy":"","painterTip":""}`,
         },
         { role: "user", content: promptData.userPrompt },
       ],

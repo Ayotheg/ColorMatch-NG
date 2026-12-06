@@ -1,5 +1,7 @@
+import { getBrightnessLabel } from "./colorEngine.js";
+
 /**
- * Renders a crisp 1080x1350px branded ColorMatch NG Paint Mixing Card PNG
+ * Renders a crisp 1080x1350px branded ColorMatch NG Paint Shop Card PNG
  * directly on an offscreen HTML5 Canvas for native image sharing or download.
  */
 
@@ -61,6 +63,7 @@ export async function generateResultCardBlob({
   paintType = "Emulsion",
   brand = "Finecoat & Prestige",
   nonCeilingPairings = [],
+  roleGuide = null,
   showCeiling = paintType !== "Texcoat",
   shopNote = "",
 }) {
@@ -90,98 +93,159 @@ export async function generateResultCardBlob({
   ctx.fillRect(0, 0, W, H);
 
   // 2. Top Floating Brand Header Pill
-  drawRoundedRect(ctx, 64, 54, W - 128, 92, 46);
+  drawRoundedRect(ctx, 64, 52, W - 128, 90, 45);
   ctx.fillStyle = "rgba(255,255,255,0.88)";
   ctx.fill();
   ctx.strokeStyle = "rgba(26,25,24,0.08)";
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Brand mark rectangles
-  drawRoundedRect(ctx, 96, 80, 22, 32, 7);
+  drawRoundedRect(ctx, 96, 77, 22, 32, 7);
   ctx.fillStyle = "#B24A03";
   ctx.fill();
-  drawRoundedRect(ctx, 110, 88, 22, 32, 7);
+  drawRoundedRect(ctx, 110, 85, 22, 32, 7);
   ctx.fillStyle = "#1E4D3B";
   ctx.fill();
 
   ctx.font = '800 30px "Bricolage Grotesque", "Satoshi", sans-serif';
   ctx.fillStyle = "#171615";
-  ctx.fillText("ColorMatch", 148, 111);
+  ctx.fillText("ColorMatch", 148, 108);
   const cmWidth = ctx.measureText("ColorMatch ").width;
   ctx.fillStyle = "#B24A03";
-  ctx.fillText("NG", 148 + cmWidth, 111);
+  ctx.fillText("NG", 148 + cmWidth, 108);
 
-  // Right context pill inside header
   const tagText = `${roomName.toUpperCase()}  ·  ${paintType.toUpperCase()}`;
   ctx.font = '700 18px "Montserrat", sans-serif';
   const tagW = ctx.measureText(tagText).width + 44;
-  drawRoundedRect(ctx, W - 88 - tagW, 76, tagW, 48, 24);
+  drawRoundedRect(ctx, W - 88 - tagW, 73, tagW, 48, 24);
   ctx.fillStyle = "#F9E8DB";
   ctx.fill();
   ctx.fillStyle = "#B24A03";
-  ctx.fillText(tagText, W - 88 - tagW + 22, 106);
+  ctx.fillText(tagText, W - 88 - tagW + 22, 103);
 
   // 3. Hero Primary Paint Swatch Card
   const primaryHex = data?.primary?.hex || "#71B5B8";
   const heroLight = isLightColor(primaryHex);
   const heroInk = heroLight ? "#171615" : "#FFFFFF";
   const heroMuted = heroLight ? "rgba(23,22,21,0.68)" : "rgba(255,255,255,0.82)";
+  const mainRoleLabel = (
+    roleGuide?.mainRole?.label || (showCeiling ? "MAIN WALLS (3 WALLS)" : "MAIN FACADE WALLS")
+  ).toUpperCase();
+  const brightnessTag = getBrightnessLabel(data?.primary?.lrv).tag;
 
-  drawRoundedRect(ctx, 64, 178, W - 128, 430, 44);
+  drawRoundedRect(ctx, 64, 170, W - 128, 396, 42);
   ctx.fillStyle = primaryHex;
   ctx.fill();
   ctx.strokeStyle = "rgba(26,25,24,0.08)";
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Subtle sheen gradient
-  const sheen = ctx.createLinearGradient(64, 178, W - 64, 608);
+  const sheen = ctx.createLinearGradient(64, 170, W - 64, 566);
   sheen.addColorStop(0, "rgba(255,255,255,0.22)");
   sheen.addColorStop(0.5, "rgba(255,255,255,0)");
   sheen.addColorStop(1, "rgba(0,0,0,0.14)");
-  drawRoundedRect(ctx, 64, 178, W - 128, 430, 44);
+  drawRoundedRect(ctx, 64, 170, W - 128, 396, 42);
   ctx.fillStyle = sheen;
   ctx.fill();
 
-  // Code pill top-right
   const codeLabel = `CODE ${data?.primary?.code || "—"}`;
   ctx.font = '800 24px "Manrope", sans-serif';
   const codeW = ctx.measureText(codeLabel).width + 48;
-  drawRoundedRect(ctx, W - 104 - codeW, 218, codeW, 56, 28);
+  drawRoundedRect(ctx, W - 104 - codeW, 206, codeW, 54, 27);
   ctx.fillStyle = heroLight ? "rgba(23,22,21,0.10)" : "rgba(255,255,255,0.24)";
   ctx.fill();
   ctx.fillStyle = heroInk;
-  ctx.fillText(codeLabel, W - 104 - codeW + 24, 255);
+  ctx.fillText(codeLabel, W - 104 - codeW + 24, 242);
 
-  // Brand pill top-left
   ctx.font = '700 20px "Poppins", sans-serif';
   const brandW = ctx.measureText(brand).width + 40;
-  drawRoundedRect(ctx, 104, 222, brandW, 48, 24);
+  drawRoundedRect(ctx, 104, 209, brandW, 48, 24);
   ctx.fillStyle = heroLight ? "rgba(23,22,21,0.08)" : "rgba(0,0,0,0.18)";
   ctx.fill();
   ctx.fillStyle = heroInk;
-  ctx.fillText(brand, 124, 253);
+  ctx.fillText(brand, 124, 240);
 
-  // Primary Color Name bottom-left
-  ctx.font = '700 20px "Montserrat", sans-serif';
+  ctx.font = '700 19px "Montserrat", sans-serif';
   ctx.fillStyle = heroMuted;
-  ctx.fillText("PRIMARY WALL COLOR", 104, 466);
+  ctx.fillText(`${mainRoleLabel} · ${roleGuide?.mainRole?.proportion || "~70%"}`, 104, 428);
 
-  ctx.font = '900 72px "Satoshi", "Bricolage Grotesque", sans-serif';
+  ctx.font = '900 70px "Satoshi", "Bricolage Grotesque", sans-serif';
   ctx.fillStyle = heroInk;
-  ctx.fillText(data?.primary?.name || "Custom Match", 104, 540);
+  ctx.fillText(data?.primary?.name || "Custom Match", 104, 498);
 
-  ctx.font = '700 26px "Manrope", sans-serif';
+  ctx.font = '700 24px "Manrope", sans-serif';
   ctx.fillStyle = heroMuted;
-  ctx.fillText(primaryHex.toUpperCase(), 104, 582);
+  ctx.fillText(`${primaryHex.toUpperCase()} · ${brightnessTag}`, 104, 540);
 
-  // 4. Pairings Row (Interior includes Ceiling; Exterior shows Exterior pairings)
+  // 4. Room Proportion Balance Bar (visually shows where paint ratio goes)
+  const standoutHex = nonCeilingPairings[0]?.hex || primaryHex;
+  const standoutShort =
+    roleGuide?.pairingRoles?.[0]?.shortLabel ||
+    (showCeiling ? "1 Standout Wall" : "Lower Band & Pillars");
+  const mainShort = roleGuide?.mainRole?.shortLabel || (showCeiling ? "3 Main Walls" : "Main Facade");
+
+  const barSegments = showCeiling
+    ? [
+        { pct: 0.7, hex: primaryHex, label: `${mainShort} (70%)` },
+        { pct: 0.2, hex: "#F8F8F5", label: "Ceiling BW (20%)" },
+        { pct: 0.1, hex: standoutHex, label: `${standoutShort} (10%)` },
+      ]
+    : [
+        { pct: 0.7, hex: primaryHex, label: `${mainShort} (70%)` },
+        { pct: 0.3, hex: standoutHex, label: `${standoutShort} (30%)` },
+      ];
+
+  const barX = 64;
+  const barY = 586;
+  const barW = W - 128;
+  const barH = 18;
+
+  ctx.save();
+  drawRoundedRect(ctx, barX, barY, barW, barH, 9);
+  ctx.clip();
+  let curX = barX;
+  barSegments.forEach((seg, idx) => {
+    const segW = idx === barSegments.length - 1 ? barX + barW - curX : Math.round(barW * seg.pct);
+    ctx.fillStyle = seg.hex;
+    ctx.fillRect(curX, barY, segW, barH);
+    curX += segW;
+  });
+  ctx.restore();
+
+  drawRoundedRect(ctx, barX, barY, barW, barH, 9);
+  ctx.strokeStyle = "rgba(26,25,24,0.12)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  let legX = 68;
+  ctx.font = '700 18px "Manrope", sans-serif';
+  barSegments.forEach((seg) => {
+    ctx.beginPath();
+    ctx.arc(legX + 7, barY + 34, 7, 0, Math.PI * 2);
+    ctx.fillStyle = seg.hex;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(26,25,24,0.18)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#5B554E";
+    ctx.fillText(seg.label, legX + 22, barY + 40);
+    legX += ctx.measureText(seg.label).width + 52;
+  });
+
+  // 5. Pairings Row (Interior includes Standard Ceiling; Exterior shows Exterior pairings)
   const pairingsToShow = [
     ...(showCeiling
-      ? [{ name: "Brilliant White", code: "BW", hex: "#F8F8F5", smartLabel: "CEILING" }]
+      ? [{ name: "Brilliant White", code: "BW", hex: "#F8F8F5", shortRole: "CEILING (STANDARD)" }]
       : []),
-    ...nonCeilingPairings.slice(0, showCeiling ? 2 : 3),
+    ...nonCeilingPairings.slice(0, showCeiling ? 2 : 3).map((p, idx) => ({
+      ...p,
+      shortRole: (
+        roleGuide?.pairingRoles?.[idx]?.shortLabel ||
+        p.use ||
+        "1 STANDOUT WALL"
+      ).toUpperCase(),
+    })),
   ];
 
   const gap = 24;
@@ -192,89 +256,92 @@ export async function generateResultCardBlob({
 
   pairingsToShow.forEach((p, idx) => {
     const px = 64 + idx * (colW + gap);
-    const py = 638;
-    drawRoundedRect(ctx, px, py, colW, 146, 30);
+    const py = 650;
+    drawRoundedRect(ctx, px, py, colW, 138, 28);
     ctx.fillStyle = "#FFFFFF";
     ctx.fill();
     ctx.strokeStyle = "rgba(26,25,24,0.08)";
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Swatch square
-    drawRoundedRect(ctx, px + 22, py + 24, 98, 98, 22);
+    drawRoundedRect(ctx, px + 22, py + 22, 94, 94, 20);
     ctx.fillStyle = p.hex || "#EAD8A4";
     ctx.fill();
     ctx.strokeStyle = "rgba(26,25,24,0.12)";
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.font = '700 16px "Montserrat", sans-serif';
+    ctx.font = '700 15px "Montserrat", sans-serif';
     ctx.fillStyle = "#968E85";
-    ctx.fillText((p.smartLabel || "PAIRING").toUpperCase(), px + 140, py + 54);
+    ctx.fillText(p.shortRole, px + 134, py + 50);
 
-    ctx.font = '800 28px "Satoshi", sans-serif';
+    ctx.font = '800 26px "Satoshi", sans-serif';
     ctx.fillStyle = "#171615";
-    ctx.fillText(p.name, px + 140, py + 92);
+    ctx.fillText(p.name, px + 134, py + 86);
 
-    ctx.font = '700 21px "Manrope", sans-serif';
+    ctx.font = '700 20px "Manrope", sans-serif';
     ctx.fillStyle = "#625C56";
-    ctx.fillText(`Code ${p.code || "—"}`, px + 140, py + 122);
+    ctx.fillText(`Code ${p.code || "—"}`, px + 134, py + 116);
   });
 
-  // 5. Obsidian Shopkeeper Mixing Slip
-  const slipY = 816;
-  const slipH = 290;
-  drawRoundedRect(ctx, 64, slipY, W - 128, slipH, 36);
+  // 6. Obsidian Paint Shop List
+  const slipY = 814;
+  const slipH = 286;
+  drawRoundedRect(ctx, 64, slipY, W - 128, slipH, 34);
   ctx.fillStyle = "#181614";
   ctx.fill();
 
   ctx.font = '700 20px "Montserrat", sans-serif';
   ctx.fillStyle = "#F2A66B";
-  ctx.fillText("SHOW SHOP ASSISTANT · PAINT MIXING SLIP", 104, slipY + 56);
+  ctx.fillText("SHOW PAINT SELLER · PAINT SHOP LIST", 104, slipY + 54);
 
   ctx.strokeStyle = "rgba(255,255,255,0.18)";
   ctx.setLineDash([8, 8]);
   ctx.beginPath();
-  ctx.moveTo(104, slipY + 78);
-  ctx.lineTo(W - 104, slipY + 78);
+  ctx.moveTo(104, slipY + 76);
+  ctx.lineTo(W - 104, slipY + 76);
   ctx.stroke();
   ctx.setLineDash([]);
 
   const slipRows = [
-    [`Main Walls (${paintType})`, `${data?.primary?.name || "—"} · ${data?.primary?.code || "—"}`],
+    [`${mainShort} (${paintType})`, `${data?.primary?.name || "—"} · ${data?.primary?.code || "—"}`],
     ...(showCeiling ? [["Ceiling (Standard)", "Brilliant White · BW"]] : []),
     ...nonCeilingPairings
       .slice(0, showCeiling ? 2 : 3)
-      .map((p) => [p.smartLabel || "Accent Wall", `${p.name} · ${p.code || "—"}`]),
+      .map((p, i) => [
+        roleGuide?.pairingRoles?.[i]?.shortLabel || "1 Standout Wall",
+        `${p.name} · ${p.code || "—"}`,
+      ]),
   ];
 
   slipRows.forEach(([left, right], i) => {
-    const ry = slipY + 126 + i * 48;
-    ctx.font = '500 24px "Geist", "Inter", sans-serif';
+    const ry = slipY + 122 + i * 46;
+    ctx.font = '500 23px "Geist", "Inter", sans-serif';
     ctx.fillStyle = "rgba(255,255,255,0.72)";
     ctx.fillText(left, 104, ry);
 
-    ctx.font = '800 25px "Manrope", sans-serif';
+    ctx.font = '800 24px "Manrope", sans-serif';
     ctx.fillStyle = "#FFFFFF";
     const rw = ctx.measureText(right).width;
     ctx.fillText(right, W - 104 - rw, ry);
   });
 
-  // 6. Editorial Note + Shop Tip + Footer
-  drawRoundedRect(ctx, 64, 1134, W - 128, 134, 28);
+  // 7. Why + Shop Note + Footer
+  drawRoundedRect(ctx, 64, 1126, W - 128, 140, 28);
   ctx.fillStyle = "rgba(255,255,255,0.82)";
   ctx.fill();
   ctx.strokeStyle = "rgba(26,25,24,0.06)";
   ctx.stroke();
 
-  const noteBody = shopNote ? `${data?.reason || ""} Shop tip: ${shopNote}`.trim() : data?.reason || "";
-  ctx.font = '500 21px "Geist", "Inter", sans-serif';
+  const explanationParts = [data?.reason, data?.pairingWhy].filter(Boolean).join(" ");
+  const noteBody = shopNote ? `${explanationParts} Shop note: ${shopNote}`.trim() : explanationParts;
+  ctx.font = '500 20px "Geist", "Inter", sans-serif';
   ctx.fillStyle = "#625C56";
-  wrapText(ctx, noteBody, 96, 1172, W - 192, 29, 3);
+  wrapText(ctx, noteBody, 96, 1166, W - 192, 28, 3);
 
   ctx.font = '600 18px "Manrope", sans-serif';
   ctx.fillStyle = "#968E85";
-  const footer = "Generated with ColorMatch NG · Pure Tone. Mixed Right.";
+  const footer = "Generated with ColorMatch NG · Finecoat & Prestige Standard Catalog";
   const fw = ctx.measureText(footer).width;
   ctx.fillText(footer, (W - fw) / 2, 1316);
 
