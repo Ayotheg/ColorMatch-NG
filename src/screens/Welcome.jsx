@@ -50,7 +50,7 @@ export default function Welcome() {
             </h1>
 
             <p className="font-body text-[13px] sm:text-[15px] lg:text-[17px] text-text-muted leading-[1.6] max-w-[360px] lg:max-w-[500px] mb-3.5 lg:mb-8">
-              Answer 6 quick questions for verified Finecoat &amp; Shield paint codes — tailored to Nigerian spaces and saved straight to your studio.
+              Answer 6 quick questions for verified Finecoat &amp; Prestige paint codes — tailored to Nigerian spaces and saved straight to your studio.
             </p>
 
             {/* Mobile-only Hero Photo (shown inline on mobile, moved to right column on lg+) */}
@@ -93,7 +93,7 @@ export default function Welcome() {
             {/* Desktop Studio Feature Strip */}
             <div className="hidden lg:grid grid-cols-3 gap-3 mt-10 pt-6 border-t border-black/8 max-w-[500px]">
               <div>
-                <div className="font-num text-xl font-extrabold text-text">80+</div>
+                <div className="font-num text-xl font-extrabold text-text">70</div>
                 <div className="font-body text-xs text-text-muted mt-0.5">
                   Nigerian paint codes
                 </div>
@@ -179,7 +179,7 @@ export default function Welcome() {
                 <div>
                   <div className="font-title text-xs font-bold text-text">Get verified paint codes</div>
                   <p className="font-body text-[11.5px] text-text-muted mt-0.5">
-                    Matched directly to real Finecoat / Shield Nigerian paint charts.
+                    Matched directly to real Finecoat &amp; Prestige Nigerian paint charts.
                   </p>
                 </div>
               </div>

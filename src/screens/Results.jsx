@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Share,
@@ -11,6 +11,7 @@ import {
   Download,
   Image as ImageIcon,
   RotateCcw,
+  Info,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
@@ -19,6 +20,7 @@ import { BrandLockup } from "../components/Navbar";
 import Button from "../components/Button";
 import { saveColorMatch, deleteColorMatch } from "../utils/matchesService";
 import { shareOrDownloadResultImage } from "../utils/generateResultCardImage";
+import { isLightHex, resolveCatalogShade } from "../utils/colorEngine.js";
 
 function getSmartUseLabel(use, index, paintType) {
   if (!use) return null;
@@ -67,7 +69,7 @@ export default function Results() {
   const navigate = useNavigate();
   const location = useLocation();
   const { quizState, resetQuiz } = useQuiz();
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
 
   const initialSaved = location.state?.savedMatch || null;
   const [savedRecord, setSavedRecord] = useState(initialSaved);
@@ -78,42 +80,87 @@ export default function Results() {
   const paintType = initialSaved?.paintType || quizState.paintType || "Emulsion";
   const roomName = initialSaved?.room || quizState.room || "Living Room";
   const whoName = initialSaved?.who || quizState.who || "";
-  const brand = profile.preferred_brand || "Finecoat / Shield";
+  const isExterior = paintType === "Texcoat" || roomName === "Exterior";
+  const finishScope = isExterior ? "texcoat" : "interior";
 
-  const data = location.state?.result || {
-    primary: {
-      name: "Sky Blue",
-      code: "7082",
-      hex: "#88C0E0",
-      use: "Main walls",
-    },
-    pairings: [
-      { name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" },
-      { name: "Cream", code: "3040", hex: "#F5E6C8", use: "Accent wall" },
-    ],
-    reason:
-      "Sky Blue opens up low-light Nigerian living rooms while keeping a calm, airy feel. Pairing it with Brilliant White overhead and a warm Cream feature wall balances daylight with warmth.",
-  };
+  const { data, hydratedPrimary, hydratedPairings, nonCeilingPairings, brandBadge, showCeiling, combinedShopNote } =
+    useMemo(() => {
+      const rawResult = location.state?.result || {
+        primary: {
+          id: "int-7082",
+          name: "Sky Blue",
+          code: "7082",
+          hex: "#71B5B8",
+          use: "Main walls",
+        },
+        pairings: [
+          { id: "int-bw", name: "Brilliant White", code: "BW", hex: "#F8F8F5", use: "Ceiling" },
+          { id: "int-3040", name: "Cream", code: "3040", hex: "#EAD8A4", use: "Accent wall" },
+        ],
+        reason:
+          "Sky Blue opens up warm Nigerian living rooms while keeping a calm, airy feel. Pairing it with Brilliant White overhead and a warm Cream feature wall balances daylight with softness.",
+      };
 
-  const smartPairings = (data.pairings || [])
-    .map((pairing, index) => {
-      const smart = getSmartUseLabel(pairing.use, index, paintType);
-      return { ...pairing, smartLabel: smart?.label, show: smart?.show };
-    })
-    .filter((p) => p.show);
+      const hp =
+        resolveCatalogShade(rawResult.primary, {
+          finish: finishScope,
+          use: rawResult.primary?.use || "Main walls",
+          preferredBrandVariant: rawResult.primary?.preferredBrandVariant || "either",
+        }) || rawResult.primary;
 
-  const nonCeilingPairings = smartPairings.filter(
-    (p) =>
-      p.smartLabel !== "Ceiling" &&
-      !p.name?.toLowerCase().includes("brilliant white")
-  );
+      const hps = (rawResult.pairings || []).map((p) => {
+        const targetFinish =
+          finishScope === "texcoat" && /gloss|gate|trim|door/i.test(p.use || "")
+            ? "interior"
+            : finishScope;
+        return (
+          resolveCatalogShade(p, {
+            finish: targetFinish,
+            use: p.use || "Pairing",
+            preferredBrandVariant: p.preferredBrandVariant || "either",
+          }) || p
+        );
+      });
+
+      const mergedData = { ...rawResult, primary: hp, pairings: hps };
+      const bb = hp?.brandLabel || "Finecoat & Prestige";
+      const sc = paintType !== "Texcoat" && !hp?.id?.startsWith("tex-");
+
+      const smart = hps
+        .map((pairing, index) => {
+          const s = getSmartUseLabel(pairing.use, index, paintType);
+          return { ...pairing, smartLabel: s?.label, show: s?.show };
+        })
+        .filter((p) => p.show);
+
+      const nonCeiling = smart.filter(
+        (p) =>
+          p.smartLabel !== "Ceiling" &&
+          p.id !== "int-bw" &&
+          !p.name?.toLowerCase().includes("brilliant white")
+      );
+
+      const notes = Array.from(
+        new Set([hp?.shopNote, ...nonCeiling.map((p) => p.shopNote)].filter(Boolean))
+      );
+
+      return {
+        data: mergedData,
+        hydratedPrimary: hp,
+        hydratedPairings: hps,
+        nonCeilingPairings: nonCeiling,
+        brandBadge: bb,
+        showCeiling: sc,
+        combinedShopNote: notes.join(" "),
+      };
+    }, [location.state?.result, finishScope, paintType]);
 
   const showToast = (msg) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(""), 3000);
   };
 
-  const handleToggleSave = async () => {
+  const handleToggleSave = useCallback(async () => {
     if (saving) return;
     setSaving(true);
     try {
@@ -122,38 +169,60 @@ export default function Results() {
         setSavedRecord(null);
         showToast("Removed from saved palettes");
       } else {
-        const rec = await saveColorMatch({ user, quizState, result: data });
+        const rec = await saveColorMatch({
+          user,
+          quizState,
+          result: {
+            primary: hydratedPrimary,
+            pairings: hydratedPairings,
+            reason: data.reason,
+          },
+        });
         setSavedRecord(rec);
         showToast(user ? "Saved to your cloud vault" : "Saved locally — sign in to sync");
       }
     } finally {
       setSaving(false);
     }
-  };
+  }, [saving, savedRecord?.id, user, quizState, hydratedPrimary, hydratedPairings, data.reason]);
 
-  const handleShareImage = async (forceDownload = false) => {
-    if (exporting) return;
-    setExporting(true);
-    try {
-      const res = await shareOrDownloadResultImage({
-        data,
-        roomName,
-        paintType,
-        brand,
-        nonCeilingPairings,
-        forceDownload,
-      });
-      if (res.method === "shared") {
-        showToast("Palette image shared!");
-      } else if (res.method === "downloaded") {
-        showToast("Palette card PNG downloaded!");
+  const handleShareImage = useCallback(
+    async (forceDownload = false) => {
+      if (exporting) return;
+      setExporting(true);
+      try {
+        const res = await shareOrDownloadResultImage({
+          data,
+          roomName,
+          paintType,
+          brand: brandBadge,
+          nonCeilingPairings,
+          showCeiling,
+          shopNote: combinedShopNote,
+          forceDownload,
+        });
+        if (res.method === "shared") {
+          showToast("Palette image shared!");
+        } else if (res.method === "downloaded") {
+          showToast("Palette card PNG downloaded!");
+        }
+      } catch {
+        showToast("Could not create palette image — try again");
+      } finally {
+        setExporting(false);
       }
-    } catch {
-      showToast("Could not create palette image — try again");
-    } finally {
-      setExporting(false);
-    }
-  };
+    },
+    [
+      exporting,
+      data,
+      roomName,
+      paintType,
+      brandBadge,
+      nonCeilingPairings,
+      showCeiling,
+      combinedShopNote,
+    ]
+  );
 
   const findStores = () => {
     const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -208,7 +277,7 @@ export default function Results() {
         </div>
       ),
     });
-  }, [setNavbar, navigate, savedRecord, location.state?.error]);
+  }, [setNavbar, navigate, savedRecord, location.state?.error, handleToggleSave, handleShareImage]);
 
   if (location.state?.error) {
     return (
@@ -236,7 +305,8 @@ export default function Results() {
     );
   }
 
-  const totalCodes = 2 + nonCeilingPairings.length;
+  const totalCodes = (showCeiling ? 2 : 1) + nonCeilingPairings.length;
+  const heroLight = isLightHex(hydratedPrimary?.hex || "#71B5B8");
 
   const actionControls = (
     <div className="space-y-2 lg:space-y-0 lg:flex lg:items-center lg:gap-3">
@@ -338,41 +408,75 @@ export default function Results() {
             {/* Left Column (5 cols): Hero Swatch Card + AI Reasoning */}
             <div className="lg:col-span-5 space-y-3.5 lg:space-y-4 mb-4 lg:mb-0">
               <div
-                className="rounded-[26px] lg:rounded-[30px] p-5 lg:p-7 min-h-[190px] lg:min-h-[340px] relative overflow-hidden flex flex-col justify-between shadow-[0_18px_42px_rgba(45,105,145,0.20)]"
-                style={{ backgroundColor: data.primary.hex || "#88C0E0" }}
+                data-testid="hero-swatch-card"
+                data-hero-contrast={heroLight ? "dark-ink" : "light-ink"}
+                className="rounded-[26px] lg:rounded-[30px] p-5 lg:p-7 min-h-[190px] lg:min-h-[340px] relative overflow-hidden flex flex-col justify-between shadow-[0_18px_42px_rgba(26,20,14,0.12)] border border-black/[0.06]"
+                style={{ backgroundColor: hydratedPrimary.hex || "#71B5B8" }}
               >
                 <div
                   className="absolute inset-0 pointer-events-none"
                   style={{
-                    background:
-                      "linear-gradient(155deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 48%, rgba(16,44,64,0.24) 100%)",
+                    background: heroLight
+                      ? "linear-gradient(155deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 52%, rgba(26,22,18,0.08) 100%)"
+                      : "linear-gradient(155deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 48%, rgba(16,44,64,0.24) 100%)",
                   }}
                 />
 
                 <div className="flex items-center justify-between relative z-10">
-                  <div className="w-9 h-9 lg:w-11 lg:h-11 rounded-xl bg-white/25 backdrop-blur-md border border-white/40 text-white flex items-center justify-center">
+                  <div
+                    className={`w-9 h-9 lg:w-11 lg:h-11 rounded-xl backdrop-blur-md border flex items-center justify-center ${
+                      heroLight
+                        ? "bg-black/[0.06] border-black/10 text-text"
+                        : "bg-white/25 border-white/40 text-white"
+                    }`}
+                  >
                     <Palette size={18} />
                   </div>
-                  <div className="bg-white/25 backdrop-blur-md border border-white/40 px-3 lg:px-3.5 py-1 lg:py-1.5 rounded-full">
-                    <span className="font-num text-[11px] lg:text-[13px] font-extrabold text-white">
-                      CODE {data.primary.code}
+                  <div
+                    className={`backdrop-blur-md border px-3 lg:px-3.5 py-1 lg:py-1.5 rounded-full ${
+                      heroLight
+                        ? "bg-black/[0.07] border-black/12 text-text"
+                        : "bg-white/25 border-white/40 text-white"
+                    }`}
+                  >
+                    <span className="font-num text-[11px] lg:text-[13px] font-extrabold">
+                      CODE {hydratedPrimary.code}
                     </span>
                   </div>
                 </div>
 
                 <div className="relative z-10 mt-6">
-                  <p className="font-button text-[8.5px] lg:text-[10.5px] font-bold tracking-[0.09em] uppercase text-white/85 mb-1">
+                  <p
+                    className={`font-button text-[8.5px] lg:text-[10.5px] font-bold tracking-[0.09em] uppercase mb-1 ${
+                      heroLight ? "text-text/70" : "text-white/85"
+                    }`}
+                  >
                     PRIMARY WALL COLOR
                   </p>
-                  <h2 className="font-title text-[30px] lg:text-[44px] font-black text-white leading-[1.02]">
-                    {data.primary.name}
+                  <h2
+                    className={`font-title text-[30px] lg:text-[42px] font-black leading-[1.02] ${
+                      heroLight ? "text-text" : "text-white"
+                    }`}
+                  >
+                    {hydratedPrimary.name}
                   </h2>
-                  <div className="flex items-center justify-between mt-2.5">
-                    <span className="font-num text-xs lg:text-sm font-bold text-white/95">
-                      {data.primary.hex?.toUpperCase()}
+                  <div className="flex items-center justify-between gap-2 mt-2.5">
+                    <span
+                      className={`font-num text-xs lg:text-sm font-bold ${
+                        heroLight ? "text-text/85" : "text-white/95"
+                      }`}
+                    >
+                      {hydratedPrimary.hex?.toUpperCase()}
+                      {hydratedPrimary.lrv ? ` · LRV ${hydratedPrimary.lrv}` : ""}
                     </span>
-                    <span className="font-heading text-[10px] lg:text-xs font-semibold text-white bg-black/18 backdrop-blur-md px-3 py-1 rounded-full">
-                      {brand}
+                    <span
+                      className={`font-heading text-[10px] lg:text-xs font-semibold backdrop-blur-md px-3 py-1 rounded-full ${
+                        heroLight
+                          ? "text-text bg-black/[0.07] border border-black/10"
+                          : "text-white bg-black/18"
+                      }`}
+                    >
+                      {brandBadge}
                     </span>
                   </div>
                 </div>
@@ -397,23 +501,27 @@ export default function Results() {
 
                 <div
                   className={`grid gap-2.5 lg:gap-3.5 ${
-                    nonCeilingPairings.length === 0 ? "grid-cols-1" : "grid-cols-2"
+                    (showCeiling ? 1 : 0) + nonCeilingPairings.length <= 1
+                      ? "grid-cols-1"
+                      : "grid-cols-2"
                   }`}
                 >
-                  <div className="atelier-card p-3 lg:p-4 rounded-[18px] lg:rounded-[22px] flex items-center gap-3 lg:gap-4">
-                    <div className="w-11 h-11 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl bg-white border border-black/10 shrink-0 shadow-inner" />
-                    <div className="min-w-0">
-                      <p className="font-button text-[8px] lg:text-[10px] font-bold tracking-[0.07em] uppercase text-text-soft">
-                        CEILING
-                      </p>
-                      <h4 className="font-title text-[13.5px] lg:text-[17px] font-extrabold text-text truncate">
-                        Brilliant White
-                      </h4>
-                      <p className="font-num text-[10.5px] lg:text-xs font-bold text-text-muted mt-0.5">
-                        Code BW
-                      </p>
+                  {showCeiling && (
+                    <div className="atelier-card p-3 lg:p-4 rounded-[18px] lg:rounded-[22px] flex items-center gap-3 lg:gap-4">
+                      <div className="w-11 h-11 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl bg-[#F8F8F5] border border-black/10 shrink-0 shadow-inner" />
+                      <div className="min-w-0">
+                        <p className="font-button text-[8px] lg:text-[10px] font-bold tracking-[0.07em] uppercase text-text-soft">
+                          CEILING
+                        </p>
+                        <h4 className="font-title text-[13.5px] lg:text-[17px] font-extrabold text-text truncate">
+                          Brilliant White
+                        </h4>
+                        <p className="font-num text-[10.5px] lg:text-xs font-bold text-text-muted mt-0.5">
+                          Code BW
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {nonCeilingPairings.map((pairing, idx) => (
                     <div
@@ -422,7 +530,7 @@ export default function Results() {
                     >
                       <div
                         className="w-11 h-11 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl border border-black/8 shrink-0 shadow-inner"
-                        style={{ backgroundColor: pairing.hex || "#F5E6C8" }}
+                        style={{ backgroundColor: pairing.hex || "#EAD8A4" }}
                       />
                       <div className="min-w-0">
                         <p className="font-button text-[8px] lg:text-[10px] font-bold tracking-[0.07em] uppercase text-text-soft truncate">
@@ -441,7 +549,10 @@ export default function Results() {
               </div>
 
               {/* Obsidian Shopkeeper Mixing Ticket */}
-              <div className="rounded-[24px] lg:rounded-[28px] p-4.5 lg:p-6 bg-gradient-to-br from-[#221F1D] to-[#141210] text-[#F7F4EF] border border-white/10 shadow-lg">
+              <div
+                data-testid="mixing-slip"
+                className="rounded-[24px] lg:rounded-[28px] p-4.5 lg:p-6 bg-gradient-to-br from-[#221F1D] to-[#141210] text-[#F7F4EF] border border-white/10 shadow-lg"
+              >
                 <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-dashed border-white/20">
                   <span className="font-button text-[9.5px] lg:text-[11px] font-bold tracking-[0.09em] uppercase text-[#F2A66B]">
                     SHOW SHOP ASSISTANT · MIXING SLIP
@@ -455,13 +566,15 @@ export default function Results() {
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-body text-white/75">Main Walls ({paintType})</span>
                     <span className="font-num font-bold text-white text-right">
-                      {data.primary.name} · {data.primary.code}
+                      {hydratedPrimary.name} · {hydratedPrimary.code}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-body text-white/75">Ceiling</span>
-                    <span className="font-num font-bold text-white">Brilliant White · BW</span>
-                  </div>
+                  {showCeiling && (
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-body text-white/75">Ceiling</span>
+                      <span className="font-num font-bold text-white">Brilliant White · BW</span>
+                    </div>
+                  )}
                   {nonCeilingPairings.map((p, i) => (
                     <div key={i} className="flex items-center justify-between gap-3">
                       <span className="font-body text-white/75">{p.smartLabel || "Accent"}</span>
@@ -471,6 +584,18 @@ export default function Results() {
                     </div>
                   ))}
                 </div>
+
+                {combinedShopNote && (
+                  <div
+                    data-testid="mixing-shop-note"
+                    className="mt-4 pt-3 border-t border-dashed border-white/15 flex items-start gap-2 text-[#F7DFC4]/90"
+                  >
+                    <Info size={14} className="shrink-0 mt-0.5 text-[#F2A66B]" />
+                    <p className="font-body text-[11.5px] lg:text-[13px] leading-snug">
+                      {combinedShopNote}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Desktop inline actions (cleanly aligned inside right column) */}

@@ -13,6 +13,7 @@ import {
   AlertCircle,
   RotateCcw,
   ChevronLeft,
+  Info,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
@@ -23,6 +24,7 @@ import {
   captureVideoFrame,
   sendRoomChat,
 } from "../utils/chatService";
+import { isLightHex } from "../utils/colorEngine.js";
 import { saveColorMatch } from "../utils/matchesService";
 
 const STARTER_PROMPTS = [
@@ -43,15 +45,6 @@ const STARTER_PROMPTS = [
     prompt: "Suggest weatherproof Texcoat exterior colors for my building",
   },
 ];
-
-function isLightHex(hex = "#88C0E0") {
-  const clean = String(hex).replace("#", "");
-  if (clean.length !== 6) return true;
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return (r * 299 + g * 587 + b * 114) / 1000 > 155;
-}
 
 export default function RoomChat() {
   const { setNavbar } = useNavbar();
@@ -363,7 +356,6 @@ export default function RoomChat() {
     try {
       const res = await sendRoomChat({
         messages: nextHistory,
-        brand: profile.preferred_brand || "Finecoat / Shield",
         signal: controller.signal,
       });
 
@@ -757,6 +749,11 @@ export default function RoomChat() {
                               <span className="font-heading text-[10px] font-semibold text-secondary bg-secondary-light px-2 py-0.5 rounded-full">
                                 {rec.paintType || "Satin"}
                               </span>
+                              {rec.primary.brandLabel && rec.primary.brandLabel !== "Finecoat & Prestige" && (
+                                <span className="font-heading text-[10px] font-semibold text-primary bg-primary-soft px-2 py-0.5 rounded-full">
+                                  {rec.primary.brandLabel}
+                                </span>
+                              )}
                             </div>
                             <h3 className="font-title text-[18px] lg:text-[20px] font-black text-text leading-tight truncate">
                               {rec.primary.name}
@@ -792,7 +789,7 @@ export default function RoomChat() {
                             >
                               <span
                                 className="w-3.5 h-3.5 rounded-full border border-black/15"
-                                style={{ backgroundColor: p.hex || "#FFFFFF" }}
+                                style={{ backgroundColor: p.hex || "#F8F8F5" }}
                               />
                               <span className="font-num text-[10.5px] font-bold text-text-muted">
                                 {p.use}: {p.name} ({p.code})
@@ -800,6 +797,15 @@ export default function RoomChat() {
                             </div>
                           ))}
                         </div>
+
+                        {rec.primary.shopNote && (
+                          <div className="mb-3 px-2.5 py-2 rounded-xl bg-primary-soft/55 border border-primary/15 flex items-start gap-1.5 text-text-muted">
+                            <Info size={13} className="shrink-0 mt-0.5 text-primary" />
+                            <p className="font-body text-[11px] leading-snug">
+                              {rec.primary.shopNote}
+                            </p>
+                          </div>
+                        )}
 
                         <button
                           type="button"

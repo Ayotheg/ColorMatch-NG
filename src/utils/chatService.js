@@ -1,89 +1,116 @@
-import { emulsionColors, texcoatColors } from "../data/colors";
+import {
+  ALL_CATALOG_IDS,
+  buildChatPromptData,
+  classifyUndertone,
+  normalizeChatRecommendation,
+  oklabDeltaE,
+  rgbToHex,
+  rgbToLrv,
+} from "./colorEngine.js";
 
-const ALL_CATALOG_COLORS = [...emulsionColors, ...texcoatColors];
+/**
+ * Sample downscaled 48x48 room image pixels to extract measured brightness (LRV)
+ * and top dominant surface colors for color-science matching.
+ */
+export function extractRoomAnalysisFromCanvas(sourceCanvas) {
+  try {
+    if (!sourceCanvas || !sourceCanvas.width || !sourceCanvas.height) return null;
+    const size = 48;
+    const sampleCanvas = document.createElement("canvas");
+    sampleCanvas.width = size;
+    sampleCanvas.height = size;
+    const ctx = sampleCanvas.getContext("2d");
+    if (!ctx) return null;
 
-function formatCatalog(list) {
-  return list.map((c) => `${c.name} (${c.code}, ${c.hex})`).join(", ");
-}
+    ctx.drawImage(sourceCanvas, 0, 0, size, size);
+    const { data } = ctx.getImageData(0, 0, size, size);
 
-export function buildChatSystemPrompt(brand = "Finecoat / Shield") {
-  return `You are Matchi AI by ColorMatch NG — Nigeria's warm, expert interior & architectural paint color consultant.
-Users show you photos or live camera snapshots of their rooms (walls, floor tiles, curtains, furniture, natural lighting, exterior facades) or describe what they want.
+    let lrvSum = 0;
+    let totalCount = 0;
+    const buckets = new Map();
 
-RULES:
-1. Speak warmly, clearly, and practically — notice real details in any photo (lighting brightness, floor tile shade, curtain colors, wood tones, wall texture, room size).
-2. Always recommend REAL verified paint shades from the Nigerian paint catalog below (${brand} / Prestige standard codes). Never invent fake paint codes.
-3. Whenever the user shares a room photo OR asks for a paint color recommendation or adjustment, ALWAYS populate the "recommendation" JSON object with:
-   - room: detected room type (e.g. "Living Room", "Bedroom", "Kitchen", "Bathroom", "Office/ School", "Exterior")
-   - paintType: best finish ("Emulsion", "Satin", "Texcoat", or "Gloss")
-   - primary: { name, code, hex, use: "Main walls" }
-   - pairings: array including Brilliant White (BW, #FFFFFF, Ceiling) plus 1 complementary Accent Wall / Trim / Gate shade from the catalog
-   - reason: 1–2 concise sentences explaining why this exact palette fits their room photo & Nigerian lighting.
-4. Keep "reply" concise (2–4 crisp sentences) and directly answer their question. If they ask a purely general question without needing a color pick yet, you may omit "recommendation".
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      if (a < 128) continue;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
 
-INTERIOR / EMULSION / SATIN / GLOSS CATALOG:
-${formatCatalog(emulsionColors)}
+      lrvSum += rgbToLrv([r, g, b]);
+      totalCount += 1;
 
-EXTERIOR / TEXCOAT CATALOG:
-${formatCatalog(texcoatColors)}`;
-}
+      const mx = Math.max(r, g, b);
+      const mn = Math.min(r, g, b);
+      // Skip deeply crushed shadows and blown window highlights for surface hue clustering
+      if (mx < 28 || mn > 246) continue;
 
-function enrichColorWithCatalog(colorObj) {
-  if (!colorObj) return colorObj;
-  const match = ALL_CATALOG_COLORS.find(
-    (c) =>
-      (colorObj.code && c.code.toLowerCase() === String(colorObj.code).toLowerCase()) ||
-      (colorObj.name && c.name.toLowerCase() === String(colorObj.name).toLowerCase())
-  );
-  if (!match) return colorObj;
-  return {
-    ...colorObj,
-    code: colorObj.code && colorObj.code !== "—" ? colorObj.code : match.code,
-    hex:
-      colorObj.hex && /^#[0-9a-fA-F]{6}$/.test(colorObj.hex)
-        ? colorObj.hex.toUpperCase()
-        : match.hex.toUpperCase(),
-  };
-}
+      const qr = Math.min(255, Math.round(r / 24) * 24);
+      const qg = Math.min(255, Math.round(g / 24) * 24);
+      const qb = Math.min(255, Math.round(b / 24) * 24);
+      const key = `${qr},${qg},${qb}`;
+      const existing = buckets.get(key);
+      if (existing) {
+        existing.rSum += r;
+        existing.gSum += g;
+        existing.bSum += b;
+        existing.count += 1;
+      } else {
+        buckets.set(key, { rSum: r, gSum: g, bSum: b, count: 1 });
+      }
+    }
 
-function finalizeRecommendation(rec) {
-  if (!rec?.primary?.name) return null;
-  const primary = enrichColorWithCatalog({
-    name: String(rec.primary.name).trim(),
-    code: String(rec.primary.code || "—").trim(),
-    hex: rec.primary.hex || "#88C0E0",
-    use: rec.primary.use || "Main walls",
-  });
+    if (totalCount === 0) return null;
+    const avgLrv = Math.round((lrvSum / totalCount) * 10) / 10;
+    const brightness = avgLrv < 28 ? "dim" : avgLrv > 58 ? "bright" : "balanced";
 
-  const pairings = (Array.isArray(rec.pairings) ? rec.pairings : [])
-    .filter((p) => p && p.name)
-    .map((p) =>
-      enrichColorWithCatalog({
-        name: String(p.name).trim(),
-        code: String(p.code || "—").trim(),
-        hex: p.hex || "#F5E6C8",
-        use: p.use || "Accent wall",
-      })
-    );
+    const sorted = Array.from(buckets.values()).sort((x, y) => y.count - x.count);
+    const merged = [];
+    for (const c of sorted) {
+      const rgb = [
+        Math.round(c.rSum / c.count),
+        Math.round(c.gSum / c.count),
+        Math.round(c.bSum / c.count),
+      ];
+      const hex = rgbToHex(rgb);
+      const match = merged.find((m) => oklabDeltaE(m.hex, hex) < 14);
+      if (match) {
+        const total = match.count + c.count;
+        match.rgb = [
+          Math.round((match.rgb[0] * match.count + rgb[0] * c.count) / total),
+          Math.round((match.rgb[1] * match.count + rgb[1] * c.count) / total),
+          Math.round((match.rgb[2] * match.count + rgb[2] * c.count) / total),
+        ];
+        match.hex = rgbToHex(match.rgb);
+        match.count = total;
+      } else {
+        merged.push({ rgb, hex, count: c.count });
+      }
+    }
 
-  if (pairings.length === 0) {
-    pairings.push({ name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" });
+    const activeTotal = merged.reduce((s, m) => s + m.count, 0) || totalCount;
+    const dominantColors = merged
+      .filter((m) => (m.count / activeTotal) * 100 >= 5)
+      .slice(0, 4)
+      .map((m) => ({
+        hex: m.hex,
+        pct: Math.round((m.count / activeTotal) * 100),
+        lrv: rgbToLrv(m.rgb),
+        undertone: classifyUndertone(m.rgb),
+      }));
+
+    return { avgLrv, brightness, dominantColors };
+  } catch {
+    return null;
   }
+}
 
-  return {
-    room: rec.room || "Living Room",
-    paintType: rec.paintType || "Satin",
-    primary,
-    pairings,
-    reason:
-      String(rec.reason || "").trim() ||
-      `${primary.name} pairs cleanly with a Brilliant White ceiling to complement your room's light and surfaces.`,
-  };
+export function buildChatSystemPrompt({ messages = [], roomAnalysis = null } = {}) {
+  return buildChatPromptData({ messages, roomAnalysis }).systemPrompt;
 }
 
 /**
- * Resize an uploaded File or Blob to a clean JPEG (max 1024px) so mobile photos
- * stay comfortably under Vercel's request size limit while preserving accurate room colors.
+ * Resize an uploaded File or Blob to a clean JPEG (max 1024px) and extract
+ * measured surface brightness & dominant colors for grounded shade selection.
  */
 export function prepareRoomImage(fileOrBlob, maxDim = 1024, quality = 0.82) {
   return new Promise((resolve, reject) => {
@@ -102,6 +129,7 @@ export function prepareRoomImage(fileOrBlob, maxDim = 1024, quality = 0.82) {
         canvas.height = height;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, width, height);
+        const analysis = extractRoomAnalysisFromCanvas(canvas);
         const dataUrl = canvas.toDataURL("image/jpeg", quality);
         const base64 = dataUrl.split(",")[1];
         URL.revokeObjectURL(url);
@@ -109,6 +137,7 @@ export function prepareRoomImage(fileOrBlob, maxDim = 1024, quality = 0.82) {
           previewUrl: dataUrl,
           mimeType: "image/jpeg",
           data: base64,
+          analysis,
         });
       } catch (err) {
         URL.revokeObjectURL(url);
@@ -124,7 +153,7 @@ export function prepareRoomImage(fileOrBlob, maxDim = 1024, quality = 0.82) {
 }
 
 /**
- * Capture a crisp frame directly from a live HTMLVideoElement stream.
+ * Capture a crisp frame directly from a live HTMLVideoElement stream with room pixel analysis.
  */
 export function captureVideoFrame(videoEl, maxDim = 1024, quality = 0.84) {
   if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
@@ -142,30 +171,66 @@ export function captureVideoFrame(videoEl, maxDim = 1024, quality = 0.84) {
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   ctx.drawImage(videoEl, 0, 0, width, height);
+  const analysis = extractRoomAnalysisFromCanvas(canvas);
   const dataUrl = canvas.toDataURL("image/jpeg", quality);
   return {
     previewUrl: dataUrl,
     mimeType: "image/jpeg",
     data: dataUrl.split(",")[1],
+    analysis,
+  };
+}
+
+function buildLocalChatSchema(primaryIds, pairingIds) {
+  return {
+    type: "OBJECT",
+    required: ["reply"],
+    properties: {
+      reply: { type: "STRING" },
+      recommendation: {
+        type: "OBJECT",
+        required: ["room", "paintType", "primaryId", "preferredBrandVariant", "pairings", "reason"],
+        properties: {
+          room: { type: "STRING" },
+          paintType: { type: "STRING", enum: ["Emulsion", "Satin", "Texcoat", "Gloss"] },
+          primaryId: { type: "STRING", enum: primaryIds || ALL_CATALOG_IDS },
+          preferredBrandVariant: { type: "STRING", enum: ["either", "Finecoat", "Prestige"] },
+          pairings: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              required: ["id", "use"],
+              properties: {
+                id: { type: "STRING", enum: pairingIds || ALL_CATALOG_IDS },
+                use: { type: "STRING" },
+              },
+            },
+          },
+          reason: { type: "STRING" },
+        },
+      },
+    },
   };
 }
 
 /**
- * Send multimodal room chat messages to /api/chat (with local Vite dev fallback if 404).
+ * Send multimodal room chat messages + measured roomAnalysis to /api/chat
+ * (with local Vite dev fallback if /api/chat returns 404).
  */
-export async function sendRoomChat({ messages, brand, signal }) {
-  const systemPrompt = buildChatSystemPrompt(brand);
-
+export async function sendRoomChat({ messages, signal }) {
   const wireMessages = messages.map((m) => ({
     role: m.role,
     text: m.text || "",
     ...(m.image ? { image: { mimeType: m.image.mimeType, data: m.image.data } } : {}),
   }));
 
+  const roomAnalysis =
+    [...messages].reverse().find((m) => m.image?.analysis)?.image?.analysis || null;
+
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ systemPrompt, messages: wireMessages }),
+    body: JSON.stringify({ messages: wireMessages, roomAnalysis }),
     signal,
   });
 
@@ -176,7 +241,7 @@ export async function sendRoomChat({ messages, brand, signal }) {
     const data = await res.json();
     return {
       reply: data.reply || "Here is what I recommend for your space.",
-      recommendation: finalizeRecommendation(data.recommendation),
+      recommendation: normalizeChatRecommendation(data.recommendation),
     };
   }
 
@@ -212,6 +277,7 @@ export async function sendRoomChat({ messages, brand, signal }) {
     model
   )}:generateContent?key=${encodeURIComponent(geminiKey)}`;
 
+  const promptData = buildChatPromptData({ messages: wireMessages, roomAnalysis });
   const contents = wireMessages.map((m) => {
     const parts = [];
     if (m.image?.data && m.image?.mimeType) {
@@ -224,14 +290,15 @@ export async function sendRoomChat({ messages, brand, signal }) {
   const generationConfig = {
     maxOutputTokens: 2048,
     responseMimeType: "application/json",
-    thinkingConfig: { thinkingLevel: "minimal" },
+    responseSchema: buildLocalChatSchema(promptData.primaryEnumIds, promptData.pairingEnumIds),
+    thinkingConfig: { thinkingLevel: "low" },
   };
 
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      system_instruction: { parts: [{ text: systemPrompt }] },
+      system_instruction: { parts: [{ text: promptData.systemPrompt }] },
       contents,
       generationConfig,
     }),
@@ -259,6 +326,6 @@ export async function sendRoomChat({ messages, brand, signal }) {
 
   return {
     reply: parsed?.reply || rawText || "Here is my paint recommendation for your room.",
-    recommendation: finalizeRecommendation(parsed?.recommendation),
+    recommendation: normalizeChatRecommendation(parsed?.recommendation),
   };
 }

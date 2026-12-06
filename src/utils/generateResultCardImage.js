@@ -59,8 +59,10 @@ export async function generateResultCardBlob({
   data,
   roomName = "Living Room",
   paintType = "Emulsion",
-  brand = "Finecoat / Shield",
+  brand = "Finecoat & Prestige",
   nonCeilingPairings = [],
+  showCeiling = paintType !== "Texcoat",
+  shopNote = "",
 }) {
   if (document.fonts?.ready) {
     try {
@@ -121,7 +123,7 @@ export async function generateResultCardBlob({
   ctx.fillText(tagText, W - 88 - tagW + 22, 106);
 
   // 3. Hero Primary Paint Swatch Card
-  const primaryHex = data?.primary?.hex || "#88C0E0";
+  const primaryHex = data?.primary?.hex || "#71B5B8";
   const heroLight = isLightColor(primaryHex);
   const heroInk = heroLight ? "#171615" : "#FFFFFF";
   const heroMuted = heroLight ? "rgba(23,22,21,0.68)" : "rgba(255,255,255,0.82)";
@@ -174,14 +176,19 @@ export async function generateResultCardBlob({
   ctx.fillStyle = heroMuted;
   ctx.fillText(primaryHex.toUpperCase(), 104, 582);
 
-  // 4. Pairings Row (Ceiling + Accent)
+  // 4. Pairings Row (Interior includes Ceiling; Exterior shows Exterior pairings)
   const pairingsToShow = [
-    { name: "Brilliant White", code: "BW", hex: "#FFFFFF", smartLabel: "CEILING" },
-    ...nonCeilingPairings.slice(0, 2),
+    ...(showCeiling
+      ? [{ name: "Brilliant White", code: "BW", hex: "#F8F8F5", smartLabel: "CEILING" }]
+      : []),
+    ...nonCeilingPairings.slice(0, showCeiling ? 2 : 3),
   ];
 
   const gap = 24;
-  const colW = (W - 128 - gap * (pairingsToShow.length - 1)) / pairingsToShow.length;
+  const colW =
+    pairingsToShow.length > 0
+      ? (W - 128 - gap * (pairingsToShow.length - 1)) / pairingsToShow.length
+      : W - 128;
 
   pairingsToShow.forEach((p, idx) => {
     const px = 64 + idx * (colW + gap);
@@ -195,7 +202,7 @@ export async function generateResultCardBlob({
 
     // Swatch square
     drawRoundedRect(ctx, px + 22, py + 24, 98, 98, 22);
-    ctx.fillStyle = p.hex || "#F5E6C8";
+    ctx.fillStyle = p.hex || "#EAD8A4";
     ctx.fill();
     ctx.strokeStyle = "rgba(26,25,24,0.12)";
     ctx.lineWidth = 2;
@@ -235,9 +242,9 @@ export async function generateResultCardBlob({
 
   const slipRows = [
     [`Main Walls (${paintType})`, `${data?.primary?.name || "—"} · ${data?.primary?.code || "—"}`],
-    ["Ceiling (Standard)", "Brilliant White · BW"],
+    ...(showCeiling ? [["Ceiling (Standard)", "Brilliant White · BW"]] : []),
     ...nonCeilingPairings
-      .slice(0, 2)
+      .slice(0, showCeiling ? 2 : 3)
       .map((p) => [p.smartLabel || "Accent Wall", `${p.name} · ${p.code || "—"}`]),
   ];
 
@@ -253,16 +260,17 @@ export async function generateResultCardBlob({
     ctx.fillText(right, W - 104 - rw, ry);
   });
 
-  // 6. Editorial Note + Footer
+  // 6. Editorial Note + Shop Tip + Footer
   drawRoundedRect(ctx, 64, 1134, W - 128, 134, 28);
   ctx.fillStyle = "rgba(255,255,255,0.82)";
   ctx.fill();
   ctx.strokeStyle = "rgba(26,25,24,0.06)";
   ctx.stroke();
 
-  ctx.font = '500 22px "Geist", "Inter", sans-serif';
+  const noteBody = shopNote ? `${data?.reason || ""} Shop tip: ${shopNote}`.trim() : data?.reason || "";
+  ctx.font = '500 21px "Geist", "Inter", sans-serif';
   ctx.fillStyle = "#625C56";
-  wrapText(ctx, data?.reason || "", 96, 1178, W - 192, 32, 3);
+  wrapText(ctx, noteBody, 96, 1172, W - 192, 29, 3);
 
   ctx.font = '600 18px "Manrope", sans-serif';
   ctx.fillStyle = "#968E85";

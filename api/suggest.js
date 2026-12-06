@@ -1,38 +1,45 @@
 /**
  * Vercel Serverless Function: POST /api/suggest
+ * Catalog-Locked Paint Recommendation Engine backed by verified Finecoat & Prestige charts.
  * Keeps GEMINI_API_KEY (and optional OPENROUTER_API_KEY) 100% server-side.
  */
+import { buildPrompt } from "../src/utils/buildPrompt.js";
+import { ALL_CATALOG_IDS, normalizeQuizResult } from "../src/utils/colorEngine.js";
 
-const RESPONSE_SCHEMA = {
-  type: "OBJECT",
-  required: ["primary", "pairings", "reason"],
-  properties: {
-    primary: {
-      type: "OBJECT",
-      required: ["name", "code", "hex", "use"],
-      properties: {
-        name: { type: "STRING" },
-        code: { type: "STRING" },
-        hex: { type: "STRING" },
-        use: { type: "STRING" },
+function buildSuggestSchema(allowedPrimaryIds, allowedPairingIds) {
+  const safePrimary =
+    Array.isArray(allowedPrimaryIds) && allowedPrimaryIds.length > 0
+      ? allowedPrimaryIds
+      : ALL_CATALOG_IDS;
+  const safePairings =
+    Array.isArray(allowedPairingIds) && allowedPairingIds.length > 0
+      ? allowedPairingIds
+      : ALL_CATALOG_IDS;
+
+  return {
+    type: "OBJECT",
+    required: ["primaryId", "preferredBrandVariant", "pairings", "reason"],
+    properties: {
+      primaryId: { type: "STRING", enum: safePrimary },
+      preferredBrandVariant: {
+        type: "STRING",
+        enum: ["either", "Finecoat", "Prestige"],
       },
-    },
-    pairings: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        required: ["name", "code", "hex", "use"],
-        properties: {
-          name: { type: "STRING" },
-          code: { type: "STRING" },
-          hex: { type: "STRING" },
-          use: { type: "STRING" },
+      pairings: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          required: ["id", "use"],
+          properties: {
+            id: { type: "STRING", enum: safePairings },
+            use: { type: "STRING" },
+          },
         },
       },
+      reason: { type: "STRING" },
     },
-    reason: { type: "STRING" },
-  },
-};
+  };
+}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -49,11 +56,27 @@ export default async function handler(req, res) {
     }
   }
 
-  const systemPrompt = String(body?.systemPrompt || "").slice(0, 5000);
-  const userPrompt = String(body?.userPrompt || "").slice(0, 10000);
+  const quizState = body?.quizState && typeof body.quizState === "object" ? body.quizState : null;
 
-  if (!systemPrompt || !userPrompt) {
-    return res.status(400).json({ error: "Missing prompt payload" });
+  let systemPrompt = "";
+  let userPrompt = "";
+  let allowedPrimaryIds = ALL_CATALOG_IDS;
+  let allowedPairingIds = ALL_CATALOG_IDS;
+  let isExterior = false;
+
+  if (quizState) {
+    const promptData = buildPrompt(quizState);
+    systemPrompt = promptData.systemPrompt;
+    userPrompt = promptData.userPrompt;
+    allowedPrimaryIds = promptData.allowedPrimaryIds;
+    allowedPairingIds = promptData.allowedPairingIds;
+    isExterior = promptData.isExterior;
+  } else {
+    systemPrompt = String(body?.systemPrompt || "").slice(0, 8000);
+    userPrompt = String(body?.userPrompt || "").slice(0, 12000);
+    if (!systemPrompt || !userPrompt) {
+      return res.status(400).json({ error: "Missing prompt or quiz payload" });
+    }
   }
 
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
@@ -68,8 +91,16 @@ export default async function handler(req, res) {
 
   try {
     const result = geminiKey
-      ? await callGemini(systemPrompt, userPrompt, geminiKey)
-      : await callOpenRouter(systemPrompt, userPrompt, openRouterKey);
+      ? await callGemini(
+          systemPrompt,
+          userPrompt,
+          geminiKey,
+          allowedPrimaryIds,
+          allowedPairingIds,
+          quizState || {},
+          isExterior
+        )
+      : await callOpenRouter(systemPrompt, userPrompt, openRouterKey, quizState || {}, isExterior);
 
     return res.status(200).json(result);
   } catch (err) {
@@ -80,7 +111,15 @@ export default async function handler(req, res) {
   }
 }
 
-async function callGemini(systemPrompt, userPrompt, apiKey) {
+async function callGemini(
+  systemPrompt,
+  userPrompt,
+  apiKey,
+  allowedPrimaryIds,
+  allowedPairingIds,
+  quizState,
+  isExterior
+) {
   const configuredModel = process.env.GEMINI_MODEL?.trim();
   const model =
     !configuredModel || configuredModel === "gemini-2.5-flash"
@@ -95,17 +134,14 @@ async function callGemini(systemPrompt, userPrompt, apiKey) {
   const generationConfig = {
     maxOutputTokens: 2048,
     responseMimeType: "application/json",
-    responseSchema: RESPONSE_SCHEMA,
+    responseSchema: buildSuggestSchema(allowedPrimaryIds, allowedPairingIds),
   };
 
-  // Gemini 3.5+ removed sampling overrides like temperature and replaced thinkingBudget with thinkingLevel
   if (isLegacy2x) {
-    generationConfig.temperature = 0.3;
+    generationConfig.temperature = 0.25;
     if (model.includes("2.5")) {
       generationConfig.thinkingConfig = { thinkingBudget: 0 };
     }
-  } else if (/gemini-3\.5-flash-lite|gemini-3\.6-flash|gemini-3\.1-flash-lite/i.test(model)) {
-    generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
   } else {
     generationConfig.thinkingConfig = { thinkingLevel: "low" };
   }
@@ -144,14 +180,15 @@ async function callGemini(systemPrompt, userPrompt, apiKey) {
     throw new Error("Empty response from Gemini AI. Please try again.");
   }
 
-  const normalized = normalizeSuggestion(parseAIResponse(rawText) || recoverTruncatedJSON(rawText));
+  const parsed = parseAIResponse(rawText) || recoverTruncatedJSON(rawText, allowedPrimaryIds);
+  const normalized = normalizeQuizResult(parsed, { quizState, isExterior });
   if (!normalized) {
     throw new Error("Could not parse Gemini AI palette response. Please try again.");
   }
   return normalized;
 }
 
-async function callOpenRouter(systemPrompt, userPrompt, apiKey) {
+async function callOpenRouter(systemPrompt, userPrompt, apiKey, quizState, isExterior) {
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -162,9 +199,12 @@ async function callOpenRouter(systemPrompt, userPrompt, apiKey) {
     body: JSON.stringify({
       model: "openrouter/free",
       max_tokens: 1800,
-      temperature: 0.3,
+      temperature: 0.25,
       messages: [
-        { role: "system", content: systemPrompt },
+        {
+          role: "system",
+          content: `${systemPrompt}\nRespond ONLY with JSON: {"primaryId":"","preferredBrandVariant":"either","pairings":[{"id":"","use":""}],"reason":""}`,
+        },
         { role: "user", content: userPrompt },
       ],
     }),
@@ -179,58 +219,12 @@ async function callOpenRouter(systemPrompt, userPrompt, apiKey) {
   }
 
   const rawText = data?.choices?.[0]?.message?.content || "";
-  const normalized = normalizeSuggestion(parseAIResponse(rawText) || recoverTruncatedJSON(rawText));
+  const parsed = parseAIResponse(rawText) || recoverTruncatedJSON(rawText, ALL_CATALOG_IDS);
+  const normalized = normalizeQuizResult(parsed, { quizState, isExterior });
   if (!normalized) {
     throw new Error("Could not parse AI palette response. Please try again.");
   }
   return normalized;
-}
-
-function normalizeSuggestion(obj) {
-  if (!obj || typeof obj !== "object") return null;
-
-  const rawPrimary = obj.primary || obj.primary_color || obj.primaryColor || obj.main;
-  if (!rawPrimary || !rawPrimary.name) return null;
-
-  const primary = {
-    name: String(rawPrimary.name).trim(),
-    code: String(rawPrimary.code || "—").trim(),
-    hex: sanitizeHex(rawPrimary.hex) || "#88C0E0",
-    use: String(rawPrimary.use || "Main walls").trim(),
-  };
-
-  const rawPairings = Array.isArray(obj.pairings)
-    ? obj.pairings
-    : Array.isArray(obj.secondary)
-    ? obj.secondary
-    : [];
-
-  const pairings = rawPairings
-    .filter((p) => p && p.name)
-    .map((p) => ({
-      name: String(p.name).trim(),
-      code: String(p.code || "—").trim(),
-      hex: sanitizeHex(p.hex) || "#F5E6C8",
-      use: String(p.use || "Accent wall").trim(),
-    }));
-
-  if (pairings.length === 0) {
-    pairings.push({ name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" });
-  }
-
-  const reason =
-    String(obj.reason || obj.explanation || "").trim() ||
-    `${primary.name} pairs cleanly with a Brilliant White ceiling to give your space a balanced, refined Nigerian finish.`;
-
-  return { primary, pairings, reason };
-}
-
-function sanitizeHex(val) {
-  if (typeof val !== "string") return "";
-  const trimmed = val.trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toUpperCase();
-  if (/^[0-9a-fA-F]{6}$/.test(trimmed)) return `#${trimmed.toUpperCase()}`;
-  return "";
 }
 
 function parseAIResponse(raw) {
@@ -263,27 +257,44 @@ function parseAIResponse(raw) {
   return null;
 }
 
-function recoverTruncatedJSON(raw) {
+function recoverTruncatedJSON(raw, allowedPrimaryIds) {
   if (!raw) return null;
   try {
+    const primaryIdMatch = raw.match(/"primaryId"\s*:\s*"([^"]+)"/);
+    const reasonMatch = raw.match(/"reason"\s*:\s*"([^"]+)"/);
+    if (primaryIdMatch) {
+      return {
+        primaryId: primaryIdMatch[1],
+        preferredBrandVariant: "either",
+        pairings: [],
+        reason: reasonMatch?.[1] || "",
+      };
+    }
     const nameMatch = raw.match(/"name"\s*:\s*"([^"]+)"/);
     const codeMatch = raw.match(/"code"\s*:\s*"([^"]+)"/);
     const hexMatch = raw.match(/"hex"\s*:\s*"([^"]+)"/);
-    const reasonMatch = raw.match(/"reason"\s*:\s*"([^"]+)"/);
-    if (!nameMatch) return null;
-    return {
-      primary: {
-        name: nameMatch[1],
-        code: codeMatch?.[1] || "—",
-        hex: hexMatch?.[1] || "#88C0E0",
-        use: "Main walls",
-      },
-      pairings: [{ name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" }],
-      reason:
-        reasonMatch?.[1] ||
-        "This shade balances light and warmth beautifully for your room.",
-    };
+    if (nameMatch || codeMatch) {
+      return {
+        primary: {
+          name: nameMatch?.[1] || "",
+          code: codeMatch?.[1] || "",
+          hex: hexMatch?.[1] || "",
+          use: "Main walls",
+        },
+        pairings: [],
+        reason: reasonMatch?.[1] || "",
+      };
+    }
+    if (allowedPrimaryIds?.[0]) {
+      return {
+        primaryId: allowedPrimaryIds[0],
+        preferredBrandVariant: "either",
+        pairings: [],
+        reason: reasonMatch?.[1] || "",
+      };
+    }
   } catch {
-    return null;
+    /* ignore */
   }
+  return null;
 }

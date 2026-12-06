@@ -5,15 +5,16 @@ import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
-import { emulsionColors } from "../data/colors";
+import { emulsionColors, texcoatColors } from "../data/colors";
 
-const FAMILIES = [
+const INTERIOR_FAMILIES = [
   { id: "all", label: "Popular" },
   { id: "white", label: "Whites" },
   { id: "cream", label: "Creams" },
   { id: "beige", label: "Beiges" },
   { id: "blue", label: "Blues" },
   { id: "green", label: "Greens" },
+  { id: "orange", label: "Oranges" },
   { id: "brown", label: "Earthy" },
   { id: "yellow", label: "Yellows" },
   { id: "pink", label: "Pinks" },
@@ -22,29 +23,48 @@ const FAMILIES = [
   { id: "grey", label: "Greys" },
 ];
 
+const EXTERIOR_FAMILIES = [
+  { id: "all", label: "Popular" },
+  { id: "white", label: "Whites" },
+  { id: "cream", label: "Creams" },
+  { id: "beige", label: "Sand & Beige" },
+  { id: "orange", label: "Terracotta" },
+  { id: "green", label: "Greens" },
+  { id: "red", label: "Reds" },
+  { id: "brown", label: "Browns" },
+  { id: "grey", label: "Greys" },
+];
+
 const POPULAR_TAGS = ["popular", "versatile", "classic"];
 
-function getFilteredColors(family, searchQuery) {
+function getFilteredColors(pool, family, searchQuery) {
   if (searchQuery.trim()) {
     const q = searchQuery.toLowerCase();
-    return emulsionColors.filter(
+    return pool.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
         c.code.toLowerCase().includes(q) ||
+        c.finecoatCode?.toLowerCase().includes(q) ||
+        c.prestigeCode?.toLowerCase().includes(q) ||
         c.family.toLowerCase().includes(q) ||
+        c.undertone?.toLowerCase().includes(q) ||
         c.tags?.some((t) => t.toLowerCase().includes(q))
     );
   }
 
   return family === "all"
-    ? emulsionColors.filter((c) => c.tags?.some((t) => POPULAR_TAGS.includes(t)))
-    : emulsionColors.filter((c) => c.family === family);
+    ? pool.filter((c) => c.tags?.some((t) => POPULAR_TAGS.includes(t)))
+    : pool.filter((c) => c.family === family);
 }
 
 export default function Step3ColorInMind() {
   const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
+
+  const isExterior = quizState.room === "Exterior";
+  const chartPool = isExterior ? texcoatColors : emulsionColors;
+  const families = isExterior ? EXTERIOR_FAMILIES : INTERIOR_FAMILIES;
 
   const selectedColor = quizState.colorInMind;
   const hasColorInMind = quizState.hasColorInMind;
@@ -53,6 +73,8 @@ export default function Step3ColorInMind() {
   const [activeFamily, setActiveFamily] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [describeMode, setDescribeMode] = useState(hasColorInMind === "describe");
+
+  const effectiveFamily = families.some((f) => f.id === activeFamily) ? activeFamily : "all";
 
   const goBack = () => {
     if (quizState.room === "Exterior") navigate("/exterior");
@@ -73,10 +95,12 @@ export default function Step3ColorInMind() {
     });
   }, [setNavbar, navigate]);
 
-  const filteredColors = getFilteredColors(activeFamily, searchQuery);
+  const filteredColors = getFilteredColors(chartPool, effectiveFamily, searchQuery);
   const selectedColorObj =
     hasColorInMind === true && selectedColor
-      ? emulsionColors.find((c) => c.name === selectedColor)
+      ? chartPool.find((c) => c.name === selectedColor) ||
+        emulsionColors.find((c) => c.name === selectedColor) ||
+        texcoatColors.find((c) => c.name === selectedColor)
       : null;
 
   const canContinue =
@@ -163,13 +187,13 @@ export default function Step3ColorInMind() {
               {/* Family Pills */}
               {!searchQuery && (
                 <div className="flex gap-2 overflow-x-auto scrollbar-none pb-2 mb-3.5 lg:mb-4 lg:flex-wrap">
-                  {FAMILIES.map((fam) => (
+                  {families.map((fam) => (
                     <button
                       key={fam.id}
                       type="button"
                       onClick={() => setActiveFamily(fam.id)}
                       className={`shrink-0 font-heading text-[12.5px] lg:text-[13px] font-semibold px-3.5 lg:px-4 py-1.5 rounded-full transition-all cursor-pointer ${
-                        activeFamily === fam.id
+                        effectiveFamily === fam.id
                           ? "bg-primary text-white shadow-sm"
                           : "bg-white/85 text-text-muted border border-border/80 hover:text-text"
                       }`}
@@ -201,7 +225,7 @@ export default function Step3ColorInMind() {
                     const isSelected = selectedColor === item.name && hasColorInMind === true;
                     return (
                       <button
-                        key={item.code}
+                        key={item.id}
                         type="button"
                         onClick={() => handleColorPick(item.name)}
                         className={`text-left p-2 lg:p-2.5 rounded-[16px] lg:rounded-[18px] transition-all duration-200 cursor-pointer ${
@@ -225,7 +249,7 @@ export default function Step3ColorInMind() {
                         <div className="font-title text-[12px] lg:text-[13.5px] font-bold text-text truncate leading-snug">
                           {item.name}
                         </div>
-                        <div className="font-num text-[10.5px] lg:text-[11.5px] font-bold text-text-soft mt-0.5">
+                        <div className="font-num text-[10.5px] lg:text-[11.5px] font-bold text-text-soft mt-0.5 truncate">
                           {item.code}
                         </div>
                       </button>
@@ -254,6 +278,11 @@ export default function Step3ColorInMind() {
                     <div className="font-num text-xs font-bold text-text-muted">
                       Code {selectedColorObj.code} · {selectedColorObj.hex.toUpperCase()}
                     </div>
+                    {selectedColorObj.shopNote && (
+                      <p className="font-body text-[11px] text-text-soft mt-1 leading-snug line-clamp-2">
+                        {selectedColorObj.shopNote}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}

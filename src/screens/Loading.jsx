@@ -102,7 +102,7 @@ export default function Loading() {
           <StepRow
             done={phase >= 2}
             active={phase === 1}
-            text="Scanning Finecoat & Shield catalog"
+            text="Scanning Finecoat & Prestige catalog"
           />
           <StepRow
             done={phase >= 3}

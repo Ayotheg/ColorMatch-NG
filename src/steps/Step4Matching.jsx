@@ -17,7 +17,7 @@ import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
-import { emulsionColors } from "../data/colors";
+import { emulsionColors, texcoatColors } from "../data/colors";
 
 const MATCHING_OPTIONS = {
   default: [
@@ -69,8 +69,10 @@ export default function Step4Matching() {
   const [activeFamily, setActiveFamily] = useState("all");
 
   const selectedMatching = quizState.matching || [];
-  const selectedColor = quizState.matchingColor || "#F5E6C8";
+  const selectedColor = quizState.matchingColor || "#EAD8A4";
   const room = quizState.room || "";
+  const isExterior = room === "Exterior";
+  const chartPool = isExterior ? texcoatColors : emulsionColors;
   const selectionTypes = MATCHING_OPTIONS[room] || MATCHING_OPTIONS.default;
 
   const isNothing = selectedMatching.includes("Nothing");
@@ -108,17 +110,17 @@ export default function Step4Matching() {
     } else {
       setAnswer("matching", next);
       if (!quizState.matchingColor) {
-        setAnswer("matchingColor", "#F5E6C8");
+        setAnswer("matchingColor", isExterior ? "#DEC6AB" : "#EAD8A4");
       }
     }
   };
 
   const chartColors =
     activeFamily === "all"
-      ? emulsionColors.filter((c) => c.tags?.some((t) => POPULAR_TAGS.includes(t)))
-      : emulsionColors.filter((c) => c.family === activeFamily);
+      ? chartPool.filter((c) => c.tags?.some((t) => POPULAR_TAGS.includes(t)))
+      : chartPool.filter((c) => c.family === activeFamily);
 
-  const matchedChartItem = emulsionColors.find(
+  const matchedChartItem = chartPool.find(
     (c) => c.hex.toLowerCase() === selectedColor.toLowerCase()
   );
 
@@ -281,7 +283,7 @@ export default function Step4Matching() {
                       const isActive = c.hex.toLowerCase() === selectedColor.toLowerCase();
                       return (
                         <button
-                          key={c.code}
+                          key={c.id}
                           type="button"
                           onClick={() => setAnswer("matchingColor", c.hex)}
                           className={`text-left p-1.5 lg:p-2 rounded-[13px] lg:rounded-[15px] border transition-all cursor-pointer ${

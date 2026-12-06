@@ -1,48 +1,60 @@
 /**
  * Vercel Serverless Function: POST /api/chat
- * Multimodal AI Room Vision Chat (text + room photos/camera snapshots).
+ * Catalog-Locked Multimodal AI Room Vision Chat (text + room photos/camera snapshots).
  * Keeps GEMINI_API_KEY 100% server-side.
  */
+import {
+  ALL_CATALOG_IDS,
+  buildChatPromptData,
+  normalizeChatRecommendation,
+} from "../src/utils/colorEngine.js";
 
-const CHAT_RESPONSE_SCHEMA = {
-  type: "OBJECT",
-  required: ["reply"],
-  properties: {
-    reply: { type: "STRING" },
-    recommendation: {
-      type: "OBJECT",
-      required: ["primary", "pairings", "reason"],
-      properties: {
-        room: { type: "STRING" },
-        paintType: { type: "STRING" },
-        primary: {
-          type: "OBJECT",
-          required: ["name", "code", "hex", "use"],
-          properties: {
-            name: { type: "STRING" },
-            code: { type: "STRING" },
-            hex: { type: "STRING" },
-            use: { type: "STRING" },
+function buildChatResponseSchema(primaryEnumIds, pairingEnumIds) {
+  const safePrimary =
+    Array.isArray(primaryEnumIds) && primaryEnumIds.length > 0
+      ? primaryEnumIds
+      : ALL_CATALOG_IDS;
+  const safePairings =
+    Array.isArray(pairingEnumIds) && pairingEnumIds.length > 0
+      ? pairingEnumIds
+      : ALL_CATALOG_IDS;
+
+  return {
+    type: "OBJECT",
+    required: ["reply"],
+    properties: {
+      reply: { type: "STRING" },
+      recommendation: {
+        type: "OBJECT",
+        required: ["room", "paintType", "primaryId", "preferredBrandVariant", "pairings", "reason"],
+        properties: {
+          room: { type: "STRING" },
+          paintType: {
+            type: "STRING",
+            enum: ["Emulsion", "Satin", "Texcoat", "Gloss"],
           },
-        },
-        pairings: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            required: ["name", "code", "hex", "use"],
-            properties: {
-              name: { type: "STRING" },
-              code: { type: "STRING" },
-              hex: { type: "STRING" },
-              use: { type: "STRING" },
+          primaryId: { type: "STRING", enum: safePrimary },
+          preferredBrandVariant: {
+            type: "STRING",
+            enum: ["either", "Finecoat", "Prestige"],
+          },
+          pairings: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              required: ["id", "use"],
+              properties: {
+                id: { type: "STRING", enum: safePairings },
+                use: { type: "STRING" },
+              },
             },
           },
+          reason: { type: "STRING" },
         },
-        reason: { type: "STRING" },
       },
     },
-  },
-};
+  };
+}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -59,12 +71,14 @@ export default async function handler(req, res) {
     }
   }
 
-  const systemPrompt = String(body?.systemPrompt || "").slice(0, 12000);
   const messages = Array.isArray(body?.messages) ? body.messages : [];
-
-  if (!systemPrompt || messages.length === 0) {
-    return res.status(400).json({ error: "Missing chat messages or system prompt" });
+  if (messages.length === 0) {
+    return res.status(400).json({ error: "Missing chat messages" });
   }
+
+  const roomAnalysis = body?.roomAnalysis && typeof body.roomAnalysis === "object" ? body.roomAnalysis : null;
+  const promptData = buildChatPromptData({ messages, roomAnalysis });
+  const systemPrompt = promptData.systemPrompt;
 
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   if (!geminiKey) {
@@ -88,6 +102,8 @@ export default async function handler(req, res) {
       systemPrompt,
       messages,
       geminiKey,
+      promptData.primaryEnumIds,
+      promptData.pairingEnumIds,
       upstreamController.signal
     );
     return res.status(200).json(result);
@@ -105,7 +121,14 @@ export default async function handler(req, res) {
   }
 }
 
-async function callGeminiChat(systemPrompt, messages, apiKey, signal) {
+async function callGeminiChat(
+  systemPrompt,
+  messages,
+  apiKey,
+  primaryEnumIds,
+  pairingEnumIds,
+  signal
+) {
   const configuredModel = process.env.GEMINI_MODEL?.trim();
   const model =
     !configuredModel || configuredModel === "gemini-2.5-flash"
@@ -146,16 +169,14 @@ async function callGeminiChat(systemPrompt, messages, apiKey, signal) {
   const generationConfig = {
     maxOutputTokens: 2048,
     responseMimeType: "application/json",
-    responseSchema: CHAT_RESPONSE_SCHEMA,
+    responseSchema: buildChatResponseSchema(primaryEnumIds, pairingEnumIds),
   };
 
   if (isLegacy2x) {
-    generationConfig.temperature = 0.35;
+    generationConfig.temperature = 0.25;
     if (model.includes("2.5")) {
       generationConfig.thinkingConfig = { thinkingBudget: 0 };
     }
-  } else if (/gemini-3\.5-flash-lite|gemini-3\.6-flash|gemini-3\.1-flash-lite/i.test(model)) {
-    generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
   } else {
     generationConfig.thinkingConfig = { thinkingLevel: "low" };
   }
@@ -202,52 +223,8 @@ async function callGeminiChat(systemPrompt, messages, apiKey, signal) {
 
   return {
     reply: String(parsed.reply || "Here is my paint recommendation for your space.").trim(),
-    recommendation: normalizeRecommendation(parsed.recommendation),
+    recommendation: normalizeChatRecommendation(parsed.recommendation),
   };
-}
-
-function normalizeRecommendation(rec) {
-  if (!rec || typeof rec !== "object") return null;
-  const rawPrimary = rec.primary;
-  if (!rawPrimary || !rawPrimary.name) return null;
-
-  const primary = {
-    name: String(rawPrimary.name).trim(),
-    code: String(rawPrimary.code || "—").trim(),
-    hex: sanitizeHex(rawPrimary.hex) || "#88C0E0",
-    use: String(rawPrimary.use || "Main walls").trim(),
-  };
-
-  const pairings = (Array.isArray(rec.pairings) ? rec.pairings : [])
-    .filter((p) => p && p.name)
-    .map((p) => ({
-      name: String(p.name).trim(),
-      code: String(p.code || "—").trim(),
-      hex: sanitizeHex(p.hex) || "#F5E6C8",
-      use: String(p.use || "Accent wall").trim(),
-    }));
-
-  if (pairings.length === 0) {
-    pairings.push({ name: "Brilliant White", code: "BW", hex: "#FFFFFF", use: "Ceiling" });
-  }
-
-  return {
-    room: String(rec.room || "Living Room").trim(),
-    paintType: String(rec.paintType || "Satin").trim(),
-    primary,
-    pairings,
-    reason:
-      String(rec.reason || "").trim() ||
-      `${primary.name} balances the natural lighting and furnishings in your room with a crisp Nigerian paint finish.`,
-  };
-}
-
-function sanitizeHex(val) {
-  if (typeof val !== "string") return "";
-  const trimmed = val.trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toUpperCase();
-  if (/^[0-9a-fA-F]{6}$/.test(trimmed)) return `#${trimmed.toUpperCase()}`;
-  return "";
 }
 
 function parseJSON(raw) {

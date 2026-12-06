@@ -6,7 +6,7 @@ const AuthContext = createContext(null);
 
 const DEFAULT_PROFILE = {
   full_name: "",
-  preferred_brand: "Finecoat / Shield",
+  preferred_brand: "Finecoat & Prestige",
   auto_save: true,
 };
 
@@ -36,7 +36,7 @@ export function AuthProvider({ children }) {
     if (!error && data) {
       setProfile({
         full_name: data.full_name || fallbackName,
-        preferred_brand: data.preferred_brand || "Finecoat / Shield",
+        preferred_brand: data.preferred_brand || "Finecoat & Prestige",
         auto_save: data.auto_save ?? true,
       });
     } else {

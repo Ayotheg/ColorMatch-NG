@@ -1,13 +1,13 @@
 # ColorMatch NG
 
 > **Your Vision. Perfectly Mixed.**  
-> An AI-powered Nigerian paint color studio built for **Finecoat & Shield** paint shops and homeowners — combining a context-aware 6-step color wizard, multimodal live camera & photo room chat powered by **Google Gemini (`gemini-3.5-flash-lite`)**, and a **Supabase-synced Cloud Color Vault** alongside instant **Guest Mode**.
+> An AI-powered Nigerian paint color studio built around **70 verified Finecoat & Prestige** paint codes — combining an OKLab/LRV catalog-locked 6-step color wizard, multimodal live camera & photo room chat powered by **Google Gemini (`gemini-3.5-flash-lite`)**, and a **Supabase-synced Cloud Color Vault** alongside instant **Guest Mode**.
 
 ---
 
 ## 🧠 The Problem It Solves
 
-Customers walk into a paint shop knowing they want to repaint — whether for a bedroom, living lounge, kitchen, exterior facade, or office — but often aren't sure which shades harmonize with existing tiles, curtains, furniture, or local Nigerian lighting conditions. ColorMatch NG bridges the gap from inspiration to the mixing counter: users can either walk through a quick guided studio flow or show the AI their real room via live camera / photo upload, then walk out with **verified Finecoat & Shield paint codes**, a ceiling/trim pairing plan, and a shareable shopkeeper mixing slip.
+Customers walk into a paint shop knowing they want to repaint — whether for a bedroom, living lounge, kitchen, exterior facade, or office — but often aren't sure which shades harmonize with existing tiles, curtains, furniture, or local Nigerian lighting conditions. ColorMatch NG bridges the gap from inspiration to the mixing counter: users can either walk through a quick guided studio flow or show the AI their real room via live camera / photo upload, then walk out with **verified Finecoat & Prestige paint codes**, a ceiling/trim pairing plan, shop notes for dual codes or pigment depth differences, and a shareable shopkeeper mixing slip.
 
 ---
 
@@ -21,25 +21,25 @@ Customers walk into a paint shop knowing they want to repaint — whether for a 
   - **6-Scene Nigerian Architectural Slideshow:** Pure-opacity GPU-isolated crossfade across Lagos and Abuja spaces — full-height straight split panel on desktop and auto-shuffling hero background above a curved-top sheet on mobile.
 
 - **📷 Matchi AI Room Vision & Live Camera Chat (`/chat` + `POST /api/chat`)**
-  - Multimodal **Google Gemini (`gemini-3.5-flash-lite`)** consultation featuring a minimal unified composer, in-flight **Stop** abort control, full-screen two-control live camera viewfinder, and gallery image uploads (with client-side JPEG resizing ≤ `1024px`).
-  - Returns structured Nigerian paint chart recommendations directly inside chat as interactive Finecoat/Shield swatch cards with one-tap **Save** and handoff to the **Mixing Slip & Share PNG** screen (`/results`).
+  - Multimodal **Google Gemini (`gemini-3.5-flash-lite`)** consultation featuring a minimal unified composer, in-flight **Stop** abort control, full-screen two-control live camera viewfinder, gallery image uploads with client-side brightness/dominant-color extraction, and enum-locked server hydration.
+  - Returns structured Nigerian paint chart recommendations directly inside chat as interactive Finecoat & Prestige swatch cards with one-tap **Save** and handoff to the **Mixing Slip & Share PNG** screen (`/results`).
 
 - **🧩 6-Step Context-Aware Paint Studio (`/step1-room` → `/step6-concerns` + `/exterior`)**
   - **Step 1 — Room Type (`/step1-room`):** Bedroom, Living Room, Kitchen, Bathroom, Office / School, and Exterior & Facade — plus a quiet optional *"Ask Matchi AI"* escape hatch.
   - **Step 1B — Exterior Zone (`/exterior`):** Main Facade, Gate & Fence, Patio / Veranda, Pool & Courtyard, and Garage & Compound tuned for Nigerian sun/rain durability.
   - **Step 2 — Occupants (`/step2-who-is-it`):** Family with Kids, Adults Only, Elderly & Calm, Guests & Hosting.
-  - **Step 3 — Color in Mind (`/step3-color-in-mind`):** Searchable Nigerian Finecoat/Shield color chart across 11 color families, custom mood description, or *"Let AI decide"*.
+  - **Step 3 — Color in Mind (`/step3-color-in-mind`):** Searchable verified Nigerian Finecoat & Prestige chart (44 interior shades + 26 exterior Texcoat shades), custom mood description, or *"Let AI decide"*.
   - **Step 4 — Element Matching (`/step4-matching`):** Match curtains, furniture, floor tiles, wallpaper, cabinets, gates, or roofs against the **default Nigerian paint chart** or a custom color picker, or start with a blank canvas.
   - **Step 5 — Paint Finish (`/step5-paint-type`):** Emulsion, Satin, Texcoat, and Gloss.
   - **Step 6 — Special Concerns (`/step6-concerns`):** Tailored room/weather/budget notes before generating the palette.
 
 - **🧾 Shopkeeper Mixing Slip & Shareable PNG Card (`/results`)**
-  - Displays the recommended primary color plus 2–3 complementary wall/ceiling/trim pairings with exact paint codes, hex previews, and plain-English reasoning.
+  - Displays the recommended primary color plus complementary wall/ceiling/trim pairings with exact dual/single paint codes, LRV contrast adaptation, shop notes, and plain-English reasoning.
   - One-tap **Save / Unsave** toggle, client-side Canvas-rendered **Share / Download PNG Mixing Slip** (`generateResultCardImage.js`), and one-tap **Google Maps** nearby paint-shop search.
 
 - **🗄️ Cloud Color Vault & Profile (`/saved` & `/profile`)**
   - Stores guest palettes locally in `localStorage` and automatically syncs saved matches to PostgreSQL via Supabase upon sign-in.
-  - Room filter pills, saved-palette KPI summary (matches, rooms, paint codes), preferred paint brand switcher (`Finecoat / Shield`, `Prestige Paint`, `Dulux Nigeria`), auto-save toggle, and JSON palette export.
+  - Room filter pills, saved-palette KPI summary (matches, rooms, paint codes), auto-save toggle, creator support card, and JSON palette export.
 
 - **📱 Responsive "Earthen Digital Atelier" Interface**
   - **Desktop (`md+`):** Unified `max-w-6xl` studio grid, bespoke multi-column Bento cards, fixed pure-flex liquid-glass capsule navbar with single-line nowrap pills, and dedicated bottom `QuizActionBar` (`Back` + live selection hint + primary CTA).
@@ -55,7 +55,7 @@ Customers walk into a paint shop knowing they want to repaint — whether for a 
 | **Styling** | Tailwind CSS v4 (`@tailwindcss/vite`) | Design tokens, Liquid Glass utilities, responsive grids |
 | **Routing** | React Router DOM v7 | Client-side navigation across Auth, Studio, Chat, Vault & Results |
 | **Icons** | Lucide React | Crisp UI & navigation iconography |
-| **AI Model** | Google Gemini (`gemini-3.5-flash-lite`) via Vercel Functions | Structured JSON paint recommendations (`/api/suggest`) & multimodal vision chat (`/api/chat`); optional OpenRouter fallback |
+| **AI Model** | Google Gemini (`gemini-3.5-flash-lite`) via Vercel Functions | Catalog-locked JSON recommendations (`/api/suggest`) & multimodal vision chat (`/api/chat`); optional OpenRouter fallback |
 | **Auth & Database** | Supabase (`@supabase/supabase-js` v2) | Email/password, Google OAuth, OTP password recovery, PostgreSQL + RLS, and `auth_email_status` RPC |
 | **Hosting** | Vercel (`vercel.json`) | Static SPA + serverless `/api/*` endpoints |
 
@@ -66,8 +66,8 @@ Customers walk into a paint shop knowing they want to repaint — whether for a 
 ```
 ColorMatch-NG/
 ├── api/
-│   ├── suggest.js                     # POST /api/suggest — quiz palette recommendation (Gemini + OpenRouter fallback)
-│   └── chat.js                        # POST /api/chat — multimodal room vision & live camera chat (Gemini)
+│   ├── suggest.js                     # POST /api/suggest — catalog-locked OKLab quiz palette recommendation
+│   └── chat.js                        # POST /api/chat — catalog-locked multimodal room vision & live camera chat
 │
 ├── supabase/
 │   └── schema.sql                     # Idempotent tables, RLS policies, handle_new_user trigger, auth_email_status RPC
@@ -104,7 +104,7 @@ ColorMatch-NG/
 │   │   └── QuizContext.jsx            # Guided studio state management
 │   │
 │   ├── data/
-│   │   ├── colors.js                  # Finecoat/Shield Nigerian paint chart catalog
+│   │   ├── colors.js                  # 70 verified Finecoat & Prestige paint codes with LRV & undertone
 │   │   └── map.js                     # Space/mapping helpers
 │   │
 │   ├── hooks/
@@ -117,7 +117,7 @@ ColorMatch-NG/
 │   │   ├── Auth.jsx                   # Progressive email-first 5-step Auth flow + architectural slideshow
 │   │   ├── Loading.jsx                # Animated palette mixing screen + auto-save trigger
 │   │   ├── NotFound.jsx               # 404 fallback screen
-│   │   ├── Profile.jsx                # Account settings, paint brand preferences & JSON export
+│   │   ├── Profile.jsx                # Account settings, auto-save toggle & JSON export
 │   │   ├── Results.jsx                # Mixing slip, saved toggle, PNG card export & shop locator
 │   │   ├── RoomChat.jsx               # Matchi AI live camera + photo chat workspace
 │   │   ├── SavedPalettes.jsx          # Cloud / local palette vault with room filters & KPI strip
@@ -133,8 +133,9 @@ ColorMatch-NG/
 │   │   └── Step6Concerns.jsx          # Step 6: Practical room/weather concerns
 │   │
 │   ├── utils/
-│   │   ├── buildPrompt.js             # Constructs structured Nigerian paint advisor prompt
-│   │   ├── chatService.js             # Client image compression, video frame capture & /api/chat client
+│   │   ├── buildPrompt.js             # Delegates to shared OKLab quiz prompt & ranking builder
+│   │   ├── chatService.js             # Client image compression, room pixel analysis & /api/chat client
+│   │   ├── colorEngine.js             # Pure-JS OKLab/LRV color-science & catalog-locking engine
 │   │   ├── generateResultCardImage.js # Exports shareable PNG shopkeeper mixing slip
 │   │   ├── getColorSuggestion.js      # Calls /api/suggest with local fallback & model normalization
 │   │   └── matchesService.js          # LocalStorage + Supabase CRUD and guest-to-user sync
@@ -181,8 +182,8 @@ Studio & Vision Paths
 ```
 
 ### API Endpoints
-- **`POST /api/suggest`** ([`api/suggest.js`](api/suggest.js)) — Accepts the prompt and returns strict JSON `{ primary, pairings, reason }` via `gemini-3.5-flash-lite` (auto-remapping legacy `gemini-2.5-flash` env values), with optional OpenRouter fallback if `GEMINI_API_KEY` is omitted.
-- **`POST /api/chat`** ([`api/chat.js`](api/chat.js)) — Accepts conversation history plus optional base64 JPEG room photos/camera frames and returns `{ reply, recommendation }` grounded in verified Finecoat/Shield color codes.
+- **`POST /api/suggest`** ([`api/suggest.js`](api/suggest.js)) — Ranks top catalog candidates via OKLab/LRV color math, locks Gemini output to candidate IDs via strict JSON schema enums, and hydrates verified codes/shop notes server-side.
+- **`POST /api/chat`** ([`api/chat.js`](api/chat.js)) — Accepts conversation history, base64 JPEG room photos/camera frames, and measured pixel surface brightness/colors, returning `{ reply, recommendation }` locked strictly to verified Finecoat & Prestige codes.
 
 ---
 

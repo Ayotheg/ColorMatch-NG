@@ -8,8 +8,6 @@ import { MaltSupportCard } from "../components/BuyMeAMalt";
 import BottomDock from "../components/BottomDock";
 import { fetchSavedMatches } from "../utils/matchesService";
 
-const BRAND_OPTIONS = ["Finecoat / Shield", "Prestige Paint", "Dulux Nigeria"];
-
 export default function Profile() {
   const { setNavbar } = useNavbar();
   const { user, profile, initials, updateProfile, signOut } = useAuth();
@@ -31,12 +29,6 @@ export default function Profile() {
   useEffect(() => {
     fetchSavedMatches(user).then((rows) => setSavedCount(rows.length));
   }, [user]);
-
-  const cycleBrand = () => {
-    const idx = BRAND_OPTIONS.indexOf(profile.preferred_brand);
-    const next = BRAND_OPTIONS[(idx + 1) % BRAND_OPTIONS.length];
-    updateProfile({ preferred_brand: next });
-  };
 
   const handleExport = async () => {
     const rows = await fetchSavedMatches(user);
@@ -89,29 +81,12 @@ export default function Profile() {
               </div>
             </div>
 
-            {/* Right Column: Paint Preferences & Auth Action */}
+            {/* Right Column: Studio Preferences & Auth Action */}
             <div className="md:col-span-7">
               <p className="font-button text-[10px] lg:text-[11px] font-bold tracking-[0.09em] uppercase text-text-soft mb-2.5 pl-1">
-                PAINT PREFERENCES
+                STUDIO PREFERENCES
               </p>
               <div className="atelier-card rounded-[24px] lg:rounded-[28px] overflow-hidden mb-6">
-                <button
-                  type="button"
-                  onClick={cycleBrand}
-                  className="w-full px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between border-b border-black/5 hover:bg-black/[0.02] transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
-                >
-                  <div>
-                    <div className="font-heading text-[13.5px] lg:text-[15.5px] font-semibold text-text">
-                      Preferred Paint Brand
-                    </div>
-                    <div className="font-body text-[11.5px] lg:text-[13px] text-text-muted mt-0.5">
-                      Tap to switch catalog preference
-                    </div>
-                  </div>
-                  <span className="font-heading text-xs lg:text-sm font-semibold text-primary bg-primary-soft/70 px-3 py-1 rounded-full">
-                    {profile.preferred_brand}
-                  </span>
-                </button>
 
                 <div className="px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between border-b border-black/5">
                   <div>
