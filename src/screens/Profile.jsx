@@ -73,10 +73,12 @@ export default function Profile() {
                   <p className="font-body text-xs md:text-sm text-text-muted truncate mt-1">
                     {user ? user.email : "Sign in to sync palettes across devices"}
                   </p>
-                  <div className="inline-flex items-center gap-1.5 mt-3 bg-secondary-light text-secondary px-3.5 py-1.5 rounded-full font-heading text-[11px] lg:text-xs font-semibold">
-                    <Cloud size={13} />
-                    <span>{user ? "Synced with Supabase" : "Local Guest Mode"}</span>
-                  </div>
+                  {!user && (
+                    <div className="inline-flex items-center gap-1.5 mt-3 bg-secondary-light text-secondary px-3.5 py-1.5 rounded-full font-heading text-[11px] lg:text-xs font-semibold">
+                      <Cloud size={13} />
+                      <span>Local Guest Mode</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
