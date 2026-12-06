@@ -5,6 +5,7 @@ import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { useAuth } from "../context/AuthContext";
 import { getColorSuggestion } from "../utils/getColorSuggestion";
+import { needsGeminiForQuiz } from "../utils/colorEngine";
 import { saveColorMatch } from "../utils/matchesService";
 
 export default function Loading() {
@@ -113,7 +114,8 @@ export default function Loading() {
       </div>
 
       <p className="font-num text-[11.5px] font-semibold text-text-soft">
-        Powered by Gemini AI · {user ? "Auto-saving to your account" : "Ready in seconds"}
+        {needsGeminiForQuiz(quizState) ? "Powered by Gemini AI" : "Finecoat & Prestige Color Engine"} ·{" "}
+        {user ? "Auto-saving to your account" : "Ready in seconds"}
       </p>
     </div>
   );

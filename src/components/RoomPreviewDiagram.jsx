@@ -38,18 +38,31 @@ export default function RoomPreviewDiagram({
   roomName = "Living Room",
   paintType = "Emulsion",
   showCeiling = true,
+  singleColor = false,
   mainShortLabel = isExterior ? "Main Facade" : "3 Main Walls",
   standoutShortLabel = isExterior ? "Lower Band & Pillars" : "1 Standout Wall",
 }) {
   const mainHex = primary?.hex || "#71B5B8";
-  const standoutHex = standout?.hex || secondaryTrim?.hex || mainHex;
+  const standoutHex = singleColor ? mainHex : standout?.hex || secondaryTrim?.hex || mainHex;
   const trimHex = secondaryTrim?.hex || "#3A3734";
   const ceilingHex = "#F8F8F5";
 
   const isBedroom = /bed/i.test(roomName || "");
   const isGlossSplit = !isExterior && String(paintType || "").toLowerCase() === "gloss";
+  const effectiveMainShort = singleColor
+    ? isExterior
+      ? "Full Facade"
+      : "All 4 Walls"
+    : mainShortLabel;
 
-  const segments = isExterior
+  const segments = singleColor
+    ? isExterior
+      ? [{ label: "Full Exterior Facade (100%)", hex: mainHex, pct: 100 }]
+      : [
+          { label: `All 4 Walls (~${showCeiling ? 80 : 100}%)`, hex: mainHex, pct: showCeiling ? 80 : 100 },
+          ...(showCeiling ? [{ label: "Ceiling · BW (~20%)", hex: ceilingHex, pct: 20 }] : []),
+        ]
+    : isExterior
     ? [
         { label: `${mainShortLabel} (~70%)`, hex: mainHex, pct: 70 },
         { label: `${standoutShortLabel} (~30%)`, hex: standoutHex, pct: 30 },
@@ -71,6 +84,14 @@ export default function RoomPreviewDiagram({
     ? "rgba(23,22,21,0.22)"
     : "rgba(255,255,255,0.30)";
 
+  const headerSub = singleColor
+    ? isExterior
+      ? "Single-color exterior facade"
+      : "All 4 walls + standard white ceiling"
+    : isExterior
+    ? "Facade & lower band"
+    : "3 main walls + 1 standout wall";
+
   return (
     <div
       data-testid="room-preview-card"
@@ -81,7 +102,7 @@ export default function RoomPreviewDiagram({
           {isExterior ? "EXTERIOR HOUSE PREVIEW" : "LIVE ROOM PREVIEW"}
         </p>
         <span className="font-heading text-[10.5px] lg:text-[11px] font-medium text-text-muted">
-          {isExterior ? "Facade & lower band" : "3 main walls + 1 standout wall"}
+          {headerSub}
         </span>
       </div>
 
@@ -90,9 +111,14 @@ export default function RoomPreviewDiagram({
           <svg
             data-testid="room-preview-svg"
             data-preview-mode="exterior"
+            data-single-color={singleColor ? "true" : "false"}
             viewBox="0 0 440 230"
             role="img"
-            aria-label={`Exterior preview showing ${primary?.name || "main shade"} on facade and ${standout?.name || "trim shade"} on lower band and pillars`}
+            aria-label={
+              singleColor
+                ? `Exterior preview showing ${primary?.name || "selected shade"} across the full facade`
+                : `Exterior preview showing ${primary?.name || "main shade"} on facade and ${standout?.name || "trim shade"} on lower band and pillars`
+            }
             className="w-full h-auto block"
           >
             <defs>
@@ -154,11 +180,29 @@ export default function RoomPreviewDiagram({
             />
 
             {/* Windows with contrast borders */}
-            <rect x="118" y="92" width="54" height="40" rx="3" fill={standoutHex} />
+            <rect
+              x="118"
+              y="92"
+              width="54"
+              height="40"
+              rx="3"
+              fill={standoutHex}
+              stroke="rgba(23,22,21,0.18)"
+              strokeWidth="1"
+            />
             <rect x="123" y="97" width="44" height="30" rx="2" fill="#D5E3EC" />
             <line x1="145" y1="97" x2="145" y2="127" stroke="rgba(23,22,21,0.22)" strokeWidth="1.2" />
 
-            <rect x="268" y="92" width="54" height="40" rx="3" fill={standoutHex} />
+            <rect
+              x="268"
+              y="92"
+              width="54"
+              height="40"
+              rx="3"
+              fill={standoutHex}
+              stroke="rgba(23,22,21,0.18)"
+              strokeWidth="1"
+            />
             <rect x="273" y="97" width="44" height="30" rx="2" fill="#D5E3EC" />
             <line x1="295" y1="97" x2="295" y2="127" stroke="rgba(23,22,21,0.22)" strokeWidth="1.2" />
 
@@ -176,22 +220,29 @@ export default function RoomPreviewDiagram({
             <circle cx="232" cy="152" r="2.2" fill="#E8C99B" />
 
             {/* Crisp Role Pills */}
-            <PillLabel x={220} y={88} text={mainShortLabel} bgHex={mainHex} width={86} />
-            <PillLabel
-              x={150}
-              y={173}
-              text={standoutShortLabel}
-              bgHex={standoutHex}
-              width={92}
-            />
+            <PillLabel x={220} y={88} text={effectiveMainShort} bgHex={mainHex} width={88} />
+            {!singleColor && (
+              <PillLabel
+                x={150}
+                y={173}
+                text={standoutShortLabel}
+                bgHex={standoutHex}
+                width={92}
+              />
+            )}
           </svg>
         ) : (
           <svg
             data-testid="room-preview-svg"
             data-preview-mode="interior"
+            data-single-color={singleColor ? "true" : "false"}
             viewBox="0 0 440 230"
             role="img"
-            aria-label={`Room preview showing ${primary?.name || "main shade"} on 3 main walls, Brilliant White on ceiling, and ${standout?.name || "standout shade"} on 1 standout wall`}
+            aria-label={
+              singleColor
+                ? `Room preview showing ${primary?.name || "selected shade"} on all 4 walls and Brilliant White on ceiling`
+                : `Room preview showing ${primary?.name || "main shade"} on 3 main walls, Brilliant White on ceiling, and ${standout?.name || "standout shade"} on 1 standout wall`
+            }
             className="w-full h-auto block"
           >
             {/* Ceiling (Standard Nigerian Brilliant White) */}
@@ -326,8 +377,14 @@ export default function RoomPreviewDiagram({
             {showCeiling && (
               <PillLabel x={220} y={24} text="Ceiling · BW" bgHex={ceilingHex} width={88} />
             )}
-            <PillLabel x={53} y={110} text={mainShortLabel} bgHex={mainHex} width={84} />
-            <PillLabel x={220} y={72} text={standoutShortLabel} bgHex={standoutHex} width={118} />
+            {singleColor ? (
+              <PillLabel x={220} y={72} text="All 4 Walls" bgHex={mainHex} width={96} />
+            ) : (
+              <>
+                <PillLabel x={53} y={110} text={mainShortLabel} bgHex={mainHex} width={84} />
+                <PillLabel x={220} y={72} text={standoutShortLabel} bgHex={standoutHex} width={118} />
+              </>
+            )}
           </svg>
         )}
       </div>

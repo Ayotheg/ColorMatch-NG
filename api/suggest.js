@@ -1,10 +1,26 @@
 /**
  * Vercel Serverless Function: POST /api/suggest
- * Catalog-Locked Paint Recommendation Engine backed by verified Finecoat & Prestige charts.
- * Keeps GEMINI_API_KEY (and optional OPENROUTER_API_KEY) 100% server-side.
+ * Hybrid Paint Recommendation Engine backed by verified Finecoat & Prestige charts.
+ * - Button-only 6-Step Studio selections resolve in-memory with 0 Gemini tokens.
+ * - Custom free-text descriptions call Gemini (3.5-flash-lite -> 3.1-flash-lite)
+ *   and automatically fall back to our OKLab engine if Gemini is unavailable.
  */
 import { buildPrompt } from "../src/utils/buildPrompt.js";
-import { ALL_CATALOG_IDS, normalizeQuizResult } from "../src/utils/colorEngine.js";
+import {
+  ALL_CATALOG_IDS,
+  generateLocalQuizMatch,
+  needsGeminiForQuiz,
+  normalizeQuizResult,
+} from "../src/utils/colorEngine.js";
+
+const FALLBACK_GEMINI_MODEL = "gemini-3.1-flash-lite";
+
+function getGeminiModelChain() {
+  const configured = process.env.GEMINI_MODEL?.trim();
+  const primary =
+    !configured || configured === "gemini-2.5-flash" ? "gemini-3.5-flash-lite" : configured;
+  return primary === FALLBACK_GEMINI_MODEL ? [primary] : [primary, FALLBACK_GEMINI_MODEL];
+}
 
 function buildSuggestSchema(allowedPrimaryIds, allowedPairingIds) {
   const safePrimary =
@@ -60,6 +76,11 @@ export default async function handler(req, res) {
 
   const quizState = body?.quizState && typeof body.quizState === "object" ? body.quizState : null;
 
+  // Button-only Studio flows resolve deterministically with 0 Gemini tokens
+  if (quizState && !needsGeminiForQuiz(quizState)) {
+    return res.status(200).json(generateLocalQuizMatch(quizState));
+  }
+
   let systemPrompt = "";
   let userPrompt = "";
   let allowedPrimaryIds = ALL_CATALOG_IDS;
@@ -82,38 +103,49 @@ export default async function handler(req, res) {
   }
 
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
-  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
-
-  if (!geminiKey && !openRouterKey) {
+  if (!geminiKey) {
+    if (quizState) {
+      return res.status(200).json(generateLocalQuizMatch(quizState));
+    }
     return res.status(500).json({
       error:
         "Server AI key is not configured. Add GEMINI_API_KEY as a Sensitive Environment Variable in Vercel.",
     });
   }
 
-  try {
-    const result = geminiKey
-      ? await callGemini(
-          systemPrompt,
-          userPrompt,
-          geminiKey,
-          allowedPrimaryIds,
-          allowedPairingIds,
-          quizState || {},
-          isExterior
-        )
-      : await callOpenRouter(systemPrompt, userPrompt, openRouterKey, quizState || {}, isExterior);
+  const models = getGeminiModelChain();
+  let lastError = null;
 
-    return res.status(200).json(result);
-  } catch (err) {
-    console.error("[/api/suggest] Error:", err);
-    return res.status(502).json({
-      error: err?.message || "Failed to generate color suggestion. Please try again.",
-    });
+  for (const model of models) {
+    try {
+      const result = await callGeminiWithModel(
+        model,
+        systemPrompt,
+        userPrompt,
+        geminiKey,
+        allowedPrimaryIds,
+        allowedPairingIds,
+        quizState || {},
+        isExterior
+      );
+      return res.status(200).json(result);
+    } catch (err) {
+      lastError = err;
+      console.warn(`[/api/suggest] Model ${model} failed:`, err?.message || err);
+    }
   }
+
+  if (quizState) {
+    return res.status(200).json(generateLocalQuizMatch(quizState));
+  }
+
+  return res.status(502).json({
+    error: lastError?.message || "Failed to generate color suggestion. Please try again.",
+  });
 }
 
-async function callGemini(
+async function callGeminiWithModel(
+  model,
   systemPrompt,
   userPrompt,
   apiKey,
@@ -122,12 +154,6 @@ async function callGemini(
   quizState,
   isExterior
 ) {
-  const configuredModel = process.env.GEMINI_MODEL?.trim();
-  const model =
-    !configuredModel || configuredModel === "gemini-2.5-flash"
-      ? "gemini-3.5-flash-lite"
-      : configuredModel;
-
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -186,45 +212,6 @@ async function callGemini(
   const normalized = normalizeQuizResult(parsed, { quizState, isExterior });
   if (!normalized) {
     throw new Error("Could not parse Gemini AI palette response. Please try again.");
-  }
-  return normalized;
-}
-
-async function callOpenRouter(systemPrompt, userPrompt, apiKey, quizState, isExterior) {
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "X-Title": "ColorMatch NG",
-    },
-    body: JSON.stringify({
-      model: "openrouter/free",
-      max_tokens: 1800,
-      temperature: 0.25,
-      messages: [
-        {
-          role: "system",
-          content: `${systemPrompt}\nRespond ONLY with JSON: {"primaryId":"","preferredBrandVariant":"either","pairings":[{"id":"","use":""}],"reason":"","pairingWhy":"","painterTip":""}`,
-        },
-        { role: "user", content: userPrompt },
-      ],
-    }),
-  });
-
-  const data = await response.json();
-  if (data?.error) {
-    throw new Error(`AI service error: ${data.error.message || JSON.stringify(data.error)}`);
-  }
-  if (!response.ok) {
-    throw new Error(`AI request failed (${response.status}).`);
-  }
-
-  const rawText = data?.choices?.[0]?.message?.content || "";
-  const parsed = parseAIResponse(rawText) || recoverTruncatedJSON(rawText, ALL_CATALOG_IDS);
-  const normalized = normalizeQuizResult(parsed, { quizState, isExterior });
-  if (!normalized) {
-    throw new Error("Could not parse AI palette response. Please try again.");
   }
   return normalized;
 }

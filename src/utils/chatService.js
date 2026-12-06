@@ -216,15 +216,33 @@ function buildLocalChatSchema(primaryIds, pairingIds) {
 }
 
 /**
+ * Keep only the last 8 messages and strip older inline images beyond the most recent photo turn
+ * so follow-up messages don't re-bill old base64 room photos.
+ */
+function prepareWireMessages(messages = []) {
+  const recent = (Array.isArray(messages) ? messages : []).slice(-8);
+  let lastImgIdx = -1;
+  for (let i = recent.length - 1; i >= 0; i--) {
+    if (recent[i]?.image?.data && recent[i]?.image?.mimeType) {
+      lastImgIdx = i;
+      break;
+    }
+  }
+  return recent.map((m, idx) => ({
+    role: m.role,
+    text: m.text || "",
+    ...(idx === lastImgIdx && m.image?.data && m.image?.mimeType
+      ? { image: { mimeType: m.image.mimeType, data: m.image.data } }
+      : {}),
+  }));
+}
+
+/**
  * Send multimodal room chat messages + measured roomAnalysis to /api/chat
  * (with local Vite dev fallback if /api/chat returns 404).
  */
-export async function sendRoomChat({ messages, signal }) {
-  const wireMessages = messages.map((m) => ({
-    role: m.role,
-    text: m.text || "",
-    ...(m.image ? { image: { mimeType: m.image.mimeType, data: m.image.data } } : {}),
-  }));
+export async function sendRoomChat({ messages, signal, userId = null }) {
+  const wireMessages = prepareWireMessages(messages);
 
   const roomAnalysis =
     [...messages].reverse().find((m) => m.image?.analysis)?.image?.analysis || null;
@@ -232,7 +250,11 @@ export async function sendRoomChat({ messages, signal }) {
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages: wireMessages, roomAnalysis }),
+    body: JSON.stringify({
+      messages: wireMessages,
+      roomAnalysis,
+      ...(userId ? { userId } : {}),
+    }),
     signal,
   });
 
@@ -244,13 +266,17 @@ export async function sendRoomChat({ messages, signal }) {
     return {
       reply: data.reply || "Here is what I recommend for your space.",
       recommendation: normalizeChatRecommendation(data.recommendation),
+      quota: data.quota || null,
     };
   }
 
   if (res.status !== 404) {
     if (isJson) {
       const errBody = await res.json();
-      throw new Error(errBody?.error || `Server error (${res.status}). Please try again.`);
+      const err = new Error(errBody?.error || `Server error (${res.status}). Please try again.`);
+      if (errBody?.code) err.code = errBody.code;
+      if (errBody?.quota) err.quota = errBody.quota;
+      throw err;
     }
     throw new Error(`Server error (${res.status}). Please try again.`);
   }
@@ -270,14 +296,14 @@ export async function sendRoomChat({ messages, signal }) {
   }
 
   const configuredModel = import.meta.env.VITE_GEMINI_MODEL?.trim();
-  const model =
+  const primaryModel =
     !configuredModel || configuredModel === "gemini-2.5-flash"
       ? "gemini-3.5-flash-lite"
       : configuredModel;
-
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+  const models =
+    primaryModel === "gemini-3.1-flash-lite"
+      ? [primaryModel]
+      : [primaryModel, "gemini-3.1-flash-lite"];
 
   const promptData = buildChatPromptData({ messages: wireMessages, roomAnalysis });
   const contents = wireMessages.map((m) => {
@@ -289,45 +315,77 @@ export async function sendRoomChat({ messages, signal }) {
     return { role: m.role === "model" ? "model" : "user", parts };
   });
 
-  const generationConfig = {
-    maxOutputTokens: 2048,
-    responseMimeType: "application/json",
-    responseSchema: buildLocalChatSchema(promptData.primaryEnumIds, promptData.pairingEnumIds),
-    thinkingConfig: { thinkingLevel: "low" },
-  };
+  let lastErr = null;
+  for (const model of models) {
+    if (signal?.aborted) {
+      const abortErr = new Error("The request was aborted.");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        model
+      )}:generateContent?key=${encodeURIComponent(geminiKey)}`;
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: promptData.systemPrompt }] },
-      contents,
-      generationConfig,
-    }),
-    signal,
-  });
+      const isLegacy2x = /gemini-2\./i.test(model);
+      const generationConfig = {
+        maxOutputTokens: 2048,
+        responseMimeType: "application/json",
+        responseSchema: buildLocalChatSchema(promptData.primaryEnumIds, promptData.pairingEnumIds),
+      };
+      if (isLegacy2x) {
+        generationConfig.temperature = 0.25;
+        if (model.includes("2.5")) {
+          generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
+      } else {
+        generationConfig.thinkingConfig = { thinkingLevel: "low" };
+      }
 
-  const data = await response.json();
-  if (data?.error) {
-    throw new Error(`Gemini API error: ${data.error.message || JSON.stringify(data.error)}`);
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: promptData.systemPrompt }] },
+          contents,
+          generationConfig,
+        }),
+        signal,
+      });
+
+      const data = await response.json();
+      if (data?.error) {
+        throw new Error(`Gemini API error: ${data.error.message || JSON.stringify(data.error)}`);
+      }
+      if (!response.ok) {
+        throw new Error(`Gemini request failed (${response.status}).`);
+      }
+
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const rawText =
+        parts
+          .filter((p) => typeof p?.text === "string" && !p.thought)
+          .map((p) => p.text)
+          .join("")
+          .trim() || "";
+
+      let parsed = null;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        parsed = { reply: rawText };
+      }
+
+      return {
+        reply: parsed?.reply || rawText || "Here is my paint recommendation for your room.",
+        recommendation: normalizeChatRecommendation(parsed?.recommendation),
+        quota: null,
+      };
+    } catch (err) {
+      if (err?.name === "AbortError" || signal?.aborted) throw err;
+      lastErr = err;
+    }
   }
-  const parts = data?.candidates?.[0]?.content?.parts || [];
-  const rawText =
-    parts
-      .filter((p) => typeof p?.text === "string" && !p.thought)
-      .map((p) => p.text)
-      .join("")
-      .trim() || "";
 
-  let parsed = null;
-  try {
-    parsed = JSON.parse(rawText);
-  } catch {
-    parsed = { reply: rawText };
-  }
-
-  return {
-    reply: parsed?.reply || rawText || "Here is my paint recommendation for your room.",
-    recommendation: normalizeChatRecommendation(parsed?.recommendation),
-  };
+  throw lastErr || new Error("Matchi AI could not respond right now. Please try again.");
 }

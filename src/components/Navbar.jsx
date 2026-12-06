@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { User, Palette, Bookmark, Plus, MessageCircle } from "lucide-react";
+import { User, Palette, Bookmark, Plus, MessageCircle, SwatchBook } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useQuiz } from "../context/QuizContext";
 
@@ -75,10 +75,11 @@ export function GlassAccountChip({ showLabelWhenGuest = false }) {
       <button
         type="button"
         onClick={() => navigate("/auth")}
-        className="liquid-glass-orb h-9 lg:h-10 px-2.5 lg:px-3 xl:px-4 rounded-full flex items-center gap-1.5 font-heading text-xs xl:text-[13.5px] font-semibold text-text whitespace-nowrap shrink-0 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
+        aria-label="Sign in"
+        className="liquid-glass-orb h-9 lg:h-10 px-2.5 md:w-9 md:px-0 lg:w-auto lg:px-3 xl:px-4 rounded-full flex items-center justify-center gap-1.5 font-heading text-xs xl:text-[13.5px] font-semibold text-text whitespace-nowrap shrink-0 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
       >
         <User size={15} strokeWidth={2} className="shrink-0" />
-        <span className="whitespace-nowrap leading-none">Sign In</span>
+        <span className="inline md:hidden lg:inline whitespace-nowrap leading-none">Sign In</span>
       </button>
     );
   }
@@ -120,6 +121,13 @@ function DesktopNavLinks() {
       activeMatch: pathname.startsWith("/chat"),
     },
     {
+      path: "/catalog",
+      label: "Catalog",
+      shortLabel: "Catalog",
+      icon: SwatchBook,
+      activeMatch: pathname.startsWith("/catalog"),
+    },
+    {
       path: "/saved",
       label: "Saved Palettes",
       shortLabel: "Saved",
@@ -146,13 +154,13 @@ function DesktopNavLinks() {
             type="button"
             onClick={() => navigate(item.path)}
             aria-current={active ? "page" : undefined}
-            className={`px-2.5 xl:px-3.5 py-2 rounded-full flex items-center justify-center flex-nowrap gap-1.5 font-heading text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 ${
+            className={`px-2 lg:px-2.5 xl:px-3.5 py-2 rounded-full flex items-center justify-center flex-nowrap gap-1 lg:gap-1.5 font-heading text-[11.5px] lg:text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 ${
               active
                 ? "liquid-glass-tab-active text-primary"
                 : "text-text-muted hover:text-text hover:bg-white/50"
             }`}
           >
-            <Icon size={14} strokeWidth={2} className="shrink-0 xl:w-[15px] xl:h-[15px]" />
+            <Icon size={14} strokeWidth={2} className="hidden lg:block shrink-0 xl:w-[15px] xl:h-[15px]" />
             <span className="flex lg:hidden items-center whitespace-nowrap leading-none shrink-0">
               {item.shortLabel}
             </span>

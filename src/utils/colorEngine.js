@@ -1344,3 +1344,78 @@ export function normalizeChatRecommendation(rec) {
     painterTip,
   };
 }
+
+export function needsGeminiForQuiz(quizState = {}) {
+  return (
+    quizState?.hasColorInMind === "describe" &&
+    String(quizState?.colorDescription || "").trim().length > 0
+  );
+}
+
+export function generateLocalQuizMatch(quizState = {}) {
+  const ranked = rankQuizCandidates(quizState);
+  const { isExterior, finishLabel, primaryCandidates } = ranked;
+
+  const chosen =
+    primaryCandidates[0] ||
+    (isExterior ? CATALOG_BY_ID["tex-17-01"] : CATALOG_BY_ID["int-3033"]);
+  const primary = hydrateShade(chosen, {
+    use: "Main walls",
+    preferredBrandVariant: "either",
+  });
+
+  const standout =
+    getRecommendedPairings(primary, {
+      isExterior,
+      style: "balanced",
+      limit: 2,
+    })[0] || null;
+
+  const pairings = isExterior
+    ? standout
+      ? [{ ...standout, use: "Lower Band & Pillars" }]
+      : []
+    : [
+        ...(CATALOG_BY_ID["int-bw"]
+          ? [hydrateShade(CATALOG_BY_ID["int-bw"], { use: "Ceiling" })]
+          : []),
+        ...(standout ? [{ ...standout, use: "Standout wall" }] : []),
+      ];
+
+  const brightnessTag = getBrightnessLabel(primary.lrv).tag.toLowerCase();
+  const roomText =
+    isExterior && quizState.exteriorType
+      ? `${quizState.exteriorType.toLowerCase()} exterior`
+      : String(quizState.room || "living room").toLowerCase();
+
+  const matchingList = (Array.isArray(quizState.matching) ? quizState.matching : []).filter(
+    (m) => m && m !== "Nothing"
+  );
+  const concernText =
+    Array.isArray(quizState.concerns) && quizState.concerns[0]
+      ? String(quizState.concerns[0]).toLowerCase()
+      : "";
+
+  const sentence1 = `${primary.name} (${primary.code}) brings a ${brightnessTag} finish in ${finishLabel} that fits your ${roomText}.`;
+  let sentence2 =
+    matchingList.length > 0
+      ? `Its balanced undertone coordinates cleanly with your ${matchingList.join(" and ").toLowerCase()} without feeling muddy.`
+      : concernText
+      ? `Selected to stay practical around "${concernText}" while remaining easy to find on standard Nigerian paint charts.`
+      : `Widely stocked across Finecoat and Prestige paint charts with dependable daylight consistency.`;
+
+  const reason = `${sentence1} ${sentence2}`;
+  const pairingWhy =
+    standout?.harmonyExplanation ||
+    describePairingRelationship(primary, standout, { isExterior }).harmonyExplanation;
+  const painterTip = getPainterTip({ paintType: finishLabel, isExterior });
+
+  return {
+    primary,
+    pairings,
+    reason,
+    pairingWhy,
+    painterTip,
+    source: "local-engine",
+  };
+}

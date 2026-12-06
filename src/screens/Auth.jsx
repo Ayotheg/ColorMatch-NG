@@ -826,7 +826,7 @@ export default function Auth() {
                       </button>
                     </form>
 
-                    <div className="mt-5 pt-4 border-t border-white/12 text-center">
+                    <div className="mt-5 pt-4 border-t border-white/12 flex items-center justify-center gap-3 flex-wrap">
                       <button
                         type="button"
                         onClick={handleContinueAsGuest}
@@ -834,6 +834,14 @@ export default function Auth() {
                       >
                         <span>Continue as Guest</span>
                         <ArrowRight size={12} />
+                      </button>
+                      <span className="text-white/25 text-xs" aria-hidden="true">·</span>
+                      <button
+                        type="button"
+                        onClick={() => navigate("/catalog")}
+                        className="inline-flex items-center gap-1 font-body text-xs text-[#F2A66B]/90 hover:text-[#F2A66B] transition-colors cursor-pointer"
+                      >
+                        <span>Browse Paint Chart</span>
                       </button>
                     </div>
                   </div>

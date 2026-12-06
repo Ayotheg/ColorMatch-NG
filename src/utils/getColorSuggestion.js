@@ -1,5 +1,19 @@
 import { buildPrompt } from "./buildPrompt.js";
-import { ALL_CATALOG_IDS, normalizeQuizResult } from "./colorEngine.js";
+import {
+  ALL_CATALOG_IDS,
+  generateLocalQuizMatch,
+  needsGeminiForQuiz,
+  normalizeQuizResult,
+} from "./colorEngine.js";
+
+const FALLBACK_GEMINI_MODEL = "gemini-3.1-flash-lite";
+
+function getGeminiModelChain() {
+  const configured = import.meta.env.VITE_GEMINI_MODEL?.trim();
+  const primary =
+    !configured || configured === "gemini-2.5-flash" ? "gemini-3.5-flash-lite" : configured;
+  return primary === FALLBACK_GEMINI_MODEL ? [primary] : [primary, FALLBACK_GEMINI_MODEL];
+}
 
 function buildSuggestSchema(allowedPrimaryIds, allowedPairingIds) {
   const safePrimary =
@@ -39,60 +53,53 @@ function buildSuggestSchema(allowedPrimaryIds, allowedPairingIds) {
 }
 
 /**
- * Primary path: calls our server-side Vercel Function (/api/suggest) with { quizState }
- * so prompt ranking, enum locking, and catalog hydration stay 100% server-authoritative.
- *
- * Local dev fallback: runs only if /api/suggest returns HTTP 404 (plain `npm run dev`).
+ * Resolves 6-Step Studio recommendations cleanly:
+ * - Button-only Studio selections run 100% locally via our OKLab engine (0 tokens, instant).
+ * - Custom free-text "Describe a vibe" requests call /api/suggest (Gemini 3.5 -> 3.1 Flash-Lite),
+ *   falling back smoothly to local OKLab matching if live AI is busy or unavailable.
  */
 export async function getColorSuggestion(quizState) {
-  const res = await fetch("/api/suggest", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ quizState }),
-  });
-
-  const contentType = res.headers.get("content-type") || "";
-  const isJson = contentType.includes("application/json");
-
-  if (res.ok && isJson) {
-    const data = await res.json();
-    const finalized = normalizeQuizResult(data, { quizState });
-    if (finalized) return finalized;
-    throw new Error("AI returned an unexpected format. Please try again.");
+  if (!needsGeminiForQuiz(quizState)) {
+    return generateLocalQuizMatch(quizState);
   }
 
-  if (res.status !== 404) {
-    if (isJson) {
-      const errBody = await res.json();
-      throw new Error(errBody?.error || `Server error (${res.status}). Please try again.`);
+  try {
+    const res = await fetch("/api/suggest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quizState }),
+    });
+
+    const contentType = res.headers.get("content-type") || "";
+    const isJson = contentType.includes("application/json");
+
+    if (res.ok && isJson) {
+      const data = await res.json();
+      const finalized = normalizeQuizResult(data, { quizState });
+      if (finalized) return finalized;
     }
-    throw new Error(`Server error (${res.status}). Please try again.`);
+
+    if (res.status === 404) {
+      const geminiKey = import.meta.env.VITE_GEMINI_API_KEY?.trim();
+      if (geminiKey && !geminiKey.includes("your_gemini_api_key")) {
+        const promptData = buildPrompt(quizState);
+        for (const model of getGeminiModelChain()) {
+          try {
+            return await callGeminiDirect(model, promptData, quizState, geminiKey);
+          } catch {
+            /* try next model */
+          }
+        }
+      }
+    }
+  } catch {
+    /* fall through to deterministic OKLab engine */
   }
 
-  // Local Vite dev fallback (only reached when /api/suggest returns 404)
-  const promptData = buildPrompt(quizState);
-  const geminiKey = import.meta.env.VITE_GEMINI_API_KEY?.trim();
-  const openRouterKey = import.meta.env.VITE_OPENROUTER_API_KEY?.trim();
-
-  if (geminiKey && !geminiKey.includes("your_gemini_api_key")) {
-    return callGeminiDirect(promptData, quizState, geminiKey);
-  }
-
-  if (openRouterKey) {
-    return callOpenRouterDirect(promptData, quizState, openRouterKey);
-  }
-
-  throw new Error(
-    "No AI key configured. On Vercel, add GEMINI_API_KEY as a Sensitive Environment Variable. Locally, run `vercel dev` or add VITE_GEMINI_API_KEY to `.env`."
-  );
+  return generateLocalQuizMatch(quizState);
 }
 
-async function callGeminiDirect(promptData, quizState, apiKey) {
-  const configuredModel = import.meta.env.VITE_GEMINI_MODEL?.trim();
-  const model =
-    !configuredModel || configuredModel === "gemini-2.5-flash"
-      ? "gemini-3.5-flash-lite"
-      : configuredModel;
+async function callGeminiDirect(model, promptData, quizState, apiKey) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -147,48 +154,6 @@ async function callGeminiDirect(promptData, quizState, apiKey) {
   });
   if (!finalized) {
     throw new Error("Could not parse Gemini AI response. Please try again.");
-  }
-  return finalized;
-}
-
-async function callOpenRouterDirect(promptData, quizState, apiKey) {
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": window.location.origin,
-      "X-Title": "ColorMatch NG",
-    },
-    body: JSON.stringify({
-      model: "openrouter/free",
-      max_tokens: 1800,
-      temperature: 0.25,
-      messages: [
-        {
-          role: "system",
-          content: `${promptData.systemPrompt}\nRespond ONLY with JSON: {"primaryId":"","preferredBrandVariant":"either","pairings":[{"id":"","use":""}],"reason":"","pairingWhy":"","painterTip":""}`,
-        },
-        { role: "user", content: promptData.userPrompt },
-      ],
-    }),
-  });
-  const data = await response.json();
-
-  if (data?.error) {
-    throw new Error(`AI service error: ${data.error?.message || JSON.stringify(data.error)}`);
-  }
-  if (!response.ok) {
-    throw new Error(`Request failed (${response.status}).`);
-  }
-
-  const rawText = data?.choices?.[0]?.message?.content || "";
-  const finalized = normalizeQuizResult(parseAIResponse(rawText), {
-    quizState,
-    isExterior: promptData.isExterior,
-  });
-  if (!finalized) {
-    throw new Error("Could not parse AI response. Please try again.");
   }
   return finalized;
 }

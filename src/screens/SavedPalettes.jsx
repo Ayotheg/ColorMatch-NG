@@ -87,6 +87,12 @@ export default function SavedPalettes() {
   }, [matches]);
 
   const handleOpenMatch = (match) => {
+    if (match?.who === "1-Color Catalog" && match?.primary?.id) {
+      navigate("/catalog", {
+        state: { selectedShadeId: match.primary.id },
+      });
+      return;
+    }
     navigate("/results", {
       state: {
         result: {

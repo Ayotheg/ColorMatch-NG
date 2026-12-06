@@ -65,6 +65,7 @@ export async function generateResultCardBlob({
   nonCeilingPairings = [],
   roleGuide = null,
   showCeiling = paintType !== "Texcoat",
+  singleColor = false,
   shopNote = "",
 }) {
   if (document.fonts?.ready) {
@@ -114,7 +115,9 @@ export async function generateResultCardBlob({
   ctx.fillStyle = "#B24A03";
   ctx.fillText("NG", 148 + cmWidth, 108);
 
-  const tagText = `${roomName.toUpperCase()}  ·  ${paintType.toUpperCase()}`;
+  const tagText = singleColor
+    ? `1-COLOR PICK  ·  ${paintType.toUpperCase()}`
+    : `${roomName.toUpperCase()}  ·  ${paintType.toUpperCase()}`;
   ctx.font = '700 18px "Montserrat", sans-serif';
   const tagW = ctx.measureText(tagText).width + 44;
   drawRoundedRect(ctx, W - 88 - tagW, 73, tagW, 48, 24);
@@ -128,9 +131,13 @@ export async function generateResultCardBlob({
   const heroLight = isLightColor(primaryHex);
   const heroInk = heroLight ? "#171615" : "#FFFFFF";
   const heroMuted = heroLight ? "rgba(23,22,21,0.68)" : "rgba(255,255,255,0.82)";
-  const mainRoleLabel = (
-    roleGuide?.mainRole?.label || (showCeiling ? "MAIN WALLS (3 WALLS)" : "MAIN FACADE WALLS")
-  ).toUpperCase();
+  const mainRoleLabel = singleColor
+    ? showCeiling
+      ? "ALL 4 WALLS · 1-COLOR PICK"
+      : "FULL EXTERIOR FACADE · 1-COLOR PICK"
+    : `${(
+        roleGuide?.mainRole?.label || (showCeiling ? "MAIN WALLS (3 WALLS)" : "MAIN FACADE WALLS")
+      ).toUpperCase()} · ${roleGuide?.mainRole?.proportion || "~70%"}`;
   const brightnessTag = getBrightnessLabel(data?.primary?.lrv).tag;
 
   drawRoundedRect(ctx, 64, 170, W - 128, 396, 42);
@@ -167,7 +174,7 @@ export async function generateResultCardBlob({
 
   ctx.font = '700 19px "Montserrat", sans-serif';
   ctx.fillStyle = heroMuted;
-  ctx.fillText(`${mainRoleLabel} · ${roleGuide?.mainRole?.proportion || "~70%"}`, 104, 428);
+  ctx.fillText(mainRoleLabel, 104, 428);
 
   ctx.font = '900 70px "Satoshi", "Bricolage Grotesque", sans-serif';
   ctx.fillStyle = heroInk;
@@ -182,9 +189,20 @@ export async function generateResultCardBlob({
   const standoutShort =
     roleGuide?.pairingRoles?.[0]?.shortLabel ||
     (showCeiling ? "1 Standout Wall" : "Lower Band & Pillars");
-  const mainShort = roleGuide?.mainRole?.shortLabel || (showCeiling ? "3 Main Walls" : "Main Facade");
+  const mainShort = singleColor
+    ? showCeiling
+      ? "All 4 Walls"
+      : "Full Facade"
+    : roleGuide?.mainRole?.shortLabel || (showCeiling ? "3 Main Walls" : "Main Facade");
 
-  const barSegments = showCeiling
+  const barSegments = singleColor
+    ? showCeiling
+      ? [
+          { pct: 0.8, hex: primaryHex, label: "All 4 Walls (80%)" },
+          { pct: 0.2, hex: "#F8F8F5", label: "Ceiling BW (20%)" },
+        ]
+      : [{ pct: 1.0, hex: primaryHex, label: "Full Exterior Facade (100%)" }]
+    : showCeiling
     ? [
         { pct: 0.7, hex: primaryHex, label: `${mainShort} (70%)` },
         { pct: 0.2, hex: "#F8F8F5", label: "Ceiling BW (20%)" },
@@ -233,20 +251,31 @@ export async function generateResultCardBlob({
     legX += ctx.measureText(seg.label).width + 52;
   });
 
-  // 5. Pairings Row (Interior includes Standard Ceiling; Exterior shows Exterior pairings)
-  const pairingsToShow = [
-    ...(showCeiling
-      ? [{ name: "Brilliant White", code: "BW", hex: "#F8F8F5", shortRole: "CEILING (STANDARD)" }]
-      : []),
-    ...nonCeilingPairings.slice(0, showCeiling ? 2 : 3).map((p, idx) => ({
-      ...p,
-      shortRole: (
-        roleGuide?.pairingRoles?.[idx]?.shortLabel ||
-        p.use ||
-        "1 STANDOUT WALL"
-      ).toUpperCase(),
-    })),
-  ];
+  // 5. Pairings Row
+  const pairingsToShow = singleColor
+    ? showCeiling
+      ? [{ name: "Brilliant White", code: "BW", hex: "#F8F8F5", shortRole: "CEILING (STANDARD WHITE)" }]
+      : [
+          {
+            name: "Single-Color Texcoat",
+            customSub: "Full exterior facade · No interior ceiling needed",
+            hex: primaryHex,
+            shortRole: "FULL EXTERIOR",
+          },
+        ]
+    : [
+        ...(showCeiling
+          ? [{ name: "Brilliant White", code: "BW", hex: "#F8F8F5", shortRole: "CEILING (STANDARD)" }]
+          : []),
+        ...nonCeilingPairings.slice(0, showCeiling ? 2 : 3).map((p, idx) => ({
+          ...p,
+          shortRole: (
+            roleGuide?.pairingRoles?.[idx]?.shortLabel ||
+            p.use ||
+            "1 STANDOUT WALL"
+          ).toUpperCase(),
+        })),
+      ];
 
   const gap = 24;
   const colW =
@@ -281,7 +310,7 @@ export async function generateResultCardBlob({
 
     ctx.font = '700 20px "Manrope", sans-serif';
     ctx.fillStyle = "#625C56";
-    ctx.fillText(`Code ${p.code || "—"}`, px + 134, py + 116);
+    ctx.fillText(p.customSub || `Code ${p.code || "—"}`, px + 134, py + 116);
   });
 
   // 6. Obsidian Paint Shop List
@@ -293,7 +322,11 @@ export async function generateResultCardBlob({
 
   ctx.font = '700 20px "Montserrat", sans-serif';
   ctx.fillStyle = "#F2A66B";
-  ctx.fillText("SHOW PAINT SELLER · PAINT SHOP LIST", 104, slipY + 54);
+  ctx.fillText(
+    singleColor ? "SHOW PAINT SELLER · 1-COLOR SHOP LIST" : "SHOW PAINT SELLER · PAINT SHOP LIST",
+    104,
+    slipY + 54
+  );
 
   ctx.strokeStyle = "rgba(255,255,255,0.18)";
   ctx.setLineDash([8, 8]);
@@ -303,16 +336,24 @@ export async function generateResultCardBlob({
   ctx.stroke();
   ctx.setLineDash([]);
 
-  const slipRows = [
-    [`${mainShort} (${paintType})`, `${data?.primary?.name || "—"} · ${data?.primary?.code || "—"}`],
-    ...(showCeiling ? [["Ceiling (Standard)", "Brilliant White · BW"]] : []),
-    ...nonCeilingPairings
-      .slice(0, showCeiling ? 2 : 3)
-      .map((p, i) => [
-        roleGuide?.pairingRoles?.[i]?.shortLabel || "1 Standout Wall",
-        `${p.name} · ${p.code || "—"}`,
-      ]),
-  ];
+  const slipRows = singleColor
+    ? [
+        [
+          showCeiling ? `All 4 Walls (${paintType})` : "Full Facade (Texcoat)",
+          `${data?.primary?.name || "—"} · ${data?.primary?.code || "—"}`,
+        ],
+        ...(showCeiling ? [["Ceiling (Standard)", "Brilliant White · BW"]] : []),
+      ]
+    : [
+        [`${mainShort} (${paintType})`, `${data?.primary?.name || "—"} · ${data?.primary?.code || "—"}`],
+        ...(showCeiling ? [["Ceiling (Standard)", "Brilliant White · BW"]] : []),
+        ...nonCeilingPairings
+          .slice(0, showCeiling ? 2 : 3)
+          .map((p, i) => [
+            roleGuide?.pairingRoles?.[i]?.shortLabel || "1 Standout Wall",
+            `${p.name} · ${p.code || "—"}`,
+          ]),
+      ];
 
   slipRows.forEach(([left, right], i) => {
     const ry = slipY + 122 + i * 46;

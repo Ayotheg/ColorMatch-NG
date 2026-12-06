@@ -6,6 +6,7 @@ import { QuizProvider } from "./context/QuizContext";
 import { AuthProvider } from "./context/AuthContext";
 import Auth from "./screens/Auth";
 import RoomChat from "./screens/RoomChat";
+import Catalog from "./screens/Catalog";
 import SavedPalettes from "./screens/SavedPalettes";
 import Profile from "./screens/Profile";
 import Loading from "./screens/Loading";
@@ -31,6 +32,7 @@ function App() {
                   <Route index element={<Auth />} />
                   <Route path="auth" element={<Auth />} />
                   <Route path="chat" element={<RoomChat />} />
+                  <Route path="catalog" element={<Catalog />} />
                   <Route path="saved" element={<SavedPalettes />} />
                   <Route path="profile" element={<Profile />} />
                   <Route path="loading" element={<Loading />} />

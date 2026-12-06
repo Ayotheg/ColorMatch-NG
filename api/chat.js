@@ -1,13 +1,99 @@
 /**
  * Vercel Serverless Function: POST /api/chat
  * Catalog-Locked Multimodal AI Room Vision Chat (text + room photos/camera snapshots).
- * Keeps GEMINI_API_KEY 100% server-side.
+ * - Uses Gemini only with automatic primary -> backup model fallback (3.5-flash-lite -> 3.1-flash-lite).
+ * - Enforces daily usage caps (2/day guest, 3/day signed-in account) to preserve quota.
+ * - Trims conversation history & strips older base64 photos beyond the latest image turn.
  */
 import {
   ALL_CATALOG_IDS,
   buildChatPromptData,
   normalizeChatRecommendation,
 } from "../src/utils/colorEngine.js";
+
+const GUEST_DAILY_LIMIT = 2;
+const ACCOUNT_DAILY_LIMIT = 3;
+const MAX_CHAT_TURNS = 8;
+const FALLBACK_GEMINI_MODEL = "gemini-3.1-flash-lite";
+const QUOTA_COOKIE_NAME = "cmng_chat_q";
+
+const dailyUsageMap = new Map();
+
+function getTodayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function parseCookieQuota(cookieHeader, todayKey) {
+  if (typeof cookieHeader !== "string" || !cookieHeader) return 0;
+  const parts = cookieHeader.split(";");
+  for (const part of parts) {
+    const eq = part.indexOf("=");
+    if (eq === -1) continue;
+    const name = part.slice(0, eq).trim();
+    if (name !== QUOTA_COOKIE_NAME) continue;
+    const val = decodeURIComponent(part.slice(eq + 1).trim());
+    const dot = val.indexOf(".");
+    if (dot === -1) return 0;
+    const day = val.slice(0, dot);
+    const count = parseInt(val.slice(dot + 1), 10);
+    if (day === todayKey && Number.isFinite(count) && count >= 0) {
+      return count;
+    }
+    return 0;
+  }
+  return 0;
+}
+
+function getClientIp(req) {
+  const fwd = req.headers?.["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd.trim()) {
+    return fwd.split(",")[0].trim();
+  }
+  return req.socket?.remoteAddress || "local";
+}
+
+function pruneStaleQuota(todayKey) {
+  const prefix = `${todayKey}:`;
+  if (dailyUsageMap.size <= 500) {
+    for (const k of dailyUsageMap.keys()) {
+      if (!k.startsWith(prefix)) dailyUsageMap.delete(k);
+    }
+    return;
+  }
+  for (const k of dailyUsageMap.keys()) {
+    if (!k.startsWith(prefix)) dailyUsageMap.delete(k);
+  }
+}
+
+export function trimChatMessages(messages = []) {
+  const sliced = (Array.isArray(messages) ? messages : []).slice(-MAX_CHAT_TURNS);
+  let lastImgIdx = -1;
+  for (let i = sliced.length - 1; i >= 0; i--) {
+    if (sliced[i]?.image?.data && sliced[i]?.image?.mimeType) {
+      lastImgIdx = i;
+      break;
+    }
+  }
+  return sliced.map((m, idx) => ({
+    role: m?.role === "model" ? "model" : "user",
+    text: m?.text ? String(m.text) : "",
+    ...(idx === lastImgIdx && m?.image?.data && m?.image?.mimeType
+      ? {
+          image: {
+            mimeType: String(m.image.mimeType),
+            data: String(m.image.data),
+          },
+        }
+      : {}),
+  }));
+}
+
+function getChatModelChain() {
+  const configured = process.env.GEMINI_MODEL?.trim();
+  const primary =
+    !configured || configured === "gemini-2.5-flash" ? "gemini-3.5-flash-lite" : configured;
+  return primary === FALLBACK_GEMINI_MODEL ? [primary] : [primary, FALLBACK_GEMINI_MODEL];
+}
 
 function buildChatResponseSchema(primaryEnumIds, pairingEnumIds) {
   const safePrimary =
@@ -60,7 +146,7 @@ function buildChatResponseSchema(primaryEnumIds, pairingEnumIds) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
+    res.setHeader?.("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
@@ -73,12 +159,33 @@ export default async function handler(req, res) {
     }
   }
 
-  const messages = Array.isArray(body?.messages) ? body.messages : [];
-  if (messages.length === 0) {
+  const rawMessages = Array.isArray(body?.messages) ? body.messages : [];
+  if (rawMessages.length === 0) {
     return res.status(400).json({ error: "Missing chat messages" });
   }
 
-  const roomAnalysis = body?.roomAnalysis && typeof body.roomAnalysis === "object" ? body.roomAnalysis : null;
+  // Enforce per-day quota (2/day guest, 3/day signed-in account)
+  const dayKey = getTodayKey();
+  pruneStaleQuota(dayKey);
+  const rawUserId = typeof body?.userId === "string" ? body.userId.trim() : "";
+  const validUserId = /^[a-zA-Z0-9_-]{6,64}$/.test(rawUserId) ? rawUserId : "";
+  const limit = validUserId ? ACCOUNT_DAILY_LIMIT : GUEST_DAILY_LIMIT;
+  const quotaKey = `${dayKey}:${validUserId || getClientIp(req)}`;
+  const memUsed = dailyUsageMap.get(quotaKey) || 0;
+  const cookieUsed = parseCookieQuota(req.headers?.cookie, dayKey);
+  const effectiveUsed = Math.max(memUsed, cookieUsed);
+
+  if (effectiveUsed >= limit) {
+    return res.status(429).json({
+      error: "You've reached your daily Matchi AI limit.",
+      code: "DAILY_LIMIT_REACHED",
+      quota: { used: effectiveUsed, limit, remaining: 0 },
+    });
+  }
+
+  const messages = trimChatMessages(rawMessages);
+  const roomAnalysis =
+    body?.roomAnalysis && typeof body.roomAnalysis === "object" ? body.roomAnalysis : null;
   const promptData = buildChatPromptData({ messages, roomAnalysis });
   const systemPrompt = promptData.systemPrompt;
 
@@ -100,15 +207,55 @@ export default async function handler(req, res) {
   res.on?.("close", handleDisconnect);
 
   try {
-    const result = await callGeminiChat(
-      systemPrompt,
-      messages,
-      geminiKey,
-      promptData.primaryEnumIds,
-      promptData.pairingEnumIds,
-      upstreamController.signal
+    const models = getChatModelChain();
+    let result = null;
+    let lastError = null;
+
+    for (const model of models) {
+      if (upstreamController.signal.aborted) {
+        const abortErr = new Error("Aborted");
+        abortErr.name = "AbortError";
+        throw abortErr;
+      }
+      try {
+        result = await callGeminiChatWithModel(
+          model,
+          systemPrompt,
+          messages,
+          geminiKey,
+          promptData.primaryEnumIds,
+          promptData.pairingEnumIds,
+          upstreamController.signal
+        );
+        break;
+      } catch (err) {
+        if (err?.name === "AbortError" || upstreamController.signal.aborted) {
+          throw err;
+        }
+        lastError = err;
+        console.warn(`[/api/chat] Model ${model} failed:`, err?.message || err);
+      }
+    }
+
+    if (!result) {
+      throw lastError || new Error("Gemini chat models failed.");
+    }
+
+    const nextUsed = effectiveUsed + 1;
+    dailyUsageMap.set(quotaKey, nextUsed);
+    res.setHeader?.(
+      "Set-Cookie",
+      `${QUOTA_COOKIE_NAME}=${dayKey}.${nextUsed}; Path=/; Max-Age=86400; SameSite=Lax; HttpOnly`
     );
-    return res.status(200).json(result);
+
+    return res.status(200).json({
+      ...result,
+      quota: {
+        used: nextUsed,
+        limit,
+        remaining: Math.max(0, limit - nextUsed),
+      },
+    });
   } catch (err) {
     if (err?.name === "AbortError" || upstreamController.signal.aborted) {
       return res.writableEnded ? undefined : res.status(499).end();
@@ -123,7 +270,8 @@ export default async function handler(req, res) {
   }
 }
 
-async function callGeminiChat(
+async function callGeminiChatWithModel(
+  model,
   systemPrompt,
   messages,
   apiKey,
@@ -131,12 +279,6 @@ async function callGeminiChat(
   pairingEnumIds,
   signal
 ) {
-  const configuredModel = process.env.GEMINI_MODEL?.trim();
-  const model =
-    !configuredModel || configuredModel === "gemini-2.5-flash"
-      ? "gemini-3.5-flash-lite"
-      : configuredModel;
-
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;

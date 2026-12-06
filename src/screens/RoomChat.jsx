@@ -14,6 +14,8 @@ import {
   RotateCcw,
   ChevronLeft,
   Info,
+  SwatchBook,
+  Palette as PaletteIcon,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
@@ -25,6 +27,11 @@ import {
   sendRoomChat,
 } from "../utils/chatService";
 import { isLightHex } from "../utils/colorEngine.js";
+import {
+  getChatQuota,
+  recordChatUse,
+  syncChatQuotaFromServer,
+} from "../utils/chatQuota.js";
 import { saveColorMatch } from "../utils/matchesService";
 
 const STARTER_PROMPTS = [
@@ -56,8 +63,15 @@ export default function RoomChat() {
   const [stagedImage, setStagedImage] = useState(null); // { previewUrl, mimeType, data }
   const [sending, setSending] = useState(false);
   const [errorBanner, setErrorBanner] = useState("");
+  const [recoveryState, setRecoveryState] = useState(null);
+  const [quotaOverride, setQuotaOverride] = useState({ bucket: null, quota: null });
   const [savedIds, setSavedIds] = useState({});
   const [cameraOpen, setCameraOpen] = useState(false);
+
+  const quotaBucket = user?.id || "guest";
+  const quota =
+    quotaOverride.bucket === quotaBucket ? quotaOverride.quota : getChatQuota(user);
+  const setQuota = (nextQuota) => setQuotaOverride({ bucket: quotaBucket, quota: nextQuota });
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -315,6 +329,7 @@ export default function RoomChat() {
     e.target.value = "";
     if (!file) return;
     setErrorBanner("");
+    setRecoveryState(null);
     try {
       const prepared = await prepareRoomImage(file);
       setStagedImage(prepared);
@@ -331,7 +346,19 @@ export default function RoomChat() {
 
     if (!textToSend && !imageToSend) return;
 
+    const liveQuota = getChatQuota(user);
+    if (liveQuota.remaining <= 0) {
+      setQuota(liveQuota);
+      setErrorBanner("");
+      setRecoveryState({
+        type: "limit",
+        message: `You've used today's ${liveQuota.limit} Matchi AI checks (resets tomorrow).`,
+      });
+      return;
+    }
+
     setErrorBanner("");
+    setRecoveryState(null);
     const userMsg = {
       id: nextMsgId("user"),
       role: "user",
@@ -357,6 +384,7 @@ export default function RoomChat() {
       const res = await sendRoomChat({
         messages: nextHistory,
         signal: controller.signal,
+        userId: user?.id || null,
       });
 
       if (controller.signal.aborted || abortControllerRef.current !== controller) {
@@ -364,6 +392,7 @@ export default function RoomChat() {
       }
 
       pendingSubmissionRef.current = null;
+      setQuota(recordChatUse(user, res.quota));
       setMessages((prev) => [
         ...prev,
         {
@@ -382,7 +411,19 @@ export default function RoomChat() {
         return;
       }
       pendingSubmissionRef.current = null;
-      setErrorBanner(err?.message || "AI could not respond right now. Please try again.");
+      if (err?.code === "DAILY_LIMIT_REACHED") {
+        const synced = syncChatQuotaFromServer(user, err.quota);
+        setQuota(synced);
+        setRecoveryState({
+          type: "limit",
+          message: `You've used today's ${synced.limit} Matchi AI checks (resets tomorrow).`,
+        });
+      } else {
+        setRecoveryState({
+          type: "error",
+          message: err?.message || "Matchi AI is busy right now.",
+        });
+      }
     } finally {
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
@@ -398,6 +439,7 @@ export default function RoomChat() {
     }
     setSending(false);
     setErrorBanner("");
+    setRecoveryState(null);
 
     const pending = pendingSubmissionRef.current;
     pendingSubmissionRef.current = null;
@@ -432,6 +474,8 @@ export default function RoomChat() {
           primary: rec.primary,
           pairings: rec.pairings,
           reason: rec.reason,
+          pairingWhy: rec.pairingWhy,
+          painterTip: rec.painterTip,
         },
       });
       setSavedIds((prev) => ({ ...prev, [msgId]: saved }));
@@ -454,6 +498,8 @@ export default function RoomChat() {
           primary: rec.primary,
           pairings: rec.pairings,
           reason: rec.reason,
+          pairingWhy: rec.pairingWhy,
+          painterTip: rec.painterTip,
         },
         savedMatch: savedMatch || {
           room: rec.room || "Living Room",
@@ -475,6 +521,7 @@ export default function RoomChat() {
     setInputText("");
     setStagedImage(null);
     setErrorBanner("");
+    setRecoveryState(null);
     setSavedIds({});
   };
 
@@ -662,19 +709,34 @@ export default function RoomChat() {
         }
       >
         {/* Slot 0: Top flexible spacer (empty state only) */}
-        {isEmpty ? <div className="flex-1 min-h-[24px]" aria-hidden="true" /> : null}
+        {isEmpty ? <div className="flex-1 min-h-[16px]" aria-hidden="true" /> : null}
 
         {/* Slot 1: Empty Hero OR Scrollable Messages Stream */}
         {isEmpty ? (
           <div className="w-full max-w-[700px] mx-auto shrink-0 pt-2">
-            <div className="text-center mb-6 sm:mb-7">
-              <MatchiMark size={52} className="mx-auto mb-3" />
+            <div className="text-center mb-4 sm:mb-5">
+              <MatchiMark size={52} className="mx-auto mb-2.5" />
               <h1 className="font-title text-[30px] sm:text-[40px] lg:text-[44px] font-black text-text leading-[1.06] tracking-tight">
                 Matchi <span className="font-brand font-extrabold text-primary">AI</span>
               </h1>
-              <p className="font-body text-[14px] sm:text-[15px] text-text-muted mt-1.5">
+              <p className="font-body text-[14px] sm:text-[15px] text-text-muted mt-1">
                 Snap your space. Find your shade.
               </p>
+              <p
+                data-testid="photo-angle-tip"
+                className="font-body text-[12px] sm:text-[12.5px] text-text-soft mt-1.5 max-w-md mx-auto leading-snug"
+              >
+                Photo tip: Stand at a doorway or corner in daylight showing walls, floor &amp; furniture.
+              </p>
+              <div
+                data-testid="chat-quota-pill"
+                className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-white/85 border border-black/[0.06] font-num text-[11px] font-bold text-text-muted"
+              >
+                <span>
+                  {quota.remaining} of {quota.limit} daily AI{" "}
+                  {quota.remaining === 1 ? "check" : "checks"} left
+                </span>
+              </div>
             </div>
           </div>
         ) : (
@@ -857,6 +919,60 @@ export default function RoomChat() {
             >
               <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
               <span>{errorBanner}</span>
+            </div>
+          )}
+
+          {recoveryState && (
+            <div
+              data-testid="chat-recovery-card"
+              role="alert"
+              className="mb-2.5 sm:mb-3 p-3.5 sm:p-4 rounded-[22px] bg-white/95 border border-primary/25 shadow-sm space-y-2.5"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle
+                  size={16}
+                  className="shrink-0 mt-0.5 text-primary"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="font-heading text-xs sm:text-[13px] font-bold text-text">
+                    {recoveryState.type === "limit"
+                      ? "Daily Matchi AI Limit Reached"
+                      : "Matchi AI couldn't respond right now"}
+                  </p>
+                  <p className="font-body text-xs text-text-muted mt-0.5 leading-snug">
+                    {recoveryState.message} You can still get an instant match in our 6-Step Studio or pick any code in the Paint Catalog.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => navigate("/step1-room")}
+                  className="px-3 py-1.5 rounded-full btn-terracotta text-white font-button text-[10.5px] font-bold tracking-wider uppercase inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <PaletteIcon size={13} />
+                  <span>Use 6-Step Studio</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/catalog")}
+                  className="px-3 py-1.5 rounded-full bg-surface-alt hover:bg-white border border-border text-text font-heading text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <SwatchBook size={13} />
+                  <span>Browse Paint Catalog</span>
+                </button>
+                {recoveryState.type === "limit" && !user && (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/auth")}
+                    className="px-3 py-1.5 rounded-full bg-secondary-light text-secondary font-heading text-xs font-semibold inline-flex items-center gap-1 hover:brightness-95 transition-all cursor-pointer"
+                  >
+                    <span>Sign In for 3/day</span>
+                  </button>
+                )}
+              </div>
             </div>
           )}
 

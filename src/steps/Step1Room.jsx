@@ -10,6 +10,7 @@ import {
   Trees,
   ChevronRight,
   MessageCircle,
+  SwatchBook,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
@@ -104,20 +105,33 @@ export default function Step1Room() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => navigate("/chat")}
-              className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-white/55 hover:bg-white/90 border border-black/[0.07] hover:border-black/15 text-text-muted hover:text-text transition-all inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <MessageCircle size={14} strokeWidth={1.8} className="text-text-soft group-hover:text-primary transition-colors shrink-0" />
-              <span className="font-body text-[12.5px] lg:text-[13px] leading-none">
-                Prefer to skip?{" "}
-                <span className="font-heading font-semibold text-text/85 group-hover:text-primary underline underline-offset-3 decoration-black/20 group-hover:decoration-primary/45 transition-colors">
-                  Ask Matchi AI
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate("/chat")}
+                className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-white/55 hover:bg-white/90 border border-black/[0.07] hover:border-black/15 text-text-muted hover:text-text transition-all inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <MessageCircle size={14} strokeWidth={1.8} className="text-text-soft group-hover:text-primary transition-colors shrink-0" />
+                <span className="font-body text-[12.5px] lg:text-[13px] leading-none">
+                  Prefer to skip?{" "}
+                  <span className="font-heading font-semibold text-text/85 group-hover:text-primary underline underline-offset-3 decoration-black/20 group-hover:decoration-primary/45 transition-colors">
+                    Ask Matchi AI
+                  </span>
                 </span>
-              </span>
-              <ChevronRight size={13} strokeWidth={2} className="text-text-soft group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
-            </button>
+                <ChevronRight size={13} strokeWidth={2} className="text-text-soft group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate("/catalog")}
+                className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-white/55 hover:bg-white/90 border border-black/[0.07] hover:border-black/15 text-text-muted hover:text-text transition-all inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <SwatchBook size={14} strokeWidth={1.8} className="text-text-soft group-hover:text-primary transition-colors shrink-0" />
+                <span className="font-heading font-semibold text-text/85 group-hover:text-primary text-[12.5px] lg:text-[13px] leading-none transition-colors">
+                  Browse Paint Chart
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* Mobile: airy 2x2 + stacked rows | Desktop (lg+): Editorial 12-col Bento Grid */}

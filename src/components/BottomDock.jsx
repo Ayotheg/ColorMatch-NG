@@ -1,10 +1,11 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Palette, MessageCircle, Bookmark, User, Plus } from "lucide-react";
+import { Palette, MessageCircle, SwatchBook, Bookmark, User, Plus } from "lucide-react";
 import { useQuiz } from "../context/QuizContext";
 
 const DOCK_TABS = [
   { id: "studio", path: "/step1-room", label: "Studio", icon: Palette },
   { id: "chat", path: "/chat", label: "Matchi AI", icon: MessageCircle },
+  { id: "catalog", path: "/catalog", label: "Catalog", icon: SwatchBook },
   { id: "saved", path: "/saved", label: "Saved", icon: Bookmark },
   { id: "profile", path: "/profile", label: "Profile", icon: User },
 ];
