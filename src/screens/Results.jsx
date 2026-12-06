@@ -765,7 +765,7 @@ export default function Results() {
                     <Paintbrush size={14} className="text-primary shrink-0 mt-0.5" />
                     <div className="min-w-0">
                       <p className="font-button text-[8.5px] lg:text-[9.5px] font-bold tracking-[0.08em] uppercase text-primary mb-0.5">
-                        PAINTER &amp; BUYING TIP
+                        APPLICATION &amp; PAINTER TIP
                       </p>
                       <p className="font-body text-[11.5px] lg:text-[12.5px] text-text-muted leading-snug">
                         {activePainterTip}

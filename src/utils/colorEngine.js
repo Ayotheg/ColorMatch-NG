@@ -639,27 +639,34 @@ export function getRoomRoleGuide({
   };
 }
 
+const HAS_PAINT_QUANTITY_RE =
+  /\b(\d+\s*(l|ltr|litre|liter|gallon|bucket|drum|tin)s?|buckets?|drums?|tins?|litres?|liters?|gallons?)\b/i;
+
 export function getPainterTip({
   paintType = "Emulsion",
   isExterior: forceExterior,
-  primary,
-  standout,
 } = {}) {
   const exterior = typeof forceExterior === "boolean" ? forceExterior : paintType === "Texcoat";
-  const mainName = primary?.name || "your main wall shade";
-  const standoutName = standout?.name || "your standout shade";
 
   if (exterior) {
-    return `Scrub off loose dust or green algae and prime dry walls before rolling Texcoat. Buy a full 20L drum of ${mainName} for main walls, plus 1–2 smaller buckets of ${standoutName} for the bottom splash band and pillars.`;
+    return "Scrub off loose dust or green algae and apply Texcoat on clean, dry, primed walls with a textured roller. Let your painter measure the building walls before buying paint quantities, and test a small patch in daylight first.";
   }
   if (String(paintType || "").toLowerCase() === "gloss") {
-    return `Keep Brilliant White (BW) overhead in flat Emulsion so spotlights don't glare. Buy your main tin in ${mainName} and a smaller tin of ${standoutName} for the wipe-clean lower half and doors.`;
+    return "Keep Brilliant White (BW) overhead in flat Emulsion so spotlights don't glare, and use Gloss on wipe-clean lower walls, doors, and frames. Ask your painter to measure your wall area before buying paint quantities.";
   }
   const finishNote =
     String(paintType || "").toLowerCase() === "satin"
       ? "wipeable Satin (easy to clean handprints)"
       : "smooth Emulsion";
-  return `Always paint Brilliant White (BW) ceilings in flat Emulsion so spotlights never show roller shine. Buy a full bucket of ${mainName} in ${finishNote} for 3 walls, and just one small 4L tin of ${standoutName} for your 1 standout wall.`;
+  return `Always paint Brilliant White (BW) ceilings in flat Emulsion so spotlights never show roller shine, and use ${finishNote} on the walls. Let your painter measure your room before buying paint quantities, and always test a small sample patch in natural daylight.`;
+}
+
+function resolveSafePainterTip(rawTip, opts) {
+  const trimmed = String(rawTip || "").trim();
+  if (!trimmed || HAS_PAINT_QUANTITY_RE.test(trimmed)) {
+    return getPainterTip(opts);
+  }
+  return trimmed;
 }
 
 // ─── DETERMINISTIC CANDIDATE SCORING (QUIZ & CHAT) ─────────────────────────
@@ -1030,7 +1037,7 @@ ${wantsPurple ? '5. Purple honesty: Standard walk-in Nigerian charts only carry 
    - Avoid design jargon (never use raw "LRV" numbers or vague bare "accent" without saying where to paint).
    - Keep "reason" warm and clear (2 sentences explaining why the Main Walls fit the room).
    - Populate "pairingWhy" (1–2 plain sentences explaining how the Standout/Trim shade balances or contrasts with the Main Walls).
-   - Populate "painterTip" (1 crisp buying/application tip, e.g., bucket sizes or flat Emulsion on the BW ceiling).`;
+   - Populate "painterTip" (1 crisp finish, lighting, or wall-prep tip such as flat Emulsion on the BW ceiling or testing a small sample patch — NEVER guess room size, square meters, or paint quantities/buckets/tins, as the painter handles measurements).`;
 
   const userPrompt = `Customer Brief:
 - Space: ${roomLabel}
@@ -1087,7 +1094,7 @@ RULES:
 4. Ceiling & Exterior rule:
    - For interior rooms, populate "recommendation" with Brilliant White ("int-bw", use: "Ceiling") as the Nigerian standard ceiling + 1 clearly contrasting Standout Wall / Trim pairing (use: "Standout wall", never a near-duplicate of primaryId).
    - For Exterior / Texcoat (${prefersExterior ? "note: exterior context detected" : "when outdoor"}): pick a "tex-*" primaryId and pair ONLY with exterior Texcoat lower-band / pillar / gate shades (DO NOT add an interior ceiling).
-5. Plain-English Results: Avoid jargon like raw "LRV" or vague "accent". When suggesting colors, keep "reply" helpful (2–3 sentences), populate "pairingWhy" (plain sentence on how the standout/trim color balances the main walls), and add "painterTip" (1 practical shop/painter tip).${measuredBlock}
+5. Plain-English Results: Avoid jargon like raw "LRV" or vague "accent". When suggesting colors, keep "reply" helpful (2–3 sentences), populate "pairingWhy" (plain sentence on how the standout/trim color balances the main walls), and add "painterTip" (1 finish/prep/daylight-sample tip — NEVER guess paint quantities, litres, or bucket counts).${measuredBlock}
 
 VERIFIED INTERIOR CATALOG SUBSET (Emulsion / Satin / Gloss):
 ${interiorCandidates.map(formatShadeForPrompt).join("\n")}
@@ -1265,14 +1272,10 @@ export function normalizeQuizResult(raw, { quizState = {}, isExterior: forceExte
     firstStandout?.harmonyExplanation ||
     describePairingRelationship(primary, firstStandout, { isExterior: finalExterior }).harmonyExplanation;
 
-  const painterTip =
-    String(raw.painterTip || "").trim() ||
-    getPainterTip({
-      paintType,
-      isExterior: finalExterior,
-      primary,
-      standout: firstStandout,
-    });
+  const painterTip = resolveSafePainterTip(raw.painterTip, {
+    paintType,
+    isExterior: finalExterior,
+  });
 
   return { primary, pairings, reason, pairingWhy, painterTip };
 }
@@ -1324,14 +1327,10 @@ export function normalizeChatRecommendation(rec) {
     firstStandout?.harmonyExplanation ||
     describePairingRelationship(primary, firstStandout, { isExterior: finalExterior }).harmonyExplanation;
 
-  const painterTip =
-    String(rec.painterTip || "").trim() ||
-    getPainterTip({
-      paintType: resolvedPaint,
-      isExterior: finalExterior,
-      primary,
-      standout: firstStandout,
-    });
+  const painterTip = resolveSafePainterTip(rec.painterTip, {
+    paintType: resolvedPaint,
+    isExterior: finalExterior,
+  });
 
   return {
     room: resolvedRoom,
