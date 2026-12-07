@@ -13,6 +13,7 @@ const initialState = {
   matchingColor: "",
   paintType: "",
   concerns: [],
+  colorCountMode: null, // null | "single" | "paired"
 };
 
 export function QuizProvider({ children }) {

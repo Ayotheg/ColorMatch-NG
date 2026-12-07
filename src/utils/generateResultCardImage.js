@@ -115,6 +115,7 @@ export async function generateResultCardBlob({
   ctx.fillStyle = "#B24A03";
   ctx.fillText("NG", 148 + cmWidth, 108);
 
+  const isGlossCard = singleColor && !showCeiling && String(paintType).toLowerCase() === "gloss";
   const tagText = singleColor
     ? `1-COLOR PICK  ·  ${paintType.toUpperCase()}`
     : `${roomName.toUpperCase()}  ·  ${paintType.toUpperCase()}`;
@@ -131,7 +132,9 @@ export async function generateResultCardBlob({
   const heroLight = isLightColor(primaryHex);
   const heroInk = heroLight ? "#171615" : "#FFFFFF";
   const heroMuted = heroLight ? "rgba(23,22,21,0.68)" : "rgba(255,255,255,0.82)";
-  const mainRoleLabel = singleColor
+  const mainRoleLabel = isGlossCard
+    ? "DOORS, WINDOWS & EDGES · GLOSS 4L"
+    : singleColor
     ? showCeiling
       ? "ALL 4 WALLS · 1-COLOR PICK"
       : "FULL EXTERIOR FACADE · 1-COLOR PICK"
@@ -189,13 +192,17 @@ export async function generateResultCardBlob({
   const standoutShort =
     roleGuide?.pairingRoles?.[0]?.shortLabel ||
     (showCeiling ? "1 Standout Wall" : "Lower Band & Pillars");
-  const mainShort = singleColor
+  const mainShort = isGlossCard
+    ? "Doors & Edges"
+    : singleColor
     ? showCeiling
       ? "All 4 Walls"
       : "Full Facade"
     : roleGuide?.mainRole?.shortLabel || (showCeiling ? "3 Main Walls" : "Main Facade");
 
-  const barSegments = singleColor
+  const barSegments = isGlossCard
+    ? [{ pct: 1.0, hex: primaryHex, label: "Doors, Windows & Edges (100% Trim)" }]
+    : singleColor
     ? showCeiling
       ? [
           { pct: 0.8, hex: primaryHex, label: "All 4 Walls (80%)" },
@@ -255,6 +262,15 @@ export async function generateResultCardBlob({
   const pairingsToShow = singleColor
     ? showCeiling
       ? [{ name: "Brilliant White", code: "BW", hex: "#F8F8F5", shortRole: "CEILING (STANDARD WHITE)" }]
+      : isGlossCard
+      ? [
+          {
+            name: "Gloss · 4L tin",
+            customSub: "Doors, window frames, gates & railings only · never full walls",
+            hex: primaryHex,
+            shortRole: "TRIM ONLY",
+          },
+        ]
       : [
           {
             name: "Single-Color Texcoat",
@@ -323,7 +339,7 @@ export async function generateResultCardBlob({
   ctx.font = '700 20px "Montserrat", sans-serif';
   ctx.fillStyle = "#F2A66B";
   ctx.fillText(
-    singleColor ? "SHOW PAINT SELLER · 1-COLOR SHOP LIST" : "SHOW PAINT SELLER · PAINT SHOP LIST",
+    singleColor ? (isGlossCard ? "SHOW PAINT SELLER · 1 CODE" : "SHOW PAINT SELLER · 1-COLOR SHOP LIST") : "SHOW PAINT SELLER · PAINT SHOP LIST",
     104,
     slipY + 54
   );
@@ -339,7 +355,11 @@ export async function generateResultCardBlob({
   const slipRows = singleColor
     ? [
         [
-          showCeiling ? `All 4 Walls (${paintType})` : "Full Facade (Texcoat)",
+          isGlossCard
+            ? "Doors, Windows & Edges (Gloss 4L)"
+            : showCeiling
+            ? `All 4 Walls (${paintType})`
+            : "Full Facade (Texcoat)",
           `${data?.primary?.name || "—"} · ${data?.primary?.code || "—"}`,
         ],
         ...(showCeiling ? [["Ceiling (Standard)", "Brilliant White · BW"]] : []),

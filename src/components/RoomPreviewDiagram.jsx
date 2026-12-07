@@ -49,13 +49,17 @@ export default function RoomPreviewDiagram({
 
   const isBedroom = /bed/i.test(roomName || "");
   const isGlossSplit = !isExterior && String(paintType || "").toLowerCase() === "gloss";
-  const effectiveMainShort = singleColor
+  const effectiveMainShort = singleColor && isGlossSplit
+    ? "Doors & Edges"
+    : singleColor
     ? isExterior
       ? "Full Facade"
       : "All 4 Walls"
     : mainShortLabel;
 
-  const segments = singleColor
+  const segments = singleColor && isGlossSplit
+    ? [{ label: "Doors, Windows & Edges (100% trim)", hex: mainHex, pct: 100 }]
+    : singleColor
     ? isExterior
       ? [{ label: "Full Exterior Facade (100%)", hex: mainHex, pct: 100 }]
       : [
@@ -84,7 +88,9 @@ export default function RoomPreviewDiagram({
     ? "rgba(23,22,21,0.22)"
     : "rgba(255,255,255,0.30)";
 
-  const headerSub = singleColor
+  const headerSub = singleColor && isGlossSplit
+    ? "Gloss on doors, window frames & edges only"
+    : singleColor
     ? isExterior
       ? "Single-color exterior facade"
       : "All 4 walls + standard white ceiling"
@@ -378,7 +384,7 @@ export default function RoomPreviewDiagram({
               <PillLabel x={220} y={24} text="Ceiling · BW" bgHex={ceilingHex} width={88} />
             )}
             {singleColor ? (
-              <PillLabel x={220} y={72} text="All 4 Walls" bgHex={mainHex} width={96} />
+              <PillLabel x={220} y={72} text={isGlossSplit ? "Doors & Edges" : "All 4 Walls"} bgHex={mainHex} width={isGlossSplit ? 110 : 96} />
             ) : (
               <>
                 <PillLabel x={53} y={110} text={mainShortLabel} bgHex={mainHex} width={84} />

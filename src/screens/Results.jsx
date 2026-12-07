@@ -32,6 +32,7 @@ import {
   hydrateShade,
   isLightHex,
   resolveCatalogShade,
+  shouldUseSingleColor,
 } from "../utils/colorEngine.js";
 import { CATALOG_BY_ID } from "../data/colors.js";
 
@@ -75,8 +76,13 @@ export default function Results() {
   const paintType = initialSaved?.paintType || quizState.paintType || "Emulsion";
   const roomName = initialSaved?.room || quizState.room || "Living Room";
   const whoName = initialSaved?.who || quizState.who || "";
-  const isExterior = paintType === "Texcoat" || roomName === "Exterior";
+  const isGloss = paintType === "Gloss";
+  const isExterior = paintType === "Texcoat" || (roomName === "Exterior" && !isGloss);
   const finishScope = isExterior ? "texcoat" : "interior";
+  const isSingleColor =
+    Boolean(rawResult.singleColor) ||
+    shouldUseSingleColor({ room: roomName, paintType, colorCountMode: quizState.colorCountMode });
+  const matchCheck = rawResult.matchCheck || null;
 
   const {
     baseData,
@@ -86,6 +92,7 @@ export default function Results() {
     boldOption,
     brandBadge,
     showCeiling,
+    isExteriorResult,
   } = useMemo(() => {
     const hp =
       resolveCatalogShade(rawResult.primary, {
@@ -113,9 +120,10 @@ export default function Results() {
     });
 
     const bb = hp?.brandLabel || "Finecoat & Prestige";
-    const sc = paintType !== "Texcoat" && !hp?.id?.startsWith("tex-");
+    const exteriorResult = paintType === "Texcoat" || Boolean(hp?.id?.startsWith("tex-"));
+    const sc = !exteriorResult && paintType !== "Gloss";
 
-    const aiNonCeiling = hps
+    const aiNonCeiling = (isSingleColor ? [] : hps)
       .filter(
         (p) =>
           p &&
@@ -127,15 +135,6 @@ export default function Results() {
         ...p,
         ...describePairingRelationship(hp, p, { isExterior: primaryIsTex }),
       }));
-
-    if (aiNonCeiling.length === 0) {
-      const fallbackPick = getRecommendedPairings(hp, {
-        isExterior: primaryIsTex,
-        style: "balanced",
-        limit: 1,
-      })[0];
-      if (fallbackPick) aiNonCeiling.push(fallbackPick);
-    }
 
     const aiPrimaryId = aiNonCeiling[0]?.id;
     const safeList = getRecommendedPairings(hp, {
@@ -164,8 +163,9 @@ export default function Results() {
       boldOption: boldPick,
       brandBadge: bb,
       showCeiling: sc,
+      isExteriorResult: exteriorResult,
     };
-  }, [rawResult, finishScope, paintType]);
+  }, [rawResult, finishScope, paintType, isSingleColor]);
 
   const activeNonCeilingPairings = useMemo(() => {
     if (pairingStyle === "safe" && safeOption) {
@@ -178,6 +178,8 @@ export default function Results() {
     }
     return aiNonCeilingPairings;
   }, [pairingStyle, safeOption, boldOption, aiNonCeilingPairings]);
+
+  const effectiveSingle = isSingleColor && activeNonCeilingPairings.length === 0;
 
   const activePairings = useMemo(() => {
     const ceilingEntry =
@@ -192,12 +194,13 @@ export default function Results() {
       getRoomRoleGuide({
         roomName,
         paintType,
-        isExterior: !showCeiling,
+        isExterior: isExteriorResult,
         primary: hydratedPrimary,
         nonCeilingPairings: activeNonCeilingPairings,
         showCeiling,
+        singleColor: isSingleColor && activeNonCeilingPairings.length === 0,
       }),
-    [roomName, paintType, showCeiling, hydratedPrimary, activeNonCeilingPairings]
+    [roomName, paintType, showCeiling, isExteriorResult, isSingleColor, hydratedPrimary, activeNonCeilingPairings]
   );
 
   const combinedShopNote = useMemo(() => {
@@ -228,11 +231,11 @@ export default function Results() {
     }
     return getPainterTip({
       paintType,
-      isExterior: !showCeiling,
+      isExterior: isExteriorResult,
       primary: hydratedPrimary,
       standout: activeNonCeilingPairings[0],
     });
-  }, [pairingStyle, baseData.painterTip, paintType, showCeiling, hydratedPrimary, activeNonCeilingPairings]);
+  }, [pairingStyle, baseData.painterTip, paintType, isExteriorResult, hydratedPrimary, activeNonCeilingPairings]);
 
   const brightnessInfo = getBrightnessLabel(hydratedPrimary?.lrv);
   const heroLight = isLightHex(hydratedPrimary?.hex || "#71B5B8");
@@ -268,6 +271,8 @@ export default function Results() {
             reason: activeReason,
             pairingWhy: activePairingWhy,
             painterTip: activePainterTip,
+            singleColor: effectiveSingle,
+            matchCheck,
           },
         });
         setSavedRecord(rec);
@@ -286,6 +291,8 @@ export default function Results() {
     activeReason,
     activePairingWhy,
     activePainterTip,
+    effectiveSingle,
+    matchCheck,
   ]);
 
   const handleShareImage = useCallback(
@@ -307,6 +314,7 @@ export default function Results() {
           nonCeilingPairings: activeNonCeilingPairings,
           roleGuide,
           showCeiling,
+          singleColor: effectiveSingle,
           shopNote: combinedShopNote,
           forceDownload,
         });
@@ -335,6 +343,7 @@ export default function Results() {
       roleGuide,
       showCeiling,
       combinedShopNote,
+      effectiveSingle,
     ]
   );
 
@@ -420,15 +429,26 @@ export default function Results() {
   }
 
   const totalCodes = (showCeiling ? 2 : 1) + activeNonCeilingPairings.length;
+  const showSwitcher =
+    isSingleColor && !isGloss && !isExteriorResult && roomName !== "Bathroom";
+  const chosenPickName = matchCheck?.chosenId ? CATALOG_BY_ID[matchCheck.chosenId]?.name : "";
   const standoutPrimary = activeNonCeilingPairings[0] || null;
   const secondaryTrim = activeNonCeilingPairings[1] || null;
   const standoutShortLabel = roleGuide.pairingRoles[0]?.shortLabel || "1 Standout Wall";
 
-  const styleOptions = [
-    { id: "ai", label: "AI Pick" },
-    ...(safeOption ? [{ id: "safe", label: "Safer & Softer" }] : []),
-    ...(boldOption ? [{ id: "bold", label: "Bolder Contrast" }] : []),
-  ];
+  const styleOptions = isSingleColor
+    ? showSwitcher
+      ? [
+          { id: "ai", label: "1 Color (Recommended)" },
+          ...(safeOption ? [{ id: "safe", label: "+ Soft 2nd Wall" }] : []),
+          ...(boldOption ? [{ id: "bold", label: "+ Bold 2nd Wall" }] : []),
+        ]
+      : []
+    : [
+        { id: "ai", label: "AI Pick" },
+        ...(safeOption ? [{ id: "safe", label: "Safer & Softer" }] : []),
+        ...(boldOption ? [{ id: "bold", label: "Bolder Contrast" }] : []),
+      ];
 
   const actionControls = (
     <div className="space-y-2 lg:space-y-0 lg:flex lg:items-center lg:gap-3">
@@ -503,13 +523,15 @@ export default function Results() {
                   {paintType}
                 </span>
                 <span className="font-button text-[9px] lg:text-[10.5px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/85 border border-border px-2.5 lg:px-3.5 py-0.5 lg:py-1 rounded-full">
-                  {roomName}
+                  {roomName === "Bathroom" ? "Bathroom / Toilet" : roomName}
                 </span>
-                {whoName && (
-                  <span className="font-button text-[9px] lg:text-[10.5px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/85 border border-border px-2.5 lg:px-3.5 py-0.5 lg:py-1 rounded-full">
-                    {whoName}
-                  </span>
-                )}
+                {whoName &&
+                  whoName.toLowerCase() !== roomName.toLowerCase() &&
+                  !(roomName === "Bathroom" && whoName === "Bathroom / Toilet") && (
+                    <span className="font-button text-[9px] lg:text-[10.5px] font-bold tracking-[0.08em] uppercase text-text-muted bg-white/85 border border-border px-2.5 lg:px-3.5 py-0.5 lg:py-1 rounded-full">
+                      {whoName}
+                    </span>
+                  )}
               </div>
             </div>
 
@@ -615,10 +637,11 @@ export default function Results() {
                 primary={hydratedPrimary}
                 standout={standoutPrimary}
                 secondaryTrim={secondaryTrim}
-                isExterior={!showCeiling}
+                isExterior={isExteriorResult}
                 roomName={roomName}
                 paintType={paintType}
                 showCeiling={showCeiling}
+                singleColor={effectiveSingle}
                 mainShortLabel={roleGuide.mainRole.shortLabel}
                 standoutShortLabel={standoutShortLabel}
               />
@@ -744,9 +767,19 @@ export default function Results() {
                   <div className="flex items-center gap-1.5 mb-1">
                     <Sparkles size={13} className="text-primary shrink-0" />
                     <p className="font-button text-[9px] lg:text-[10px] font-bold tracking-[0.08em] uppercase text-primary">
-                      WHY THESE COLORS WORK TOGETHER
+                      {effectiveSingle ? "WHY THIS COLOR WORKS" : "WHY THESE COLORS WORK TOGETHER"}
                     </p>
                   </div>
+                  {matchCheck?.verdict && (
+                    <p
+                      data-testid="match-check-note"
+                      className="font-heading text-[11px] lg:text-xs font-semibold text-secondary bg-secondary-light inline-block px-2.5 py-0.5 rounded-full mb-1.5"
+                    >
+                      {matchCheck.verdict === "swapped"
+                        ? `Adjusted from your pick (${chosenPickName || "your choice"}) to suit your tiles`
+                        : "✓ Your pick works with your tiles"}
+                    </p>
+                  )}
                   <p className="font-body text-[12.5px] lg:text-[14px] text-text leading-relaxed">
                     {activeReason}
                   </p>
@@ -785,24 +818,45 @@ export default function Results() {
                     SHOW PAINT SELLER · PAINT SHOP LIST
                   </span>
                   <span className="font-num text-[10.5px] lg:text-xs font-bold text-white/60">
-                    0{totalCodes} CODES
+                    0{totalCodes} {totalCodes === 1 ? "CODE" : "CODES"}
                   </span>
                 </div>
 
                 <div className="space-y-2.5 text-[12.5px] lg:text-[14.5px]">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-body text-white/75">
-                      {roleGuide.mainRole.shortLabel} ({paintType})
-                    </span>
-                    <span className="font-num font-bold text-white text-right">
-                      {hydratedPrimary.name} · {hydratedPrimary.code}
-                    </span>
-                  </div>
-                  {showCeiling && (
+                  {isGloss ? (
                     <div className="flex items-center justify-between gap-3">
-                      <span className="font-body text-white/75">Ceiling (Standard White)</span>
-                      <span className="font-num font-bold text-white">Brilliant White · BW</span>
+                      <span className="font-num font-bold text-white">
+                        Doors, Windows &amp; Edges — {hydratedPrimary.name} ({hydratedPrimary.code}) · Gloss 4L
+                      </span>
                     </div>
+                  ) : effectiveSingle && showCeiling ? (
+                    <>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-num font-bold text-white">
+                          All Walls — {hydratedPrimary.name} ({hydratedPrimary.code}) · {paintType}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-num font-bold text-white">Ceiling — BW · Emulsion</span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-body text-white/75">
+                          {roleGuide.mainRole.shortLabel} ({paintType})
+                        </span>
+                        <span className="font-num font-bold text-white text-right">
+                          {hydratedPrimary.name} · {hydratedPrimary.code}
+                        </span>
+                      </div>
+                      {showCeiling && (
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-body text-white/75">Ceiling (Standard White)</span>
+                          <span className="font-num font-bold text-white">Brilliant White · BW</span>
+                        </div>
+                      )}
+                    </>
                   )}
                   {activeNonCeilingPairings.map((p, i) => (
                     <div key={i} className="flex items-center justify-between gap-3">

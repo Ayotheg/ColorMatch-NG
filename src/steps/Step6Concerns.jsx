@@ -6,13 +6,8 @@ import {
   SunDim,
   Sun,
   Layers,
-  Paintbrush,
-  ShieldCheck,
   Droplets,
-  Flame,
   CloudRain,
-  Wind,
-  Heart,
   Check,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
@@ -20,165 +15,63 @@ import { useQuiz } from "../context/QuizContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
 
-const SHARED_CONCERNS = [
+const CONCERNS = [
   {
-    id: "Need easy-to-clean walls",
-    label: "Easy-to-clean walls",
-    desc: "Low-texture wipeable surface",
-    icon: Paintbrush,
-    iconBg: "bg-[#F3EBF5]",
-    iconColor: "text-[#6E4A7D]",
-    group: "PRACTICAL",
+    id: "Small window / dim room",
+    label: "Small window / dim room",
+    desc: "Brighter reflective shades",
+    icon: SunDim,
+    iconBg: "bg-[#E1EFE8]",
+    iconColor: "text-secondary",
+    group: "LIGHTING",
   },
   {
-    id: "Working with a tight budget",
-    label: "Tight paint budget",
-    desc: "Max impact, fewer colors",
-    icon: ShieldCheck,
+    id: "Strong sun / glare",
+    label: "Strong sun / glare",
+    desc: "Calmer, softer tones",
+    icon: Sun,
+    iconBg: "bg-[#FBF1DC]",
+    iconColor: "text-[#A66E14]",
+    group: "LIGHTING",
+  },
+  {
+    id: "Rough walls or hairline cracks",
+    label: "Rough walls or hairline cracks",
+    desc: "Forgiving mid-tones",
+    icon: Layers,
     iconBg: "bg-[#EFEAE2]",
     iconColor: "text-[#645E58]",
-    group: "PRACTICAL",
+    group: "WALL CONDITION",
+  },
+  {
+    id: "Damp, steam or cooking grease",
+    label: "Damp, steam or cooking grease",
+    desc: "Wipeable, easy-clean finish",
+    icon: Droplets,
+    iconBg: "bg-[#E3EFF5]",
+    iconColor: "text-[#2B6A8E]",
+    group: "WALL CONDITION",
+  },
+  {
+    id: "Kids / heavy traffic — handprints & stains",
+    label: "Kids / heavy traffic",
+    desc: "Handprints & stains hide better",
+    icon: Users,
+    iconBg: "bg-[#FCEBE8]",
+    iconColor: "text-[#B4473A]",
+    group: "WALL CONDITION",
+  },
+  {
+    id: "Red dust, rain splash or algae",
+    label: "Red dust, rain splash or algae",
+    desc: "Earthy tones hide weather marks",
+    icon: CloudRain,
+    iconBg: "bg-[#F3EBF5]",
+    iconColor: "text-[#6E4A7D]",
+    group: "WEATHER",
+    exteriorOnly: true,
   },
 ];
-
-const ROOM_CONCERNS = {
-  Bedroom: [
-    {
-      id: "Kids that may stain walls",
-      label: "Kids may stain walls",
-      desc: "Deeper tones hide marks",
-      icon: Users,
-      iconBg: "bg-[#FCEBE8]",
-      iconColor: "text-[#B4473A]",
-      group: "SPACE & USAGE",
-    },
-    {
-      id: "Master bedroom — needs a calm feel",
-      label: "Calm sleep retreat",
-      desc: "Soft, relaxing tones",
-      icon: Heart,
-      iconBg: "bg-[#E3EFF5]",
-      iconColor: "text-[#2B6A8E]",
-      group: "SPACE & USAGE",
-    },
-    {
-      id: "Little light in the room",
-      label: "Little natural light",
-      desc: "Brighter reflective shades",
-      icon: SunDim,
-      iconBg: "bg-[#E1EFE8]",
-      iconColor: "text-secondary",
-      group: "SPACE & USAGE",
-    },
-    {
-      id: "Want a warm and cosy feel",
-      label: "Warm & cosy feel",
-      desc: "Earthy & amber tones",
-      icon: Sun,
-      iconBg: "bg-[#FBF1DC]",
-      iconColor: "text-[#A66E14]",
-      group: "SPACE & USAGE",
-    },
-  ],
-  "Living Room": [
-    {
-      id: "Kids that may stain walls",
-      label: "Kids may stain walls",
-      desc: "Deeper tones hide marks",
-      icon: Users,
-      iconBg: "bg-[#FCEBE8]",
-      iconColor: "text-[#B4473A]",
-      group: "SPACE & USAGE",
-    },
-    {
-      id: "Frequent guests & entertaining",
-      label: "Frequent guests",
-      desc: "Welcoming, refined tone",
-      icon: Sparkles,
-      iconBg: "bg-[#E3EFF5]",
-      iconColor: "text-[#2B6A8E]",
-      group: "SPACE & USAGE",
-    },
-    {
-      id: "Little light in the room",
-      label: "Little natural light",
-      desc: "Light-reflecting shades",
-      icon: SunDim,
-      iconBg: "bg-[#E1EFE8]",
-      iconColor: "text-secondary",
-      group: "SPACE & USAGE",
-    },
-    {
-      id: "Open plan — connects to dining",
-      label: "Open plan dining",
-      desc: "Smooth color flow",
-      icon: Layers,
-      iconBg: "bg-[#FBF1DC]",
-      iconColor: "text-[#A66E14]",
-      group: "SPACE & USAGE",
-    },
-  ],
-  Kitchen: [
-    {
-      id: "Heavy cooking — heat & grease",
-      label: "Grease & steam",
-      desc: "Wipeable satin shades",
-      icon: Flame,
-      iconBg: "bg-[#FCEBE8]",
-      iconColor: "text-[#B4473A]",
-      group: "ENVIRONMENT",
-    },
-    {
-      id: "Little light in the room",
-      label: "Little natural light",
-      desc: "Bright creams & whites",
-      icon: SunDim,
-      iconBg: "bg-[#E1EFE8]",
-      iconColor: "text-secondary",
-      group: "ENVIRONMENT",
-    },
-  ],
-  Bathroom: [
-    {
-      id: "High humidity & steam",
-      label: "Humidity & damp",
-      desc: "Moisture-resistant finish",
-      icon: Droplets,
-      iconBg: "bg-[#E3EFF5]",
-      iconColor: "text-[#2B6A8E]",
-      group: "ENVIRONMENT",
-    },
-    {
-      id: "Small space — want it brighter",
-      label: "Compact space",
-      desc: "Airy light tones",
-      icon: Wind,
-      iconBg: "bg-[#E1EFE8]",
-      iconColor: "text-secondary",
-      group: "ENVIRONMENT",
-    },
-  ],
-  Exterior: [
-    {
-      id: "Heavy rain & algae risk",
-      label: "Heavy rain & moss",
-      desc: "Weatherproof Texcoat",
-      icon: CloudRain,
-      iconBg: "bg-[#E3EFF5]",
-      iconColor: "text-[#2B6A8E]",
-      group: "WEATHER",
-    },
-    {
-      id: "Harsh direct sunlight",
-      label: "Harsh direct sun",
-      desc: "UV-stable earthy shades",
-      icon: Sun,
-      iconBg: "bg-[#FBF1DC]",
-      iconColor: "text-[#A66E14]",
-      group: "WEATHER",
-    },
-  ],
-};
 
 export default function Step6Concerns() {
   const { setNavbar } = useNavbar();
@@ -200,10 +93,7 @@ export default function Step6Concerns() {
     });
   }, [setNavbar, navigate]);
 
-  const items = [
-    ...(ROOM_CONCERNS[room] || ROOM_CONCERNS["Living Room"]),
-    ...SHARED_CONCERNS,
-  ];
+  const items = CONCERNS.filter((c) => !c.exteriorOnly || room === "Exterior");
 
   const hasNoConcerns = selectedConcerns.includes("None");
   const activeConcernsCount = selectedConcerns.filter((c) => c !== "None").length;
@@ -225,7 +115,7 @@ export default function Step6Concerns() {
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
           <div className="flex items-end justify-between gap-3 mb-2">
             <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[42px] font-black text-text leading-[1.12] tracking-tight">
-              Special <span className="font-brand font-extrabold text-primary">concerns</span>?
+              Light &amp; <span className="font-brand font-extrabold text-primary">wall condition</span>
             </h1>
             <span className="font-num text-[11.5px] lg:text-[13px] font-extrabold text-primary bg-primary-soft px-3 lg:px-4 py-1 lg:py-1.5 rounded-full shrink-0">
               {String(activeConcernsCount).padStart(2, "0")} selected
@@ -233,7 +123,7 @@ export default function Step6Concerns() {
           </div>
 
           <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed mb-5 md:mb-6 lg:mb-7 max-w-2xl">
-            Tap any practical needs for your {room}, or choose no special concerns.
+            Tell us about the lighting and wall condition in your {room}.
           </p>
 
           {/* Airy 2-col mobile / Spacious 3-col desktop Bento grid */}
@@ -299,7 +189,7 @@ export default function Step6Concerns() {
                 hasNoConcerns ? "text-text" : "text-text-muted"
               }`}
             >
-              No special concerns — ready to generate
+              Everything looks normal — ready to generate
             </span>
             {hasNoConcerns && (
               <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
@@ -318,12 +208,12 @@ export default function Step6Concerns() {
         disabled={!hasMadeChoice}
         hint={
           hasNoConcerns
-            ? `No extra concerns — ready to mix your ${room} palette`
+            ? `Everything looks normal — ready to mix your ${room} palette`
             : activeConcernsCount > 0
             ? `${activeConcernsCount} practical ${
                 activeConcernsCount === 1 ? "note" : "notes"
               } added for your ${room}`
-            : `Select a practical need or tap "No special concerns" to continue`
+            : `Select what applies or tap "Everything looks normal" to continue`
         }
       />
     </div>

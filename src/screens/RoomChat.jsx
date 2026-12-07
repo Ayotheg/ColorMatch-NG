@@ -476,6 +476,8 @@ export default function RoomChat() {
           reason: rec.reason,
           pairingWhy: rec.pairingWhy,
           painterTip: rec.painterTip,
+          singleColor: Boolean(rec.singleColor),
+          showCeiling: rec.showCeiling,
         },
       });
       setSavedIds((prev) => ({ ...prev, [msgId]: saved }));
@@ -500,6 +502,8 @@ export default function RoomChat() {
           reason: rec.reason,
           pairingWhy: rec.pairingWhy,
           painterTip: rec.painterTip,
+          singleColor: Boolean(rec.singleColor),
+          showCeiling: rec.showCeiling,
         },
         savedMatch: savedMatch || {
           room: rec.room || "Living Room",

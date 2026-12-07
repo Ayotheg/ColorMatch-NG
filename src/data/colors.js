@@ -231,7 +231,7 @@ export const emulsionColors = [
     family: "pink",
     brands: ["Finecoat", "Prestige"],
     tier: "standard",
-    finishes: ["Emulsion", "Gloss"],
+    finishes: ["Emulsion", "Satin", "Gloss"],
     tags: ["soft", "warm", "coral", "feminine", "bedroom"],
     shopNote: "Finecoat 1021 is lighter coral-rose; Prestige 1021 runs deeper dusty rosewood.",
   },
@@ -297,7 +297,7 @@ export const emulsionColors = [
     family: "brown",
     brands: ["Finecoat", "Prestige"],
     tier: "standard",
-    finishes: ["Emulsion", "Gloss"],
+    finishes: ["Emulsion"],
     tags: ["warm", "earthy", "deep", "accent"],
     shopNote: "Ask for code 17-32 on Finecoat/Shield or code 1026 on Prestige.",
   },
@@ -666,7 +666,7 @@ export const emulsionColors = [
     family: "grey",
     brands: ["Finecoat", "Prestige"],
     tier: "standard",
-    finishes: ["Emulsion", "Gloss"],
+    finishes: ["Emulsion", "Satin", "Gloss"],
     tags: ["deep", "cool", "modern", "accent"],
   },
   {
@@ -681,7 +681,7 @@ export const emulsionColors = [
     family: "grey",
     brands: ["Finecoat", "Prestige"],
     tier: "standard",
-    finishes: ["Emulsion", "Gloss"],
+    finishes: ["Emulsion", "Satin", "Gloss"],
     tags: ["deep", "bold", "modern", "accent", "gloss"],
   },
   {
@@ -706,7 +706,12 @@ const SATIN_IDS = new Set([
   "int-bw", "int-3033", "int-4046", "int-3040", "int-3034", "int-3035",
   "int-9093", "int-9094", "int-9095", "int-8087", "int-7081", "int-7082",
   "int-6070", "int-8090", "int-1020", "int-0012", "int-0004", "int-1703",
+  "int-4055", "int-1021", "int-9096", "int-9097",
 ]);
+export const CORE_SATIN_IDS = [
+  "int-bw", "int-3033", "int-4046", "int-3040", "int-4055", "int-0004", "int-1703",
+  "int-1021", "int-1020", "int-8087", "int-9095", "int-9096", "int-9097",
+];
 export const satinColors = emulsionColors.filter((c) => SATIN_IDS.has(c.id));
 
 // ─── GLOSS COLORS ───────────────────────────────────────────
@@ -714,7 +719,11 @@ const GLOSS_IDS = new Set([
   "int-bw", "int-bb", "int-3033", "int-4046", "int-0012", "int-0013",
   "int-0010", "int-0006", "int-4055", "int-0003", "int-0004", "int-6071",
   "int-1023", "int-3044", "int-3045", "int-9095", "int-9097",
+  "int-9096", "int-9093", "int-1710",
 ]);
+export const PRIORITY_GLOSS_IDS = [
+  "int-bb", "int-9097", "int-9096", "int-9095", "int-9093", "int-3045", "int-3044", "int-1710",
+];
 export const glossColors = emulsionColors.filter((c) => GLOSS_IDS.has(c.id));
 
 // ─── TEXCOAT — FINETEX / FLEX & TEXTURED EXTERIOR FINISH ────

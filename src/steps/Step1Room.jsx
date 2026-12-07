@@ -48,9 +48,9 @@ const CORE_ROOMS = [
   },
   {
     id: "Bathroom",
-    label: "Bathroom",
-    sub: "Moisture resistant",
-    desktopDesc: "Humidity-safe airy tones that open up compact rooms.",
+    label: "Bathroom / Toilet",
+    sub: "Wall tiles & wet areas",
+    desktopDesc: "Wall tiles & wet areas — one clean color matched to your tiles",
     icon: Bath,
     iconBg: "bg-[#F3EBF5]",
     iconColor: "text-[#6E4A7D]",

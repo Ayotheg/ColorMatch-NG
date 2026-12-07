@@ -45,7 +45,7 @@ const INTERIOR_FAMILIES = [
   { id: "pink", label: "Pinks" },
   { id: "purple", label: "Purples" },
   { id: "red", label: "Reds" },
-  { id: "grey", label: "Greys" },
+  { id: "grey", label: "Greys & Black" },
 ];
 
 const EXTERIOR_FAMILIES = [
@@ -57,7 +57,7 @@ const EXTERIOR_FAMILIES = [
   { id: "green", label: "Greens" },
   { id: "red", label: "Reds" },
   { id: "brown", label: "Browns" },
-  { id: "grey", label: "Greys" },
+  { id: "grey", label: "Greys & Black" },
 ];
 
 const INTERIOR_FINISHES = ["Emulsion", "Satin", "Gloss"];
@@ -76,7 +76,9 @@ function filterCatalogPool(pool, family, searchQuery) {
         c.tags?.some((t) => t.toLowerCase().includes(trimmed))
     );
   }
-  return family === "all" ? pool : pool.filter((c) => c.family === family);
+  if (family === "all") return pool;
+  if (family === "grey") return pool.filter((c) => c.family === "grey" || c.family === "black");
+  return pool.filter((c) => c.family === family);
 }
 
 export default function Catalog() {

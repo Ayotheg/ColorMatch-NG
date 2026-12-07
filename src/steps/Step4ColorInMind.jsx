@@ -5,7 +5,15 @@ import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
-import { emulsionColors, texcoatColors } from "../data/colors";
+import {
+  emulsionColors,
+  satinColors,
+  glossColors,
+  texcoatColors,
+  CORE_SATIN_IDS,
+  PRIORITY_GLOSS_IDS,
+} from "../data/colors";
+import { isStep3Skipped } from "../utils/quizFlow";
 
 const INTERIOR_FAMILIES = [
   { id: "all", label: "Popular" },
@@ -20,7 +28,7 @@ const INTERIOR_FAMILIES = [
   { id: "pink", label: "Pinks" },
   { id: "purple", label: "Purples" },
   { id: "red", label: "Reds" },
-  { id: "grey", label: "Greys" },
+  { id: "grey", label: "Greys & Black" },
 ];
 
 const EXTERIOR_FAMILIES = [
@@ -32,12 +40,20 @@ const EXTERIOR_FAMILIES = [
   { id: "green", label: "Greens" },
   { id: "red", label: "Reds" },
   { id: "brown", label: "Browns" },
-  { id: "grey", label: "Greys" },
+  { id: "grey", label: "Greys & Black" },
 ];
 
 const POPULAR_TAGS = ["popular", "versatile", "classic"];
 
-function getFilteredColors(pool, family, searchQuery) {
+function sortFirst(pool, ids) {
+  const rank = (c) => {
+    const i = ids.indexOf(c.id);
+    return i === -1 ? ids.length : i;
+  };
+  return [...pool].sort((a, b) => rank(a) - rank(b));
+}
+
+function getFilteredColors(pool, family, searchQuery, priorityIds = null) {
   if (searchQuery.trim()) {
     const q = searchQuery.toLowerCase();
     return pool.filter(
@@ -52,8 +68,16 @@ function getFilteredColors(pool, family, searchQuery) {
     );
   }
 
-  return family === "all"
-    ? pool.filter((c) => c.tags?.some((t) => POPULAR_TAGS.includes(t)))
+  if (family === "all") {
+    if (priorityIds && priorityIds.length > 0) {
+      const set = new Set(priorityIds);
+      return pool.filter((c) => set.has(c.id));
+    }
+    return pool.filter((c) => c.tags?.some((t) => POPULAR_TAGS.includes(t)));
+  }
+
+  return family === "grey"
+    ? pool.filter((c) => c.family === "grey" || c.family === "black")
     : pool.filter((c) => c.family === family);
 }
 
@@ -62,8 +86,18 @@ export default function Step4ColorInMind() {
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
 
-  const isExterior = quizState.room === "Exterior" || quizState.paintType === "Texcoat";
-  const chartPool = isExterior ? texcoatColors : emulsionColors;
+  const isGloss = quizState.paintType === "Gloss";
+  const isSatin = quizState.paintType === "Satin";
+  const isBathroom = quizState.room === "Bathroom";
+  const isExterior = quizState.paintType === "Texcoat" || (quizState.room === "Exterior" && !isGloss);
+  const priorityIds = isGloss ? PRIORITY_GLOSS_IDS : isSatin ? CORE_SATIN_IDS : null;
+  const chartPool = isGloss
+    ? sortFirst(glossColors, PRIORITY_GLOSS_IDS)
+    : isSatin
+    ? sortFirst(satinColors, CORE_SATIN_IDS)
+    : isExterior
+    ? texcoatColors
+    : emulsionColors;
   const families = isExterior ? EXTERIOR_FAMILIES : INTERIOR_FAMILIES;
 
   const selectedColor = quizState.colorInMind;
@@ -77,11 +111,7 @@ export default function Step4ColorInMind() {
   const effectiveFamily = families.some((f) => f.id === activeFamily) ? activeFamily : "all";
 
   const goBack = () => {
-    if (quizState.room === "Bedroom" || quizState.room === "Living Room") {
-      navigate("/step3-who-is-it");
-    } else {
-      navigate("/step2-paint-type");
-    }
+    navigate(isStep3Skipped(quizState) ? "/step2-paint-type" : "/step3-who-is-it");
   };
 
   useEffect(() => {
@@ -96,7 +126,7 @@ export default function Step4ColorInMind() {
     });
   }, [setNavbar, navigate]);
 
-  const filteredColors = getFilteredColors(chartPool, effectiveFamily, searchQuery);
+  const filteredColors = getFilteredColors(chartPool, effectiveFamily, searchQuery, priorityIds);
   const selectedColorObj =
     hasColorInMind === true && selectedColor
       ? chartPool.find((c) => c.name === selectedColor) ||
@@ -156,7 +186,11 @@ export default function Step4ColorInMind() {
                 Have a <span className="font-brand font-extrabold text-primary">color</span> in mind?
               </h1>
               <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed">
-                Pick from the Nigerian paint chart, describe a mood, or let AI decide.
+                {isGloss
+                  ? "Pick the color for your doors, window frames or gate."
+                  : isBathroom
+                  ? "Pick a chart shade, or let us match one clean color to your tiles."
+                  : "Pick from the Nigerian paint chart, describe a mood, or let AI decide."}
               </p>
             </div>
 
@@ -353,10 +387,12 @@ export default function Step4ColorInMind() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="font-title text-[15px] lg:text-[16px] font-extrabold text-text leading-snug">
-                      Let AI decide
+                      {isBathroom ? "No color in mind — match my tiles" : "Let AI decide"}
                     </div>
                     <div className="font-body text-[12.5px] lg:text-[13px] text-text-muted mt-0.5 leading-snug">
-                      Auto-match the best shade for your space
+                      {isBathroom
+                        ? "We'll pick one clean shade that suits your tiles"
+                        : "Auto-match the best shade for your space"}
                     </div>
                   </div>
                 </button>

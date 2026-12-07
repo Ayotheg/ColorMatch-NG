@@ -1,45 +1,58 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Users, Heart, Sun, Sparkles, ShieldCheck, Check } from "lucide-react";
+import { Navigate, useNavigate } from "react-router-dom";
+import { Palette, Layers, Sparkles, ShieldCheck, Check } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
+import { isStep3Skipped } from "../utils/quizFlow";
 
-const OCCUPANTS = [
+const PAINT_STYLES = [
   {
-    id: "Family with Kids",
-    tag: "HIGH DURABILITY",
-    desc: "Wipeable, stain-hiding finishes built for everyday fingerprints & play.",
-    icon: Users,
+    id: "single",
+    title: "One clean color",
+    tag: "SIMPLE & NEAT",
+    who: "One clean color",
+    desc: "Same shade on all walls (+ white ceiling indoors). Simple, neat, budget-friendly.",
+    icon: Palette,
     iconBg: "bg-[#F9E8DB]",
     iconColor: "text-primary",
   },
   {
-    id: "Adults Only",
-    tag: "MATTE LUXURY",
-    desc: "Rich matte & moody architectural depth with refined tonal contrast.",
-    icon: Heart,
+    id: "paired",
+    title: "Two colors",
+    tag: "MAIN + STANDOUT",
+    who: "Two colors",
+    desc: "Main walls + 1 standout wall (TV wall) — or for houses, body + lower band/pillars.",
+    icon: Layers,
     iconBg: "bg-[#E1EFE8]",
     iconColor: "text-secondary",
   },
   {
-    id: "Elderly & Calm",
-    tag: "ACCESSIBLE",
-    desc: "Glare-free warm contrast designed for visual comfort and serenity.",
-    icon: Sun,
-    iconBg: "bg-[#FBF1DC]",
-    iconColor: "text-[#A66E14]",
-  },
-  {
-    id: "Guests & Hosting",
-    tag: "IMPRESSIVE",
-    desc: "Memorable statement tones engineered to look crisp under heavy traffic.",
+    id: "auto",
+    title: "Not sure — let Matchi decide",
+    tag: "WE'LL HANDLE IT",
+    who: "Let Matchi decide",
+    desc: "We apply the best default for your room and finish.",
     icon: Sparkles,
     iconBg: "bg-[#E3EFF5]",
     iconColor: "text-[#2B6A8E]",
   },
 ];
+
+function getBadge(optionId, state) {
+  if (optionId === "single" && (state.room === "Kitchen" || state.paintType === "Satin")) {
+    return "Recommended";
+  }
+  if (
+    optionId === "paired" &&
+    ((state.room === "Living Room" && state.paintType === "Emulsion") ||
+      (state.room === "Exterior" && state.paintType === "Texcoat"))
+  ) {
+    return "Popular";
+  }
+  return null;
+}
 
 export default function Step3WhoIsIt() {
   const { setNavbar } = useNavbar();
@@ -47,6 +60,12 @@ export default function Step3WhoIsIt() {
   const { quizState, setAnswer } = useQuiz();
 
   const selectedWho = quizState.who;
+  const skipped = isStep3Skipped(quizState);
+
+  const handleSelect = (item) => {
+    setAnswer("who", item.who);
+    setAnswer("colorCountMode", item.id === "auto" ? null : item.id);
+  };
 
   useEffect(() => {
     setNavbar({
@@ -60,29 +79,32 @@ export default function Step3WhoIsIt() {
     });
   }, [setNavbar, navigate]);
 
+  if (skipped) return <Navigate to="/step4-color-in-mind" replace />;
+
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-2.5 pb-24 md:py-6 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
           <div className="mb-5 md:mb-6 lg:mb-7">
             <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[42px] font-black text-text leading-[1.12] tracking-tight mb-2">
-              Who is this <span className="font-brand font-extrabold text-primary">room</span> for?
+              How do you want to <span className="font-brand font-extrabold text-primary">paint it</span>?
             </h1>
             <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-2xl">
-              We tune shade depth, stain-hiding contrast, and lighting balance around who uses it.
+              Most homes use one clean color. Pick two only if you want a standout wall or lower band.
             </p>
           </div>
 
           {/* Mobile: airy single-column horizontal cards | Tablet/Desktop: spacious 2x2 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 md:gap-4 lg:gap-5 mb-5">
-            {OCCUPANTS.map((item) => {
+            {PAINT_STYLES.map((item) => {
               const Icon = item.icon;
-              const isSelected = selectedWho === item.id;
+              const isSelected = selectedWho === item.who;
+              const badge = getBadge(item.id, quizState);
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setAnswer("who", item.id)}
+                  onClick={() => handleSelect(item)}
                   className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] sm:min-h-[156px] lg:min-h-[168px] flex flex-row sm:flex-col lg:flex-row items-center sm:items-start lg:items-center justify-start sm:justify-between lg:justify-start gap-4 lg:gap-5 relative transition-all duration-200 cursor-pointer ${
                     isSelected
                       ? "atelier-card-selected"
@@ -113,8 +135,13 @@ export default function Step3WhoIsIt() {
                     >
                       {item.tag}
                     </span>
+                    {badge && (
+                      <span className="ml-2 inline-block font-heading text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-primary-soft text-primary align-middle">
+                        {badge}
+                      </span>
+                    )}
                     <div className="font-title text-[16.5px] md:text-[18px] lg:text-[21px] font-extrabold text-text mt-0.5 leading-snug">
-                      {item.id}
+                      {item.title}
                     </div>
                     <p className="font-body text-[13px] md:text-[13.5px] lg:text-[14px] text-text-muted mt-1 leading-relaxed">
                       {item.desc}
@@ -130,7 +157,7 @@ export default function Step3WhoIsIt() {
               <ShieldCheck size={18} />
             </div>
             <p className="font-body text-[13px] lg:text-sm text-text-muted leading-relaxed">
-              Homes with kids automatically prioritize wipe-friendly, mid-tone shades that hide everyday wall marks.
+              Bedrooms and bathrooms are always painted in one clean color, so we skip this step for them.
             </p>
           </div>
         </div>
@@ -143,8 +170,8 @@ export default function Step3WhoIsIt() {
         disabled={!selectedWho}
         hint={
           selectedWho
-            ? `Occupant profile: ${selectedWho}`
-            : "Select who uses this room most"
+            ? `Paint style: ${selectedWho}`
+            : "Choose how you want to paint it"
         }
       />
     </div>

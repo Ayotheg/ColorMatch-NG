@@ -367,7 +367,7 @@ async function callGeminiChatWithModel(
 
   return {
     reply: String(parsed.reply || "Here is my paint recommendation for your space.").trim(),
-    recommendation: normalizeChatRecommendation(parsed.recommendation),
+    recommendation: normalizeChatRecommendation(parsed.recommendation, { messages }),
   };
 }
 

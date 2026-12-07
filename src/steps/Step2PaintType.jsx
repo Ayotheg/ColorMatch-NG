@@ -5,15 +5,16 @@ import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
-import { emulsionColors, texcoatColors } from "../data/colors";
+import { emulsionColors, satinColors, glossColors, texcoatColors } from "../data/colors";
+import { getAllowedPaintTypes, isStep3Skipped } from "../utils/quizFlow";
 
 const PAINT_FINISHES = [
   {
     id: "Emulsion",
     title: "Emulsion",
     tag: "Budget Friendly",
-    sub: "MATTE FINISH",
-    desc: "Flat architectural finish that hides wall flaws cleanly. Ideal for bedrooms, ceilings & lounges.",
+    sub: "MATTE WALLS · 4L & 20L",
+    desc: "Flat architectural finish that hides wall flaws cleanly. Ideal for bedrooms, lounges & ceilings.",
     icon: Layers,
     iconBg: "bg-[#F9E8DB]",
     iconColor: "text-primary",
@@ -22,8 +23,8 @@ const PAINT_FINISHES = [
     id: "Satin",
     title: "Satin",
     tag: "Best for Kids",
-    sub: "WIPEABLE SHEEN",
-    desc: "Silky, scrub-resistant coat that shrugs off stains and fingerprints without trapping tropical heat.",
+    sub: "WIPEABLE WALLS · 4L & 20L",
+    desc: "Silky, scrub-resistant coat. Best as one clean color on all walls.",
     icon: Sparkles,
     iconBg: "bg-[#E1EFE8]",
     iconColor: "text-secondary",
@@ -32,7 +33,7 @@ const PAINT_FINISHES = [
     id: "Texcoat",
     title: "Texcoat",
     tag: "Exterior Only",
-    sub: "WEATHERPROOF",
+    sub: "EXTERIOR WALLS & FENCE · 4L & 20L",
     desc: "Thick textured protective coat engineered for intense Nigerian sunlight and heavy rainy seasons.",
     icon: ShieldCheck,
     iconBg: "bg-[#EFEAE2]",
@@ -42,13 +43,23 @@ const PAINT_FINISHES = [
     id: "Gloss",
     title: "Gloss",
     tag: "Trims & Doors",
-    sub: "HIGH SHINE",
-    desc: "Mirror-like durable coat built for trims, doors, compound gates, classrooms & high-wear edges.",
+    sub: "DOORS, WINDOWS & EDGES ONLY · 4L TIN",
+    desc: "Not for full walls — gloss traps heat and fumes. Built for doors, window frames, burglar-proof, gates & railings.",
     icon: Droplet,
     iconBg: "bg-[#E3EFF5]",
     iconColor: "text-[#2B6A8E]",
   },
 ];
+
+const EXTERIOR_COPY = {
+  Texcoat: { sub: "EXTERIOR WALLS & FENCE · 4L & 20L" },
+  Gloss: {
+    sub: "GATES, DOORS & RAILINGS · 4L TIN",
+    desc: "Durable shine for metal gates, doors, burglar-proof and railings. Not for full walls.",
+  },
+};
+
+const STEP3_AUTO_WHO = ["Doors, Windows & Trim", "Bathroom / Toilet", "1-Color Bedroom"];
 
 export default function Step2PaintType() {
   const { setNavbar } = useNavbar();
@@ -56,8 +67,19 @@ export default function Step2PaintType() {
   const { quizState, setAnswer } = useQuiz();
 
   const selectedPaintType = quizState.paintType;
-  const needsWhoStep =
-    quizState.room === "Bedroom" || quizState.room === "Living Room";
+  const isExteriorRoom = quizState.room === "Exterior";
+  const allowedTypes = getAllowedPaintTypes(quizState.room);
+  const finishes = PAINT_FINISHES.filter((f) => allowedTypes.includes(f.id)).map((f) =>
+    isExteriorRoom && EXTERIOR_COPY[f.id] ? { ...f, ...EXTERIOR_COPY[f.id] } : f
+  );
+
+  // Clear a stored finish that no longer fits the room (e.g. Texcoat after switching to Bedroom)
+  useEffect(() => {
+    if (quizState.paintType && !allowedTypes.includes(quizState.paintType)) {
+      setAnswer("paintType", "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quizState.room]);
 
   useEffect(() => {
     setNavbar({
@@ -74,8 +96,14 @@ export default function Step2PaintType() {
   const handleSelectPaintType = (finishId) => {
     setAnswer("paintType", finishId);
     if (quizState.hasColorInMind === true && quizState.colorInMind) {
-      const nextIsExterior = quizState.room === "Exterior" || finishId === "Texcoat";
-      const nextPool = nextIsExterior ? texcoatColors : emulsionColors;
+      const nextPool =
+        finishId === "Texcoat"
+          ? texcoatColors
+          : finishId === "Gloss"
+          ? glossColors
+          : finishId === "Satin"
+          ? satinColors
+          : emulsionColors;
       if (!nextPool.some((c) => c.name === quizState.colorInMind)) {
         setAnswer("colorInMind", "");
         setAnswer("hasColorInMind", null);
@@ -88,11 +116,23 @@ export default function Step2PaintType() {
   };
 
   const handleContinue = () => {
-    if (needsWhoStep) {
-      navigate("/step3-who-is-it");
-    } else {
-      setAnswer("who", "");
+    if (isStep3Skipped(quizState)) {
+      setAnswer("colorCountMode", "single");
+      setAnswer(
+        "who",
+        quizState.paintType === "Gloss"
+          ? "Doors, Windows & Trim"
+          : quizState.room === "Bathroom"
+          ? "Bathroom / Toilet"
+          : "1-Color Bedroom"
+      );
       navigate("/step4-color-in-mind");
+    } else {
+      if (STEP3_AUTO_WHO.includes(quizState.who)) {
+        setAnswer("who", "");
+        setAnswer("colorCountMode", null);
+      }
+      navigate("/step3-who-is-it");
     }
   };
 
@@ -111,7 +151,7 @@ export default function Step2PaintType() {
 
           {/* Mobile: airy single-column cards | Tablet/Desktop: spacious 2x2 landscape cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 md:gap-4 lg:gap-5">
-            {PAINT_FINISHES.map((finish) => {
+            {finishes.map((finish) => {
               const Icon = finish.icon;
               const isSelected = selectedPaintType === finish.id;
               return (

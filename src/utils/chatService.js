@@ -265,7 +265,7 @@ export async function sendRoomChat({ messages, signal, userId = null }) {
     const data = await res.json();
     return {
       reply: data.reply || "Here is what I recommend for your space.",
-      recommendation: normalizeChatRecommendation(data.recommendation),
+      recommendation: normalizeChatRecommendation(data.recommendation, { messages: wireMessages }),
       quota: data.quota || null,
     };
   }
@@ -378,7 +378,7 @@ export async function sendRoomChat({ messages, signal, userId = null }) {
 
       return {
         reply: parsed?.reply || rawText || "Here is my paint recommendation for your room.",
-        recommendation: normalizeChatRecommendation(parsed?.recommendation),
+        recommendation: normalizeChatRecommendation(parsed?.recommendation, { messages: wireMessages }),
         quota: null,
       };
     } catch (err) {

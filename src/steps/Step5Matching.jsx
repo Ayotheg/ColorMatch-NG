@@ -27,12 +27,12 @@ const MATCHING_OPTIONS = {
     { id: "Wallpaper", icon: BrickWall, label: "Wallpaper", sub: "Accent panels" },
   ],
   Kitchen: [
-    { id: "Tiles", icon: Grid2x2, label: "Floor Tiles", sub: "Backsplash & floor" },
+    { id: "Tiles", icon: Grid2x2, label: "Wall / Floor Tiles", sub: "Backsplash & floor" },
     { id: "Cabinets", icon: DoorOpen, label: "Cabinets", sub: "Wood or gloss doors" },
     { id: "Furniture", icon: Armchair, label: "Dining Set", sub: "Table & chairs" },
   ],
   Bathroom: [
-    { id: "Tiles", icon: Grid2x2, label: "Wall Tiles", sub: "Wet zone tiles" },
+    { id: "Tiles", icon: Grid2x2, label: "Wall / Floor Tiles", sub: "Wet zone tiles" },
     { id: "Fixtures", icon: PaintBucket, label: "Fixtures", sub: "Vanity & fittings" },
   ],
   "Office/ School": [
@@ -41,9 +41,9 @@ const MATCHING_OPTIONS = {
     { id: "Tiles", icon: Grid2x2, label: "Floor Tiles", sub: "Flooring shade" },
   ],
   Exterior: [
-    { id: "Gate/Fence", icon: Fence, label: "Gate / Fence", sub: "Metal or blockwork" },
+    { id: "Gate/Fence", icon: Fence, label: "Gate / Doors", sub: "Metal gate, doors & fence" },
     { id: "Roof", icon: FlameKindling, label: "Roof", sub: "Sheets or tiles" },
-    { id: "Doors", icon: DoorOpen, label: "Doors", sub: "Entrance & pillars" },
+    { id: "Pillars", icon: DoorOpen, label: "Pillars", sub: "Entrance & borders" },
   ],
 };
 
@@ -53,13 +53,13 @@ const CHART_FAMILIES = [
   { id: "cream", label: "Creams" },
   { id: "beige", label: "Beiges" },
   { id: "brown", label: "Browns" },
-  { id: "grey", label: "Greys" },
+  { id: "grey", label: "Greys & Black" },
   { id: "blue", label: "Blues" },
   { id: "green", label: "Greens" },
   { id: "red", label: "Reds" },
 ];
 
-const POPULAR_TAGS = ["popular", "versatile", "classic", "earthy"];
+const POPULAR_TAGS = ["popular", "versatile", "classic", "earthy", "gate", "trim"];
 
 export default function Step5Matching() {
   const { setNavbar } = useNavbar();
@@ -72,7 +72,16 @@ export default function Step5Matching() {
   const selectedColor = quizState.matchingColor || "#EAD8A4";
   const room = quizState.room || "";
   const isExterior = room === "Exterior" || quizState.paintType === "Texcoat";
-  const chartPool = isExterior ? texcoatColors : emulsionColors;
+  // Always the normal chart (so Black, Chocolate, Laterite Red are reachable);
+  // Exterior also adds Texcoat-only shades.
+  const chartPool = isExterior
+    ? [
+        ...emulsionColors,
+        ...texcoatColors.filter(
+          (t) => !emulsionColors.some((e) => e.hex.toLowerCase() === t.hex.toLowerCase())
+        ),
+      ]
+    : emulsionColors;
   const selectionTypes = MATCHING_OPTIONS[room] || MATCHING_OPTIONS.default;
 
   const isNothing = selectedMatching.includes("Nothing");
@@ -118,6 +127,8 @@ export default function Step5Matching() {
   const chartColors =
     activeFamily === "all"
       ? chartPool.filter((c) => c.tags?.some((t) => POPULAR_TAGS.includes(t)))
+      : activeFamily === "grey"
+      ? chartPool.filter((c) => c.family === "grey" || c.family === "black")
       : chartPool.filter((c) => c.family === activeFamily);
 
   const matchedChartItem = chartPool.find(
@@ -143,6 +154,11 @@ export default function Step5Matching() {
             <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-2xl">
               Select items already in your space and pick their closest shade from our default Nigerian paint chart.
             </p>
+            {room === "Bathroom" && (
+              <p className="font-body text-[13px] md:text-sm text-primary mt-2 leading-relaxed max-w-2xl">
+                Pick your tile color so we can check your chosen shade (or suggest a closer fit).
+              </p>
+            )}
           </div>
 
           <div className="lg:grid lg:grid-cols-12 lg:gap-7 lg:items-start">
@@ -209,7 +225,7 @@ export default function Step5Matching() {
                       isNothing ? "text-text" : "text-text-muted"
                     }`}
                   >
-                    Nothing to match — blank canvas
+                    {room === "Bathroom" ? "Skip — no tile color to match" : "Nothing to match — blank canvas"}
                   </span>
                 </div>
                 {isNothing && (
