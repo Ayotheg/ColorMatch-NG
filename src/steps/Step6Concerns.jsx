@@ -205,10 +205,17 @@ export default function Step6Concerns() {
     ...SHARED_CONCERNS,
   ];
 
+  const hasNoConcerns = selectedConcerns.includes("None");
+  const activeConcernsCount = selectedConcerns.filter((c) => c !== "None").length;
+  const hasMadeChoice = selectedConcerns.length > 0;
+
   const toggleConcern = (id) => {
-    const next = selectedConcerns.includes(id)
-      ? selectedConcerns.filter((c) => c !== id)
-      : [...selectedConcerns, id];
+    if (id === "None") {
+      setAnswer("concerns", ["None"]);
+      return;
+    }
+    const base = selectedConcerns.filter((c) => c !== "None");
+    const next = base.includes(id) ? base.filter((c) => c !== id) : [...base, id];
     setAnswer("concerns", next);
   };
 
@@ -221,16 +228,16 @@ export default function Step6Concerns() {
               Special <span className="font-brand font-extrabold text-primary">concerns</span>?
             </h1>
             <span className="font-num text-[11.5px] lg:text-[13px] font-extrabold text-primary bg-primary-soft px-3 lg:px-4 py-1 lg:py-1.5 rounded-full shrink-0">
-              {String(selectedConcerns.length).padStart(2, "0")} selected
+              {String(activeConcernsCount).padStart(2, "0")} selected
             </span>
           </div>
 
           <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed mb-5 md:mb-6 lg:mb-7 max-w-2xl">
-            Optional — tap any practical needs for your {room}.
+            Tap any practical needs for your {room}, or choose no special concerns.
           </p>
 
           {/* Airy 2-col mobile / Spacious 3-col desktop Bento grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-4 lg:gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-4 lg:gap-5 mb-3.5 lg:mb-4">
             {items.map((item) => {
               const Icon = item.icon;
               const isSelected = selectedConcerns.includes(item.id);
@@ -276,6 +283,30 @@ export default function Step6Concerns() {
               );
             })}
           </div>
+
+          {/* Explicit No Special Concerns option — matches Step 5's clean choice UX */}
+          <button
+            type="button"
+            onClick={() => toggleConcern("None")}
+            className={`w-full text-left py-3.5 px-4 lg:p-4 rounded-[18px] lg:rounded-[20px] flex items-center justify-between transition-all cursor-pointer ${
+              hasNoConcerns
+                ? "atelier-card-selected"
+                : "bg-surface-alt/90 border border-border/80 hover:bg-white"
+            }`}
+          >
+            <span
+              className={`font-heading text-[13.5px] lg:text-sm font-semibold ${
+                hasNoConcerns ? "text-text" : "text-text-muted"
+              }`}
+            >
+              No special concerns — ready to generate
+            </span>
+            {hasNoConcerns && (
+              <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
+                <Check size={12} strokeWidth={3} />
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
@@ -284,12 +315,15 @@ export default function Step6Concerns() {
         to="/loading"
         icon={Sparkles}
         label="Generate My Palette"
+        disabled={!hasMadeChoice}
         hint={
-          selectedConcerns.length > 0
-            ? `${selectedConcerns.length} practical ${
-                selectedConcerns.length === 1 ? "note" : "notes"
+          hasNoConcerns
+            ? `No extra concerns — ready to mix your ${room} palette`
+            : activeConcernsCount > 0
+            ? `${activeConcernsCount} practical ${
+                activeConcernsCount === 1 ? "note" : "notes"
               } added for your ${room}`
-            : `Ready to mix your ${room} palette — concerns are optional`
+            : `Select a practical need or tap "No special concerns" to continue`
         }
       />
     </div>

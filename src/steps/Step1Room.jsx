@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
-import { useAuth } from "../context/AuthContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
 import exteriorFacadeImg from "../assets/nigerian-exterior.jpg";
@@ -62,10 +61,8 @@ export default function Step1Room() {
   const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
-  const { user } = useAuth();
 
   const selectedRoom = quizState.room;
-  const backTarget = user ? "/saved" : "/";
 
   useEffect(() => {
     setNavbar({
@@ -312,7 +309,6 @@ export default function Step1Room() {
       </div>
 
       <QuizActionBar
-        onBack={() => navigate(backTarget)}
         onContinue={handleContinue}
         label="Continue"
         disabled={!selectedRoom}
