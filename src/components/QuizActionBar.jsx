@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import Button from "./Button";
 
 /**
  * Responsive Quiz Action Control:
- * - Mobile (< md): Lightweight floating greater-than (`>`) circular glass icon button in the
- *   bottom-right corner so zero vertical bar space is consumed and step layouts can breathe.
+ * - Mobile (< md): Symmetrical floating `<` (bottom-left) and `>` (bottom-right) circular glass
+ *   icon buttons so zero vertical bar space is consumed and step layouts can breathe.
  * - Desktop (md+): Full max-w-6xl studio action bar with Back button + selection summary on the
  *   left, and a refined right-aligned primary CTA button.
  */
@@ -18,7 +18,10 @@ export default function QuizActionBar({
   icon,
   hint,
 }) {
-  const mobileOrbClass = `fixed md:hidden right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 w-[52px] h-[52px] rounded-full flex items-center justify-center backdrop-blur-xl transition-all duration-200 ${
+  const mobileBackOrbClass =
+    "fixed md:hidden left-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 w-[52px] h-[52px] rounded-full flex items-center justify-center backdrop-blur-xl bg-white/92 border border-black/10 text-text shadow-[0_8px_24px_rgba(31,26,23,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] active:scale-92 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55";
+
+  const mobileOrbClass = `fixed md:hidden right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 w-[52px] h-[52px] rounded-full flex items-center justify-center backdrop-blur-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 ${
     disabled
       ? "bg-white/65 border border-black/8 text-text-soft/70 shadow-sm opacity-55 pointer-events-none"
       : "bg-white/92 border border-primary/25 text-primary shadow-[0_8px_24px_rgba(31,26,23,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] active:scale-92 cursor-pointer"
@@ -30,10 +33,25 @@ export default function QuizActionBar({
 
   return (
     <>
-      {/* Mobile-only light floating > icon button (takes 0px of vertical flex flow) */}
+      {/* Mobile-only light floating < Back icon button */}
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          data-testid="mobile-quiz-back"
+          aria-label="Go back"
+          title="Back"
+          className={mobileBackOrbClass}
+        >
+          <ChevronLeft size={24} strokeWidth={1.75} className="-translate-x-[1px]" />
+        </button>
+      )}
+
+      {/* Mobile-only light floating > Continue icon button (takes 0px of vertical flex flow) */}
       {to ? (
         <Link
           to={to}
+          data-testid="mobile-quiz-continue"
           aria-label={label}
           title={label}
           aria-disabled={disabled}
@@ -47,6 +65,7 @@ export default function QuizActionBar({
           type="button"
           onClick={onContinue}
           disabled={disabled}
+          data-testid="mobile-quiz-continue"
           aria-label={label}
           title={label}
           className={mobileOrbClass}
