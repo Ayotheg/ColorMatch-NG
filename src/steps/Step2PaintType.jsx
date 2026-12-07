@@ -5,6 +5,7 @@ import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
+import { emulsionColors, texcoatColors } from "../data/colors";
 
 const PAINT_FINISHES = [
   {
@@ -49,12 +50,14 @@ const PAINT_FINISHES = [
   },
 ];
 
-export default function Step5PaintType() {
+export default function Step2PaintType() {
   const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
 
   const selectedPaintType = quizState.paintType;
+  const needsWhoStep =
+    quizState.room === "Bedroom" || quizState.room === "Living Room";
 
   useEffect(() => {
     setNavbar({
@@ -67,6 +70,31 @@ export default function Step5PaintType() {
       right: <GlassAccountChip />,
     });
   }, [setNavbar, navigate]);
+
+  const handleSelectPaintType = (finishId) => {
+    setAnswer("paintType", finishId);
+    if (quizState.hasColorInMind === true && quizState.colorInMind) {
+      const nextIsExterior = quizState.room === "Exterior" || finishId === "Texcoat";
+      const nextPool = nextIsExterior ? texcoatColors : emulsionColors;
+      if (!nextPool.some((c) => c.name === quizState.colorInMind)) {
+        setAnswer("colorInMind", "");
+        setAnswer("hasColorInMind", null);
+      }
+    }
+  };
+
+  const handleBack = () => {
+    navigate(quizState.room === "Exterior" ? "/exterior" : "/step1-room");
+  };
+
+  const handleContinue = () => {
+    if (needsWhoStep) {
+      navigate("/step3-who-is-it");
+    } else {
+      setAnswer("who", "");
+      navigate("/step4-color-in-mind");
+    }
+  };
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -90,7 +118,7 @@ export default function Step5PaintType() {
                 <button
                   key={finish.id}
                   type="button"
-                  onClick={() => setAnswer("paintType", finish.id)}
+                  onClick={() => handleSelectPaintType(finish.id)}
                   className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] sm:min-h-[168px] lg:min-h-[180px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
                     isSelected
                       ? "atelier-card-selected"
@@ -147,8 +175,8 @@ export default function Step5PaintType() {
       </div>
 
       <QuizActionBar
-        onBack={() => navigate("/step4-matching")}
-        to="/step6-concerns"
+        onBack={handleBack}
+        onContinue={handleContinue}
         label="Continue"
         disabled={!selectedPaintType}
         hint={

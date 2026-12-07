@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./App.css";
 import Layout from "./Layout";
 import { NavbarProvider } from "./context/NavbarContext";
@@ -12,10 +12,10 @@ import Profile from "./screens/Profile";
 import Loading from "./screens/Loading";
 import Results from "./screens/Results";
 import Step1Room from "./steps/Step1Room";
-import Step2WhoIsIt from "./steps/Step2WhoIsIt";
-import Step3ColorInMind from "./steps/Step3ColorInMind";
-import Step4Matching from "./steps/Step4Matching";
-import Step5PaintType from "./steps/Step5PaintType";
+import Step2PaintType from "./steps/Step2PaintType";
+import Step3WhoIsIt from "./steps/Step3WhoIsIt";
+import Step4ColorInMind from "./steps/Step4ColorInMind";
+import Step5Matching from "./steps/Step5Matching";
 import Step6Concerns from "./steps/Step6Concerns";
 import Exterior from "./steps/Exterior";
 import NotFound from "./screens/NotFound";
@@ -38,12 +38,17 @@ function App() {
                   <Route path="loading" element={<Loading />} />
                   <Route path="results" element={<Results />} />
                   <Route path="step1-room" element={<Step1Room />} />
-                  <Route path="step2-who-is-it" element={<Step2WhoIsIt />} />
-                  <Route path="step3-color-in-mind" element={<Step3ColorInMind />} />
-                  <Route path="step4-matching" element={<Step4Matching />} />
-                  <Route path="step5-paint-type" element={<Step5PaintType />} />
+                  <Route path="step2-paint-type" element={<Step2PaintType />} />
+                  <Route path="step3-who-is-it" element={<Step3WhoIsIt />} />
+                  <Route path="step4-color-in-mind" element={<Step4ColorInMind />} />
+                  <Route path="step5-matching" element={<Step5Matching />} />
                   <Route path="step6-concerns" element={<Step6Concerns />} />
                   <Route path="exterior" element={<Exterior />} />
+                  {/* Backwards-compatible redirects for previous step URLs */}
+                  <Route path="step5-paint-type" element={<Navigate to="/step2-paint-type" replace />} />
+                  <Route path="step2-who-is-it" element={<Navigate to="/step3-who-is-it" replace />} />
+                  <Route path="step3-color-in-mind" element={<Navigate to="/step4-color-in-mind" replace />} />
+                  <Route path="step4-matching" element={<Navigate to="/step5-matching" replace />} />
                   <Route path="*" element={<NotFound />} />
                 </Route>
               </Routes>

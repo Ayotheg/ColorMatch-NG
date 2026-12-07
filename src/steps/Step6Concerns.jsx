@@ -280,7 +280,7 @@ export default function Step6Concerns() {
       </div>
 
       <QuizActionBar
-        onBack={() => navigate("/step5-paint-type")}
+        onBack={() => navigate("/step5-matching")}
         to="/loading"
         icon={Sparkles}
         label="Generate My Palette"

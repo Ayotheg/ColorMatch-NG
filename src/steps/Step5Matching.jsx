@@ -61,7 +61,7 @@ const CHART_FAMILIES = [
 
 const POPULAR_TAGS = ["popular", "versatile", "classic", "earthy"];
 
-export default function Step4Matching() {
+export default function Step5Matching() {
   const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
@@ -71,7 +71,7 @@ export default function Step4Matching() {
   const selectedMatching = quizState.matching || [];
   const selectedColor = quizState.matchingColor || "#EAD8A4";
   const room = quizState.room || "";
-  const isExterior = room === "Exterior";
+  const isExterior = room === "Exterior" || quizState.paintType === "Texcoat";
   const chartPool = isExterior ? texcoatColors : emulsionColors;
   const selectionTypes = MATCHING_OPTIONS[room] || MATCHING_OPTIONS.default;
 
@@ -334,8 +334,8 @@ export default function Step4Matching() {
       </div>
 
       <QuizActionBar
-        onBack={() => navigate("/step3-color-in-mind")}
-        to="/step5-paint-type"
+        onBack={() => navigate("/step4-color-in-mind")}
+        to="/step6-concerns"
         label="Continue"
         disabled={selectedMatching.length === 0}
         hint={hintText}

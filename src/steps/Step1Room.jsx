@@ -79,15 +79,28 @@ export default function Step1Room() {
     });
   }, [setNavbar, navigate]);
 
+  const handleSelectRoom = (nextRoom) => {
+    const crossingBoundary =
+      Boolean(quizState.room) && (quizState.room === "Exterior") !== (nextRoom === "Exterior");
+    setAnswer("room", nextRoom);
+    if (crossingBoundary) {
+      setAnswer("paintType", "");
+      if (quizState.hasColorInMind === true) {
+        setAnswer("colorInMind", "");
+        setAnswer("hasColorInMind", null);
+      }
+    }
+  };
+
   const handleContinue = () => {
     if (selectedRoom === "Exterior") {
       setAnswer("who", "");
       navigate("/exterior");
-    } else if (selectedRoom === "Bedroom" || selectedRoom === "Living Room") {
-      navigate("/step2-who-is-it");
     } else {
-      setAnswer("who", "");
-      navigate("/step3-color-in-mind");
+      if (selectedRoom !== "Bedroom" && selectedRoom !== "Living Room") {
+        setAnswer("who", "");
+      }
+      navigate("/step2-paint-type");
     }
   };
 
@@ -145,7 +158,7 @@ export default function Step1Room() {
                   <button
                     key={room.id}
                     type="button"
-                    onClick={() => setAnswer("room", room.id)}
+                    onClick={() => handleSelectRoom(room.id)}
                     className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] min-h-[124px] md:min-h-[146px] lg:min-h-[178px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
                       isSelected
                         ? "atelier-card-selected"
@@ -189,7 +202,7 @@ export default function Step1Room() {
               {/* Exterior Facade Card (moved on top on desktop for editorial hierarchy) */}
               <button
                 type="button"
-                onClick={() => setAnswer("room", "Exterior")}
+                onClick={() => handleSelectRoom("Exterior")}
                 className={`order-2 lg:order-1 w-full text-left relative h-[112px] md:h-[140px] lg:h-auto lg:flex-1 lg:min-h-[224px] rounded-[22px] lg:rounded-[26px] overflow-hidden shadow-md transition-all duration-200 cursor-pointer group ${
                   selectedRoom === "Exterior"
                     ? "ring-2 ring-primary ring-offset-2 ring-offset-bg"
@@ -261,7 +274,7 @@ export default function Step1Room() {
               {/* Office / School Card */}
               <button
                 type="button"
-                onClick={() => setAnswer("room", "Office/ School")}
+                onClick={() => handleSelectRoom("Office/ School")}
                 className={`order-1 lg:order-2 w-full text-left p-4 md:p-5 lg:p-6 lg:min-h-[126px] rounded-[22px] lg:rounded-[26px] flex items-center gap-3.5 lg:gap-4 relative transition-all duration-200 cursor-pointer ${
                   selectedRoom === "Office/ School"
                     ? "atelier-card-selected"

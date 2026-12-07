@@ -80,7 +80,7 @@ export default function Exterior() {
   const handleContinue = () => {
     setAnswer("room", "Exterior");
     setAnswer("who", "");
-    navigate("/step3-color-in-mind");
+    navigate("/step2-paint-type");
   };
 
   return (

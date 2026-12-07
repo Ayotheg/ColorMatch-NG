@@ -3,10 +3,10 @@ import { useLocation } from "react-router-dom";
 const STEPS = [
   { path: "/step1-room", label: "ROOM TYPE", step: 1 },
   { path: "/exterior", label: "EXTERIOR SPACE", step: 1 },
-  { path: "/step2-who-is-it", label: "USER PROFILE", step: 2 },
-  { path: "/step3-color-in-mind", label: "COLOR CHOICE", step: 3 },
-  { path: "/step4-matching", label: "COLOR MATCHING", step: 4 },
-  { path: "/step5-paint-type", label: "PAINT FINISH", step: 5 },
+  { path: "/step2-paint-type", label: "PAINT FINISH", step: 2 },
+  { path: "/step3-who-is-it", label: "USER PROFILE", step: 3 },
+  { path: "/step4-color-in-mind", label: "COLOR CHOICE", step: 4 },
+  { path: "/step5-matching", label: "COLOR MATCHING", step: 5 },
   { path: "/step6-concerns", label: "FINAL DETAILS", step: 6 },
 ];
 

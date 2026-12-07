@@ -41,7 +41,7 @@ const OCCUPANTS = [
   },
 ];
 
-export default function Step2WhoIsIt() {
+export default function Step3WhoIsIt() {
   const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
@@ -69,7 +69,7 @@ export default function Step2WhoIsIt() {
               Who is this <span className="font-brand font-extrabold text-primary">room</span> for?
             </h1>
             <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-2xl">
-              We calibrate sheen, scrub-resistance, and shade depth around who uses it.
+              We tune shade depth, stain-hiding contrast, and lighting balance around who uses it.
             </p>
           </div>
 
@@ -130,15 +130,15 @@ export default function Step2WhoIsIt() {
               <ShieldCheck size={18} />
             </div>
             <p className="font-body text-[13px] lg:text-sm text-text-muted leading-relaxed">
-              Homes with kids automatically prioritize scrub-resistant satin finishes &amp; mid-tone shades that hide everyday wall marks.
+              Homes with kids automatically prioritize wipe-friendly, mid-tone shades that hide everyday wall marks.
             </p>
           </div>
         </div>
       </div>
 
       <QuizActionBar
-        onBack={() => navigate("/step1-room")}
-        to="/step3-color-in-mind"
+        onBack={() => navigate("/step2-paint-type")}
+        to="/step4-color-in-mind"
         label="Continue"
         disabled={!selectedWho}
         hint={

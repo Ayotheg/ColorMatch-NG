@@ -57,12 +57,12 @@ function getFilteredColors(pool, family, searchQuery) {
     : pool.filter((c) => c.family === family);
 }
 
-export default function Step3ColorInMind() {
+export default function Step4ColorInMind() {
   const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
 
-  const isExterior = quizState.room === "Exterior";
+  const isExterior = quizState.room === "Exterior" || quizState.paintType === "Texcoat";
   const chartPool = isExterior ? texcoatColors : emulsionColors;
   const families = isExterior ? EXTERIOR_FAMILIES : INTERIOR_FAMILIES;
 
@@ -77,10 +77,11 @@ export default function Step3ColorInMind() {
   const effectiveFamily = families.some((f) => f.id === activeFamily) ? activeFamily : "all";
 
   const goBack = () => {
-    if (quizState.room === "Exterior") navigate("/exterior");
-    else if (quizState.room === "Bedroom" || quizState.room === "Living Room")
-      navigate("/step2-who-is-it");
-    else navigate("/step1-room");
+    if (quizState.room === "Bedroom" || quizState.room === "Living Room") {
+      navigate("/step3-who-is-it");
+    } else {
+      navigate("/step2-paint-type");
+    }
   };
 
   useEffect(() => {
@@ -165,7 +166,11 @@ export default function Step3ColorInMind() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search name or code (e.g. Sky Blue, 7082)..."
+                placeholder={
+                  isExterior
+                    ? "Search Texcoat name or code (e.g. Magnolia, 17-16)..."
+                    : "Search name or code (e.g. Sky Blue, 7082)..."
+                }
                 className="w-full bg-transparent text-[16px] sm:text-sm font-body text-text placeholder:text-text-soft focus:outline-none"
               />
               {searchQuery && (
@@ -363,7 +368,7 @@ export default function Step3ColorInMind() {
 
       <QuizActionBar
         onBack={goBack}
-        to="/step4-matching"
+        to="/step5-matching"
         label={ctaLabel}
         disabled={!canContinue}
         hint={hintText}
