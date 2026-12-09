@@ -581,12 +581,12 @@ export default function Catalog() {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-2 md:pt-4 pb-8 scrollbar-none">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden px-4 sm:px-6 lg:px-8 pt-2 md:pt-4 pb-8 lg:pb-0 scrollbar-none lg:flex lg:flex-col">
+        <div className="max-w-6xl mx-auto w-full lg:flex-1 lg:min-h-0 lg:flex lg:flex-col">
           <h1 className="sr-only">Paint Catalog</h1>
 
           {/* Top Bar: Search FIRST + Interior / Exterior Switch */}
-          <div className="space-y-2.5 mb-4">
+          <div className="space-y-2.5 mb-4 lg:shrink-0">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
               <label
                 data-testid="catalog-search-bar"
@@ -681,9 +681,12 @@ export default function Catalog() {
             </div>
           </div>
 
-          {/* Desktop 2-Column Split: Swatch Grid (7 cols) + Sticky 1-Color Preview (5 cols) */}
-          <div className="lg:grid lg:grid-cols-12 lg:gap-7 lg:items-start">
-            <div className="lg:col-span-7">
+          {/* Desktop 2-Column Split: Independent-Scroll Swatch Grid (7 cols) & 1-Color Preview (5 cols) */}
+          <div className="lg:flex-1 lg:min-h-0 lg:grid lg:grid-cols-12 lg:gap-7">
+            <div
+              data-testid="catalog-grid-pane"
+              className="lg:col-span-7 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pb-8 lg:pr-1 overscroll-contain scrollbar-none"
+            >
               {filteredColors.length === 0 ? (
                 <div className="atelier-card rounded-[24px] p-8 text-center">
                   <p className="font-title text-lg font-extrabold text-text mb-1">
@@ -760,9 +763,14 @@ export default function Catalog() {
               )}
             </div>
 
-            {/* Desktop Sticky 1-Color Preview & Shop List */}
+            {/* Desktop Independent-Scroll 1-Color Preview & Shop List */}
             {isDesktop && (
-              <div className="lg:col-span-5 lg:sticky lg:top-4">{previewContent}</div>
+              <div
+                data-testid="catalog-preview-pane"
+                className="lg:col-span-5 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pb-8 lg:pr-1 overscroll-contain scrollbar-none"
+              >
+                {previewContent}
+              </div>
             )}
           </div>
         </div>
