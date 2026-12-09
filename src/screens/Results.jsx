@@ -9,7 +9,6 @@ import {
   Palette,
   Cloud,
   Download,
-  Image as ImageIcon,
   RotateCcw,
   Info,
   Sparkles,
@@ -451,48 +450,72 @@ export default function Results() {
       ];
 
   const actionControls = (
-    <div className="space-y-2 lg:space-y-0 lg:flex lg:items-center lg:gap-3">
-      <div className="flex items-center gap-2 lg:flex-1">
-        <button
-          type="button"
-          disabled={exporting}
-          onClick={() => handleShareImage(false)}
-          className="flex-1 h-12 lg:h-[52px] rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] border border-white/20 shadow-md text-white font-button text-[11px] lg:text-xs font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
-        >
-          <ImageIcon size={16} />
-          <span>{exporting ? "Creating PNG..." : "Share Palette Image"}</span>
-        </button>
+    <div
+      data-testid="results-action-bar"
+      className="inline-flex lg:flex items-center justify-between gap-1.5 lg:gap-2 rounded-full bg-white/92 lg:bg-white/80 backdrop-blur-xl border border-black/[0.08] shadow-[0_10px_28px_rgba(23,22,21,0.12)] lg:shadow-sm px-2 py-1.5"
+    >
+      <button
+        type="button"
+        disabled={exporting}
+        onClick={() => handleShareImage(false)}
+        aria-label="Share palette image"
+        title="Share palette card"
+        className="h-9 lg:h-10 px-3.5 lg:px-4 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] text-white font-button text-[10.5px] lg:text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-60 cursor-pointer shrink-0"
+      >
+        <Share size={14} />
+        <span>{exporting ? "Creating..." : "Share"}</span>
+      </button>
 
+      <div className="flex items-center gap-1 lg:gap-1.5">
         <button
           type="button"
           disabled={exporting}
           onClick={() => handleShareImage(true)}
           aria-label="Download palette PNG"
-          className="w-12 h-12 lg:w-[52px] lg:h-[52px] rounded-full liquid-glass-orb text-text flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+          title="Download PNG"
+          className="w-9 h-9 lg:w-10 lg:h-10 rounded-full hover:bg-black/[0.05] text-text-muted hover:text-text flex items-center justify-center shrink-0 active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
         >
-          <Download size={18} />
+          <Download size={16} />
         </button>
-      </div>
 
-      <div className="flex items-center gap-2 lg:flex-1">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={handleToggleSave}
+          aria-label={savedRecord ? "Remove saved palette" : "Save palette"}
+          aria-pressed={Boolean(savedRecord)}
+          title={savedRecord ? "Saved" : "Save palette"}
+          className={`w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-all cursor-pointer ${
+            savedRecord
+              ? "bg-secondary-light text-secondary"
+              : "hover:bg-black/[0.05] text-text-muted hover:text-text"
+          }`}
+        >
+          <Bookmark size={16} fill={savedRecord ? "currentColor" : "none"} />
+        </button>
+
         <button
           type="button"
           onClick={findStores}
-          className="flex-1 h-11 lg:h-[52px] rounded-full btn-terracotta text-white font-button text-[11px] lg:text-xs font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+          aria-label="Find Paint Shop"
+          title="Find Paint Shop"
+          className="h-9 lg:h-10 px-3 lg:px-3.5 rounded-full bg-primary-soft text-primary hover:bg-primary hover:text-white font-heading text-[11.5px] lg:text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition-all cursor-pointer"
         >
-          <MapPin size={15} />
-          <span>Find Paint Shop</span>
+          <MapPin size={14} />
+          <span>Shops</span>
         </button>
+
         <button
           type="button"
           onClick={() => {
             resetQuiz();
             navigate("/step1-room");
           }}
-          className="h-11 lg:h-[52px] px-4 lg:px-5 rounded-full bg-white/85 border border-border text-text-muted font-heading text-xs lg:text-sm font-semibold flex items-center gap-1.5 hover:text-primary active:scale-95 transition-all cursor-pointer shrink-0"
+          aria-label="Start new match"
+          title="New match"
+          className="w-9 h-9 lg:w-10 lg:h-10 rounded-full hover:bg-black/[0.05] text-text-muted hover:text-primary flex items-center justify-center shrink-0 active:scale-95 transition-all cursor-pointer"
         >
-          <RotateCcw size={14} />
-          <span>New</span>
+          <RotateCcw size={15} />
         </button>
       </div>
     </div>
@@ -510,7 +533,7 @@ export default function Results() {
       )}
 
       {/* Scrollable Results Area */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1 md:pt-6 pb-8 scrollbar-none">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1 md:pt-6 pb-24 lg:pb-8 scrollbar-none">
         <div className="max-w-6xl mx-auto w-full">
           {/* Header Row */}
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5 lg:mb-6">
@@ -890,9 +913,9 @@ export default function Results() {
         </div>
       </div>
 
-      {/* Mobile-only Firmly Pinned Bottom Action Dock */}
-      <div className="lg:hidden shrink-0 px-4 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-bg via-bg/95 to-transparent">
-        <div className="max-w-md mx-auto">{actionControls}</div>
+      {/* Mobile-only Compact Floating Action Capsule */}
+      <div className="lg:hidden pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="pointer-events-auto">{actionControls}</div>
       </div>
     </div>
   );

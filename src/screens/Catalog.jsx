@@ -5,7 +5,7 @@ import {
   X,
   Check,
   Download,
-  Image as ImageIcon,
+  Share,
   Bookmark,
   MapPin,
   Info,
@@ -510,50 +510,60 @@ export default function Catalog() {
         <p className="font-body text-[11.5px] text-text-muted leading-snug">{painterTip}</p>
       </div>
 
-      {/* Direct Buy / Share / Save Actions */}
-      <div className="space-y-2 pt-0.5">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={exporting}
-            onClick={() => handleShareCard(false)}
-            className="flex-1 h-11 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
-          >
-            <ImageIcon size={15} />
-            <span>{exporting ? "Creating PNG..." : "Share 1-Color Card"}</span>
-          </button>
+      {/* Compact Single-Row Action Bar */}
+      <div
+        data-testid="catalog-action-bar"
+        className="flex items-center justify-between gap-1.5 rounded-full bg-white/85 backdrop-blur-md border border-black/[0.08] shadow-sm px-2 py-1.5"
+      >
+        <button
+          type="button"
+          disabled={exporting}
+          onClick={() => handleShareCard(false)}
+          aria-label="Share 1-color card"
+          title="Share 1-color card"
+          className="h-9 px-3.5 rounded-full bg-gradient-to-br from-[#255E48] to-[#194232] text-white font-button text-[10.5px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-60 cursor-pointer shrink-0"
+        >
+          <Share size={14} />
+          <span>{exporting ? "Creating..." : "Share"}</span>
+        </button>
+
+        <div className="flex items-center gap-1">
           <button
             type="button"
             disabled={exporting}
             onClick={() => handleShareCard(true)}
             aria-label="Download 1-color card PNG"
-            className="w-11 h-11 rounded-full liquid-glass-orb text-text flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            title="Download PNG"
+            className="w-9 h-9 rounded-full hover:bg-black/[0.05] text-text-muted hover:text-text flex items-center justify-center shrink-0 active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
           >
-            <Download size={17} />
+            <Download size={16} />
           </button>
-        </div>
 
-        <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={saving}
             onClick={handleToggleSave}
-            className={`flex-1 h-11 rounded-full border font-heading text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            aria-label={savedRecord ? "Saved Color" : "Save Color"}
+            aria-pressed={Boolean(savedRecord)}
+            title={savedRecord ? "Saved Color" : "Save Color"}
+            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-all cursor-pointer ${
               savedRecord
-                ? "bg-secondary-light border-secondary/30 text-secondary"
-                : "bg-white/90 border-border text-text hover:border-primary/40"
+                ? "bg-secondary-light text-secondary"
+                : "hover:bg-black/[0.05] text-text-muted hover:text-text"
             }`}
           >
-            <Bookmark size={14} fill={savedRecord ? "currentColor" : "none"} />
-            <span>{savedRecord ? "Saved Color" : "Save Color"}</span>
+            <Bookmark size={16} fill={savedRecord ? "currentColor" : "none"} />
           </button>
+
           <button
             type="button"
             onClick={handleFindShop}
-            className="flex-1 h-11 rounded-full btn-terracotta text-white font-button text-[11px] font-bold tracking-[0.06em] uppercase flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
+            aria-label="Find Paint Shop"
+            title="Find Paint Shop"
+            className="h-9 px-3 rounded-full bg-primary-soft text-primary hover:bg-primary hover:text-white font-heading text-[11.5px] font-semibold flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition-all cursor-pointer"
           >
             <MapPin size={14} />
-            <span>Find Paint Shop</span>
+            <span>Shops</span>
           </button>
         </div>
       </div>
