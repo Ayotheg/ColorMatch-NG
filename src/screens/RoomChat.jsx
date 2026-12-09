@@ -338,7 +338,11 @@ export default function RoomChat() {
     }
   };
 
-  const handleSendMessage = async (overrideText = null, overrideImage = null) => {
+  const handleSendMessage = async (
+    overrideText = null,
+    overrideImage = null,
+    { replaceMsgId = null } = {}
+  ) => {
     if (sending || abortControllerRef.current) return;
 
     const textToSend = (overrideText !== null ? overrideText : inputText).trim();
@@ -374,10 +378,15 @@ export default function RoomChat() {
       image: imageToSend || null,
     };
 
-    const nextHistory = [...messages, userMsg];
+    const baseMessages = replaceMsgId
+      ? messages.filter((m) => m.id !== replaceMsgId)
+      : messages;
+    const nextHistory = [...baseMessages, userMsg];
     setMessages(nextHistory);
-    setInputText("");
-    setStagedImage(null);
+    if (!replaceMsgId) {
+      setInputText("");
+      setStagedImage(null);
+    }
 
     setSending(true);
     try {
@@ -422,6 +431,11 @@ export default function RoomChat() {
         setRecoveryState({
           type: "error",
           message: err?.message || "Matchi AI is busy right now.",
+          retryPayload: {
+            replaceMsgId: userMsg.id,
+            text: userMsg.text,
+            image: userMsg.image,
+          },
         });
       }
     } finally {
@@ -951,6 +965,20 @@ export default function RoomChat() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                {recoveryState.type === "error" && recoveryState.retryPayload && (
+                  <button
+                    type="button"
+                    data-testid="chat-retry-button"
+                    onClick={() => {
+                      const p = recoveryState.retryPayload;
+                      handleSendMessage(p.text, p.image, { replaceMsgId: p.replaceMsgId });
+                    }}
+                    className="px-3 py-1.5 rounded-full bg-text text-white font-button text-[10.5px] font-bold tracking-wider uppercase inline-flex items-center gap-1.5 hover:brightness-110 cursor-pointer"
+                  >
+                    <RotateCcw size={13} />
+                    <span>Try Again</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => navigate("/step1-room")}

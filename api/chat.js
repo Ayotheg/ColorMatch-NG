@@ -270,6 +270,8 @@ export default async function handler(req, res) {
   }
 }
 
+const MODEL_ATTEMPT_TIMEOUT_MS = 18000;
+
 async function callGeminiChatWithModel(
   model,
   systemPrompt,
@@ -283,27 +285,31 @@ async function callGeminiChatWithModel(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const contents = messages
-    .map((m) => {
-      const parts = [];
-      if (m?.image?.data && m?.image?.mimeType) {
-        parts.push({
-          inline_data: {
-            mime_type: String(m.image.mimeType),
-            data: String(m.image.data),
-          },
-        });
-      }
-      if (m?.text && String(m.text).trim()) {
-        parts.push({ text: String(m.text).trim() });
-      }
-      if (parts.length === 0) return null;
-      return {
-        role: m.role === "model" ? "model" : "user",
-        parts,
-      };
-    })
-    .filter(Boolean);
+  // Coalesce consecutive turns with the same role (e.g. after a retried message)
+  // so Gemini always receives clean alternating user/model turns.
+  const contents = [];
+  for (const m of messages) {
+    const parts = [];
+    if (m?.image?.data && m?.image?.mimeType) {
+      parts.push({
+        inline_data: {
+          mime_type: String(m.image.mimeType),
+          data: String(m.image.data),
+        },
+      });
+    }
+    if (m?.text && String(m.text).trim()) {
+      parts.push({ text: String(m.text).trim() });
+    }
+    if (parts.length === 0) continue;
+    const role = m.role === "model" ? "model" : "user";
+    const prev = contents[contents.length - 1];
+    if (prev && prev.role === role) {
+      prev.parts.push(...parts);
+    } else {
+      contents.push({ role, parts });
+    }
+  }
 
   if (contents.length === 0) {
     throw new Error("Please include a message or room photo.");
@@ -325,18 +331,52 @@ async function callGeminiChatWithModel(
     generationConfig.thinkingConfig = { thinkingLevel: "low" };
   }
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: systemPrompt }] },
-      contents,
-      generationConfig,
-    }),
-    signal,
-  });
+  const attemptController = new AbortController();
+  let timedOut = false;
+  const onParentAbort = () => attemptController.abort();
+  if (signal?.aborted) {
+    attemptController.abort();
+  } else {
+    signal?.addEventListener?.("abort", onParentAbort, { once: true });
+  }
+  const timer = setTimeout(() => {
+    timedOut = true;
+    attemptController.abort();
+  }, MODEL_ATTEMPT_TIMEOUT_MS);
 
-  const data = await response.json();
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig,
+      }),
+      signal: attemptController.signal,
+    });
+  } catch (err) {
+    if (timedOut && !signal?.aborted) {
+      throw new Error(`Gemini model ${model} timed out after ${MODEL_ATTEMPT_TIMEOUT_MS / 1000}s.`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener?.("abort", onParentAbort);
+  }
+
+  let data = null;
+  if (typeof response.text === "function") {
+    const rawBody = await response.text();
+    try {
+      data = rawBody ? JSON.parse(rawBody) : null;
+    } catch {
+      data = null;
+    }
+  } else if (typeof response.json === "function") {
+    data = await response.json();
+  }
 
   if (data?.error) {
     throw new Error(`Gemini API error: ${data.error.message || JSON.stringify(data.error)}`);

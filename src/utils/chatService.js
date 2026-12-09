@@ -237,9 +237,34 @@ function prepareWireMessages(messages = []) {
   }));
 }
 
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+
+function waitAbortable(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      const abortErr = new Error("The request was aborted.");
+      abortErr.name = "AbortError";
+      reject(abortErr);
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      const abortErr = new Error("The request was aborted.");
+      abortErr.name = "AbortError";
+      reject(abortErr);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener?.("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener?.("abort", onAbort, { once: true });
+  });
+}
+
 /**
  * Send multimodal room chat messages + measured roomAnalysis to /api/chat
- * (with local Vite dev fallback if /api/chat returns 404).
+ * (with 1 automatic silent retry on transient cold-start/gateway errors,
+ * and local Vite dev fallback if /api/chat returns 404).
  */
 export async function sendRoomChat({ messages, signal, userId = null }) {
   const wireMessages = prepareWireMessages(messages);
@@ -247,30 +272,56 @@ export async function sendRoomChat({ messages, signal, userId = null }) {
   const roomAnalysis =
     [...messages].reverse().find((m) => m.image?.analysis)?.image?.analysis || null;
 
-  const res = await fetch("/api/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      messages: wireMessages,
-      roomAnalysis,
-      ...(userId ? { userId } : {}),
-    }),
-    signal,
+  const payload = JSON.stringify({
+    messages: wireMessages,
+    roomAnalysis,
+    ...(userId ? { userId } : {}),
   });
 
-  const contentType = res.headers.get("content-type") || "";
-  const isJson = contentType.includes("application/json");
+  let res = null;
+  let lastNetworkErr = null;
+  const maxAttempts = 2;
 
-  if (res.ok && isJson) {
-    const data = await res.json();
-    return {
-      reply: data.reply || "Here is what I recommend for your space.",
-      recommendation: normalizeChatRecommendation(data.recommendation, { messages: wireMessages }),
-      quota: data.quota || null,
-    };
-  }
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        signal,
+      });
+      lastNetworkErr = null;
+    } catch (err) {
+      if (err?.name === "AbortError" || signal?.aborted) throw err;
+      lastNetworkErr = err;
+      if (attempt + 1 < maxAttempts) {
+        await waitAbortable(450, signal);
+        continue;
+      }
+      throw err;
+    }
 
-  if (res.status !== 404) {
+    const contentType = res.headers.get("content-type") || "";
+    const isJson = contentType.includes("application/json");
+
+    if (res.ok && isJson) {
+      const data = await res.json();
+      return {
+        reply: data.reply || "Here is what I recommend for your space.",
+        recommendation: normalizeChatRecommendation(data.recommendation, { messages: wireMessages }),
+        quota: data.quota || null,
+      };
+    }
+
+    if (res.status === 404) {
+      break;
+    }
+
+    if (TRANSIENT_STATUSES.has(res.status) && attempt + 1 < maxAttempts) {
+      await waitAbortable(450, signal);
+      continue;
+    }
+
     if (isJson) {
       const errBody = await res.json();
       const err = new Error(errBody?.error || `Server error (${res.status}). Please try again.`);
@@ -280,6 +331,8 @@ export async function sendRoomChat({ messages, signal, userId = null }) {
     }
     throw new Error(`Server error (${res.status}). Please try again.`);
   }
+
+  if (lastNetworkErr) throw lastNetworkErr;
 
   if (signal?.aborted) {
     const abortErr = new Error("The request was aborted.");
