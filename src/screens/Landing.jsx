@@ -6,6 +6,7 @@ import LandingHero from "../components/landing/LandingHero";
 import CatalogDemo from "../components/landing/CatalogDemo";
 import MatchiDemo from "../components/landing/MatchiDemo";
 import FeatureGrid from "../components/landing/FeatureGrid";
+import LandingFaq from "../components/landing/LandingFaq";
 import LandingFooter from "../components/landing/LandingFooter";
 import { useQuiz } from "../context/QuizContext";
 import { useAuth } from "../context/AuthContext";
@@ -47,6 +48,8 @@ export default function Landing() {
         <MatchiDemo />
 
         <FeatureGrid />
+
+        <LandingFaq />
 
         {/* Simple, high-contrast closing CTA band */}
         <section className="px-4 sm:px-6 lg:px-8 py-10 sm:py-14">

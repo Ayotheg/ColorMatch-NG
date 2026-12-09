@@ -18,6 +18,7 @@ export default function LandingNav({ onJumpTo }) {
     { id: "catalog-demo", label: "Catalog" },
     { id: "ai-demo", label: "Matchi AI" },
     { id: "features", label: "Features" },
+    { id: "faq", label: "FAQ" },
   ];
 
   return (
