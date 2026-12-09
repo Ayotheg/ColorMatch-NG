@@ -48,16 +48,16 @@ export default function RoomPreviewDiagram({
   const ceilingHex = "#F8F8F5";
 
   const isBedroom = /bed/i.test(roomName || "");
-  const isGlossSplit = !isExterior && String(paintType || "").toLowerCase() === "gloss";
-  const effectiveMainShort = singleColor && isGlossSplit
-    ? "Doors & Edges"
+  const isGlossModel = String(paintType || "").toLowerCase() === "gloss";
+  const effectiveMainShort = isGlossModel
+    ? "Doors & Windows"
     : singleColor
     ? isExterior
       ? "Full Facade"
       : "All 4 Walls"
     : mainShortLabel;
 
-  const segments = singleColor && isGlossSplit
+  const segments = isGlossModel
     ? [{ label: "Doors, Windows & Edges (100% trim)", hex: mainHex, pct: 100 }]
     : singleColor
     ? isExterior
@@ -71,25 +71,27 @@ export default function RoomPreviewDiagram({
         { label: `${mainShortLabel} (~70%)`, hex: mainHex, pct: 70 },
         { label: `${standoutShortLabel} (~30%)`, hex: standoutHex, pct: 30 },
       ]
-    : isGlossSplit
-    ? [
-        { label: `${mainShortLabel} (~55%)`, hex: mainHex, pct: 55 },
-        ...(showCeiling ? [{ label: "Ceiling · BW (~15%)", hex: ceilingHex, pct: 15 }] : []),
-        { label: `${standoutShortLabel} (~30%)`, hex: standoutHex, pct: showCeiling ? 30 : 45 },
-      ]
     : [
         { label: `${mainShortLabel} (~70%)`, hex: mainHex, pct: 70 },
         ...(showCeiling ? [{ label: "Ceiling · BW (~20%)", hex: ceilingHex, pct: 20 }] : []),
         { label: `${standoutShortLabel} (~10%)`, hex: standoutHex, pct: showCeiling ? 10 : 30 },
       ];
 
-  const mainStroke = isLightHex(mainHex) ? "rgba(23,22,21,0.16)" : "rgba(255,255,255,0.22)";
+  const mainStroke = isLightHex(mainHex) ? "rgba(23,22,21,0.22)" : "rgba(255,255,255,0.24)";
+  const glossPanelStroke = isLightHex(mainHex) ? "rgba(23,22,21,0.20)" : "rgba(255,255,255,0.20)";
+  const glossBevelHighlight = isLightHex(mainHex) ? "rgba(255,255,255,0.72)" : "rgba(255,255,255,0.28)";
   const standoutInkStroke = isLightHex(standoutHex)
     ? "rgba(23,22,21,0.22)"
     : "rgba(255,255,255,0.30)";
 
-  const headerSub = singleColor && isGlossSplit
-    ? "Gloss on doors, window frames & edges only"
+  const headerTitle = isGlossModel
+    ? "DOORS & WINDOWS PREVIEW"
+    : isExterior
+    ? "EXTERIOR HOUSE PREVIEW"
+    : "LIVE ROOM PREVIEW";
+
+  const headerSub = isGlossModel
+    ? "Doors, frames & edges only"
     : singleColor
     ? isExterior
       ? "Single-color exterior facade"
@@ -105,7 +107,7 @@ export default function RoomPreviewDiagram({
     >
       <div className="flex items-center justify-between gap-2 mb-2.5 px-1">
         <p className="font-button text-[9px] lg:text-[10px] font-bold tracking-[0.09em] uppercase text-primary">
-          {isExterior ? "EXTERIOR HOUSE PREVIEW" : "LIVE ROOM PREVIEW"}
+          {headerTitle}
         </p>
         <span className="font-heading text-[10.5px] lg:text-[11px] font-medium text-text-muted">
           {headerSub}
@@ -113,7 +115,203 @@ export default function RoomPreviewDiagram({
       </div>
 
       <div className="rounded-[18px] overflow-hidden border border-black/[0.08] bg-[#F5F1EB]">
-        {isExterior ? (
+        {isGlossModel ? (
+          <svg
+            data-testid="room-preview-svg"
+            data-preview-mode="gloss"
+            data-single-color="true"
+            viewBox="0 0 440 230"
+            role="img"
+            aria-label={`Doors and windows gloss preview showing ${primary?.name || "selected gloss shade"} on door, window frame, burglar-proof bars, and skirting trim`}
+            className="w-full h-auto block"
+          >
+            <defs>
+              <linearGradient id="cmng-gloss-wall" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#EFE9DF" />
+                <stop offset="100%" stopColor="#E6DDD0" />
+              </linearGradient>
+              <linearGradient id="cmng-glass-pane" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#CFE2EE" />
+                <stop offset="55%" stopColor="#E3EFF6" />
+                <stop offset="100%" stopColor="#BDD4E4" />
+              </linearGradient>
+              <linearGradient id="cmng-gloss-sheen" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+                <stop offset="42%" stopColor="#FFFFFF" stopOpacity="0.04" />
+                <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="#000000" stopOpacity="0.08" />
+              </linearGradient>
+            </defs>
+
+            {/* Neutral unpainted plaster wall & subtle ceiling line */}
+            <rect width="440" height="196" fill="url(#cmng-gloss-wall)" />
+            <rect width="440" height="12" fill="#F6F2EB" />
+            <line x1="0" y1="12" x2="440" y2="12" stroke="rgba(23,22,21,0.10)" strokeWidth="1" />
+
+            {/* Floor tiles */}
+            <rect y="196" width="440" height="34" fill="#D8CFC2" />
+            <line x1="0" y1="196" x2="440" y2="196" stroke="rgba(23,22,21,0.16)" strokeWidth="1" />
+            <line x1="92" y1="196" x2="72" y2="230" stroke="rgba(23,22,21,0.08)" strokeWidth="1" />
+            <line x1="184" y1="196" x2="176" y2="230" stroke="rgba(23,22,21,0.08)" strokeWidth="1" />
+            <line x1="276" y1="196" x2="286" y2="230" stroke="rgba(23,22,21,0.08)" strokeWidth="1" />
+            <line x1="368" y1="196" x2="390" y2="230" stroke="rgba(23,22,21,0.08)" strokeWidth="1" />
+
+            {/* Baseboard / Skirting trim painted in Gloss (left & right of door) */}
+            <rect
+              x="0"
+              y="185"
+              width="48"
+              height="11"
+              fill={mainHex}
+              stroke={mainStroke}
+              strokeWidth="0.9"
+            />
+            <rect
+              x="166"
+              y="185"
+              width="274"
+              height="11"
+              fill={mainHex}
+              stroke={mainStroke}
+              strokeWidth="0.9"
+            />
+            <line x1="0" y1="186" x2="48" y2="186" stroke={glossBevelHighlight} strokeWidth="0.8" />
+            <line x1="166" y1="186" x2="440" y2="186" stroke={glossBevelHighlight} strokeWidth="0.8" />
+
+            {/* ── LEFT: PANELLED DOOR + ARCHITRAVE FRAME ── */}
+            {/* Soft wall shadow behind door frame */}
+            <rect x="49" y="31" width="121" height="165" rx="2" fill="rgba(23,22,21,0.10)" />
+            {/* Outer Door Frame / Architrave */}
+            <rect
+              x="46"
+              y="28"
+              width="120"
+              height="168"
+              rx="2"
+              fill={mainHex}
+              stroke={mainStroke}
+              strokeWidth="1.2"
+            />
+            {/* Inner Door Leaf */}
+            <rect
+              x="56"
+              y="38"
+              width="100"
+              height="158"
+              fill={mainHex}
+              stroke={glossPanelStroke}
+              strokeWidth="1.1"
+            />
+            {/* Gloss specular sheen across door leaf */}
+            <rect x="56" y="38" width="100" height="158" fill="url(#cmng-gloss-sheen)" />
+
+            {/* 4 Architectural Recessed Door Panels */}
+            <rect
+              x="66"
+              y="48"
+              width="35"
+              height="64"
+              rx="1.5"
+              fill="rgba(0,0,0,0.05)"
+              stroke={glossPanelStroke}
+              strokeWidth="1.1"
+            />
+            <rect
+              x="111"
+              y="48"
+              width="35"
+              height="64"
+              rx="1.5"
+              fill="rgba(0,0,0,0.05)"
+              stroke={glossPanelStroke}
+              strokeWidth="1.1"
+            />
+            <rect
+              x="66"
+              y="124"
+              width="35"
+              height="56"
+              rx="1.5"
+              fill="rgba(0,0,0,0.05)"
+              stroke={glossPanelStroke}
+              strokeWidth="1.1"
+            />
+            <rect
+              x="111"
+              y="124"
+              width="35"
+              height="56"
+              rx="1.5"
+              fill="rgba(0,0,0,0.05)"
+              stroke={glossPanelStroke}
+              strokeWidth="1.1"
+            />
+            {/* Subtle top bevel shine on frame */}
+            <line x1="48" y1="29.5" x2="164" y2="29.5" stroke={glossBevelHighlight} strokeWidth="1" />
+
+            {/* Brass/Chrome Door Lever Handle & Escutcheon */}
+            <rect x="144" y="109" width="6" height="22" rx="2.5" fill="#C9A86A" stroke="rgba(23,22,21,0.35)" strokeWidth="0.7" />
+            <rect x="135" y="114" width="13" height="3.5" rx="1.7" fill="#E6CA8E" stroke="rgba(23,22,21,0.3)" strokeWidth="0.6" />
+            <circle cx="147" cy="126" r="1.4" fill="#4A3B22" />
+
+            {/* ── RIGHT: CASEMENT WINDOW + FRAME + BURGLAR-PROOF BARS + SILL ── */}
+            {/* Soft drop shadow */}
+            <rect x="213" y="39" width="182" height="114" rx="3" fill="rgba(23,22,21,0.10)" />
+            {/* Outer Window Casing Frame */}
+            <rect
+              x="210"
+              y="36"
+              width="182"
+              height="112"
+              rx="2.5"
+              fill={mainHex}
+              stroke={mainStroke}
+              strokeWidth="1.2"
+            />
+            <rect x="210" y="36" width="182" height="112" rx="2.5" fill="url(#cmng-gloss-sheen)" />
+
+            {/* Left & Right Glass Panes */}
+            <rect x="221" y="47" width="76" height="88" rx="1" fill="url(#cmng-glass-pane)" stroke={glossPanelStroke} strokeWidth="1" />
+            <rect x="305" y="47" width="76" height="88" rx="1" fill="url(#cmng-glass-pane)" stroke={glossPanelStroke} strokeWidth="1" />
+
+            {/* Subtle Diagonal Daylight Glass Reflections */}
+            <polygon points="227,47 248,47 221,92 221,68" fill="rgba(255,255,255,0.42)" />
+            <polygon points="256,47 265,47 221,116 221,105" fill="rgba(255,255,255,0.28)" />
+            <polygon points="311,47 332,47 305,92 305,68" fill="rgba(255,255,255,0.42)" />
+            <polygon points="340,47 349,47 305,116 305,105" fill="rgba(255,255,255,0.28)" />
+
+            {/* Horizontal Window Transom Bar (painted Gloss) */}
+            <rect x="220" y="74" width="162" height="6" fill={mainHex} stroke={glossPanelStroke} strokeWidth="0.7" />
+            {/* Center Vertical Mullion (painted Gloss) */}
+            <rect x="297" y="45" width="8" height="92" fill={mainHex} stroke={glossPanelStroke} strokeWidth="0.8" />
+
+            {/* Slim Nigerian Burglar-Proof Security Bars (painted Gloss) */}
+            <line x1="246" y1="47" x2="246" y2="135" stroke={mainHex} strokeWidth="2.4" />
+            <line x1="272" y1="47" x2="272" y2="135" stroke={mainHex} strokeWidth="2.4" />
+            <line x1="330" y1="47" x2="330" y2="135" stroke={mainHex} strokeWidth="2.4" />
+            <line x1="356" y1="47" x2="356" y2="135" stroke={mainHex} strokeWidth="2.4" />
+            <line x1="221" y1="108" x2="297" y2="108" stroke={mainHex} strokeWidth="2.2" />
+            <line x1="305" y1="108" x2="381" y2="108" stroke={mainHex} strokeWidth="2.2" />
+
+            {/* Projecting Window Sill / Ledge */}
+            <rect x="202" y="151" width="198" height="5" fill="rgba(23,22,21,0.12)" rx="1" />
+            <rect
+              x="202"
+              y="145"
+              width="198"
+              height="9"
+              rx="2"
+              fill={mainHex}
+              stroke={mainStroke}
+              strokeWidth="1.1"
+            />
+            <line x1="204" y1="146.5" x2="398" y2="146.5" stroke={glossBevelHighlight} strokeWidth="1" />
+
+            {/* Crisp Role Pills */}
+            <PillLabel x={106} y={88} text="Door & Frame" bgHex={mainHex} width={92} />
+            <PillLabel x={301} y={96} text="Window & Bars" bgHex={mainHex} width={98} />
+          </svg>
+        ) : isExterior ? (
           <svg
             data-testid="room-preview-svg"
             data-preview-mode="exterior"
@@ -384,7 +582,7 @@ export default function RoomPreviewDiagram({
               <PillLabel x={220} y={24} text="Ceiling · BW" bgHex={ceilingHex} width={88} />
             )}
             {singleColor ? (
-              <PillLabel x={220} y={72} text={isGlossSplit ? "Doors & Edges" : "All 4 Walls"} bgHex={mainHex} width={isGlossSplit ? 110 : 96} />
+              <PillLabel x={220} y={72} text="All 4 Walls" bgHex={mainHex} width={96} />
             ) : (
               <>
                 <PillLabel x={53} y={110} text={mainShortLabel} bgHex={mainHex} width={84} />

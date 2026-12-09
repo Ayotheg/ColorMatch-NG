@@ -174,15 +174,20 @@ export default function Catalog() {
   );
 
   const effectiveFinish = isExterior ? "Texcoat" : finish;
+  const isGloss = !isExterior && effectiveFinish === "Gloss";
   const effectiveVariant = hasBrandVariant ? brandVariant : "either";
 
   const hydratedShade = useMemo(
     () =>
       hydrateShade(selectedShade, {
-        use: isExterior ? "Main Facade" : "All 4 Walls",
+        use: isExterior
+          ? "Main Facade"
+          : isGloss
+          ? "Doors, Window Frames & Edges"
+          : "All 4 Walls",
         preferredBrandVariant: effectiveVariant,
       }),
-    [selectedShade, isExterior, effectiveVariant]
+    [selectedShade, isExterior, isGloss, effectiveVariant]
   );
 
   const heroLight = isLightHex(hydratedShade?.hex || "#F5EED2");
@@ -191,12 +196,14 @@ export default function Catalog() {
   const savedRecord = savedByKey[saveKey] || null;
 
   const singleColorPairings = useMemo(() => {
-    if (isExterior || !CATALOG_BY_ID["int-bw"]) return [];
+    if (isExterior || isGloss || !CATALOG_BY_ID["int-bw"]) return [];
     return [hydrateShade(CATALOG_BY_ID["int-bw"], { use: "Ceiling" })];
-  }, [isExterior]);
+  }, [isExterior, isGloss]);
 
   const singleColorReason = isExterior
     ? `${hydratedShade?.name} (${hydratedShade?.code}) across your full exterior facade keeps walls unified and weather-ready with zero interior ceiling coat needed.`
+    : isGloss
+    ? `${hydratedShade?.name} (${hydratedShade?.code}) in Gloss gives a tough, wipe-clean sheen on wooden/metal doors, window frames, burglar-proof bars, gates, and skirting edges — never full room walls.`
     : `${hydratedShade?.name} (${hydratedShade?.code}) on all 4 walls gives a clean, unified ${brightnessInfo.tag.toLowerCase()} feel balanced by standard Brilliant White (BW) overhead.`;
 
   const painterTip = getPainterTip({
@@ -243,7 +250,7 @@ export default function Catalog() {
         const rec = await saveColorMatch({
           user,
           quizState: {
-            room: isExterior ? "Exterior" : "1-Color Pick",
+            room: isExterior ? "Exterior" : isGloss ? "Doors & Windows" : "1-Color Pick",
             paintType: effectiveFinish,
             who: "1-Color Catalog",
             colorInMind: hydratedShade.name,
@@ -253,6 +260,8 @@ export default function Catalog() {
             pairings: singleColorPairings,
             reason: singleColorReason,
             painterTip,
+            singleColor: true,
+            showCeiling: !isExterior && !isGloss,
           },
         });
         setSavedByKey((prev) => ({ ...prev, [saveKey]: rec }));
@@ -274,11 +283,11 @@ export default function Catalog() {
           reason: singleColorReason,
           pairingWhy: "",
         },
-        roomName: isExterior ? "Exterior" : "All 4 Walls",
+        roomName: isExterior ? "Exterior" : isGloss ? "Doors & Windows" : "All 4 Walls",
         paintType: effectiveFinish,
         brand: hydratedShade.brandLabel || "Finecoat & Prestige",
         nonCeilingPairings: [],
-        showCeiling: !isExterior,
+        showCeiling: !isExterior && !isGloss,
         singleColor: true,
         shopNote: hydratedShade.shopNote || "",
         forceDownload,
@@ -343,7 +352,11 @@ export default function Catalog() {
               heroLight ? "text-text/70" : "text-white/85"
             }`}
           >
-            {isExterior ? "FULL EXTERIOR · 1-COLOR PICK" : "ALL 4 WALLS · 1-COLOR PICK"}
+            {isExterior
+              ? "FULL EXTERIOR · 1-COLOR PICK"
+              : isGloss
+              ? "DOORS, WINDOWS & EDGES · GLOSS 4L"
+              : "ALL 4 WALLS · 1-COLOR PICK"}
           </p>
           <h2
             className={`font-title text-[26px] lg:text-[30px] font-black leading-[1.06] ${
@@ -404,13 +417,13 @@ export default function Catalog() {
         </div>
       )}
 
-      {/* Single-Color Architectural Room Preview */}
+      {/* Single-Color Architectural Room / Door & Window Preview */}
       <RoomPreviewDiagram
         primary={hydratedShade}
         standout={null}
         isExterior={isExterior}
         paintType={effectiveFinish}
-        showCeiling={!isExterior}
+        showCeiling={!isExterior && !isGloss}
         singleColor
       />
 
@@ -424,7 +437,10 @@ export default function Catalog() {
             Texcoat (Exterior Weather Coat)
           </span>
         ) : (
-          <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-bg border border-border/70">
+          <div
+            data-testid="catalog-finish-switcher"
+            className="inline-flex items-center gap-1 p-0.5 rounded-full bg-bg border border-border/70"
+          >
             {INTERIOR_FINISHES.map((f) => (
               <button
                 key={f}
@@ -452,20 +468,24 @@ export default function Catalog() {
             SHOW PAINT SELLER · 1-COLOR SHOP LIST
           </span>
           <span className="font-num text-[10.5px] font-bold text-white/60">
-            {isExterior ? "01 CODE" : "02 CODES"}
+            {isExterior || isGloss ? "01 CODE" : "02 CODES"}
           </span>
         </div>
 
         <div className="space-y-2 text-[13px] lg:text-[14px]">
           <div className="flex items-center justify-between gap-3">
             <span className="font-body text-white/75">
-              {isExterior ? "Full Facade (Texcoat)" : `All 4 Walls (${effectiveFinish})`}
+              {isExterior
+                ? "Full Facade (Texcoat)"
+                : isGloss
+                ? "Doors, Windows & Edges (Gloss 4L)"
+                : `All 4 Walls (${effectiveFinish})`}
             </span>
             <span className="font-num font-bold text-white text-right">
               {hydratedShade.name} · {hydratedShade.code}
             </span>
           </div>
-          {!isExterior && (
+          {!isExterior && !isGloss && (
             <div className="flex items-center justify-between gap-3">
               <span className="font-body text-white/75">Ceiling (Standard White)</span>
               <span className="font-num font-bold text-white">Brilliant White · BW</span>
