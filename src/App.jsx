@@ -5,6 +5,7 @@ import { NavbarProvider } from "./context/NavbarContext";
 import { QuizProvider } from "./context/QuizContext";
 import { AuthProvider } from "./context/AuthContext";
 import Auth from "./screens/Auth";
+import Landing from "./screens/Landing";
 import RoomChat from "./screens/RoomChat";
 import Catalog from "./screens/Catalog";
 import SavedPalettes from "./screens/SavedPalettes";
@@ -29,7 +30,7 @@ function App() {
             <BrowserRouter>
               <Routes>
                 <Route path="/" element={<Layout />}>
-                  <Route index element={<Auth />} />
+                  <Route index element={<Landing />} />
                   <Route path="auth" element={<Auth />} />
                   <Route path="chat" element={<RoomChat />} />
                   <Route path="catalog" element={<Catalog />} />
