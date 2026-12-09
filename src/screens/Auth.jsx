@@ -433,7 +433,7 @@ export default function Auth() {
     setErrorMsg("");
     setStatusMsg("");
     try {
-      await signInWithProvider("google");
+      await signInWithProvider("google", { marketingOptIn });
     } catch (err) {
       setErrorMsg(err?.message || "Could not start Google sign-in.");
     }
@@ -773,6 +773,19 @@ export default function Auth() {
                       <GoogleIcon />
                       <span>Continue with Google</span>
                     </button>
+
+                    <label className="mt-3.5 flex items-start gap-2.5 cursor-pointer select-none">
+                      <input
+                        data-testid="auth-announcements-checkbox"
+                        type="checkbox"
+                        checked={marketingOptIn}
+                        onChange={(e) => setMarketingOptIn(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 rounded border-white/25 bg-white/10 accent-[#D96518] cursor-pointer shrink-0"
+                      />
+                      <span className="font-body text-xs text-white/65 leading-snug">
+                        Send me ColorMatch NG announcements, new paint charts &amp; tips (optional)
+                      </span>
+                    </label>
 
                     <div className="flex items-center gap-3.5 my-5">
                       <div className="flex-1 h-px bg-white/14" />

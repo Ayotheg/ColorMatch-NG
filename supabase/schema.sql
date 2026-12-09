@@ -9,9 +9,16 @@ create table if not exists public.profiles (
   full_name text not null default '',
   preferred_brand text not null default 'Finecoat / Shield',
   auto_save boolean not null default true,
+  marketing_opt_in boolean not null default false,
+  welcome_email_sent_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Safe idempotent migration for existing databases
+alter table public.profiles
+  add column if not exists marketing_opt_in boolean not null default false,
+  add column if not exists welcome_email_sent_at timestamptz;
 
 alter table public.profiles enable row level security;
 
@@ -37,10 +44,11 @@ language plpgsql
 security definer set search_path = public
 as $$
 begin
-  insert into public.profiles (id, full_name)
+  insert into public.profiles (id, full_name, marketing_opt_in)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', '')
+    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', ''),
+    coalesce((new.raw_user_meta_data ->> 'marketing_opt_in')::boolean, false)
   )
   on conflict (id) do nothing;
   return new;

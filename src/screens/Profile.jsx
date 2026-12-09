@@ -120,6 +120,37 @@ export default function Profile() {
                   </button>
                 </div>
 
+                <div className="px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between border-b border-black/5">
+                  <div className="pr-3">
+                    <div
+                      id="email-announcements-label"
+                      className="font-heading text-[13.5px] lg:text-[15.5px] font-semibold text-text"
+                    >
+                      Email Announcements
+                    </div>
+                    <div
+                      id="email-announcements-desc"
+                      className="font-body text-[11.5px] lg:text-[13px] text-text-muted mt-0.5"
+                    >
+                      Receive ColorMatch NG updates, new charts &amp; paint tips
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="profile-announcements-switch"
+                    role="switch"
+                    aria-checked={Boolean(profile.marketing_opt_in)}
+                    aria-labelledby="email-announcements-label"
+                    aria-describedby="email-announcements-desc"
+                    onClick={() => updateProfile({ marketing_opt_in: !profile.marketing_opt_in })}
+                    className={`w-12 h-7 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 ${
+                      profile.marketing_opt_in ? "bg-secondary justify-end" : "bg-border justify-start"
+                    }`}
+                  >
+                    <span className="w-6 h-6 rounded-full bg-white shadow-sm" />
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={handleExport}

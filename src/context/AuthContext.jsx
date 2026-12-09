@@ -1,24 +1,85 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { syncLocalMatchesToSupabase } from "../utils/matchesService";
 
 const AuthContext = createContext(null);
 
+const PENDING_OPTIN_KEY = "colormatch_ng_pending_optin_v1";
+
 const DEFAULT_PROFILE = {
   full_name: "",
   preferred_brand: "Finecoat & Prestige",
   auto_save: true,
+  marketing_opt_in: false,
 };
+
+function savePendingOptIn(val) {
+  try {
+    localStorage.setItem(PENDING_OPTIN_KEY, val ? "true" : "false");
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function consumePendingOptIn() {
+  try {
+    const raw = localStorage.getItem(PENDING_OPTIN_KEY);
+    if (raw === null) return undefined;
+    localStorage.removeItem(PENDING_OPTIN_KEY);
+    return raw === "true";
+  } catch {
+    return undefined;
+  }
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(DEFAULT_PROFILE);
   const [loading, setLoading] = useState(isSupabaseConfigured);
+  const welcomeTriggeredRef = useRef(new Set());
+
+  const triggerWelcomeEmail = useCallback(async (session, { explicitOptIn } = {}) => {
+    const accessToken = session?.access_token;
+    const authUser = session?.user;
+    if (!accessToken || !authUser?.id) return;
+    if (welcomeTriggeredRef.current.has(authUser.id)) return;
+    welcomeTriggeredRef.current.add(authUser.id);
+
+    const pendingOptIn =
+      typeof explicitOptIn === "boolean" ? explicitOptIn : consumePendingOptIn();
+    const resolvedOptIn =
+      typeof pendingOptIn === "boolean"
+        ? pendingOptIn
+        : typeof authUser.user_metadata?.marketing_opt_in === "boolean"
+        ? authUser.user_metadata.marketing_opt_in
+        : undefined;
+
+    if (typeof resolvedOptIn === "boolean") {
+      setProfile((prev) => ({ ...prev, marketing_opt_in: resolvedOptIn }));
+    }
+
+    try {
+      await fetch("/api/welcome-email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          action: "welcome",
+          fullName: authUser.user_metadata?.full_name || authUser.user_metadata?.name || "",
+          ...(typeof resolvedOptIn === "boolean" ? { marketingOptIn: resolvedOptIn } : {}),
+        }),
+      });
+    } catch {
+      // Never block sign-in if email service is unreachable locally
+    }
+  }, []);
 
   const loadProfile = useCallback(async (authUser) => {
     if (!authUser || !supabase) {
       setProfile(DEFAULT_PROFILE);
-      return;
+      return null;
     }
 
     const fallbackName =
@@ -38,13 +99,17 @@ export function AuthProvider({ children }) {
         full_name: data.full_name || fallbackName,
         preferred_brand: data.preferred_brand || "Finecoat & Prestige",
         auto_save: data.auto_save ?? true,
+        marketing_opt_in: Boolean(data.marketing_opt_in),
       });
-    } else {
-      setProfile({
-        ...DEFAULT_PROFILE,
-        full_name: fallbackName,
-      });
+      return data;
     }
+
+    setProfile({
+      ...DEFAULT_PROFILE,
+      full_name: fallbackName,
+      marketing_opt_in: Boolean(authUser.user_metadata?.marketing_opt_in),
+    });
+    return null;
   }, []);
 
   useEffect(() => {
@@ -54,13 +119,16 @@ export function AuthProvider({ children }) {
 
     let mounted = true;
 
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       if (!mounted) return;
-      const currentUser = data?.session?.user ?? null;
+      const currentSession = data?.session ?? null;
+      const currentUser = currentSession?.user ?? null;
       setUser(currentUser);
-      loadProfile(currentUser).finally(() => {
-        if (mounted) setLoading(false);
-      });
+      const loaded = await loadProfile(currentUser);
+      if (mounted) setLoading(false);
+      if (currentSession && currentUser && !loaded?.welcome_email_sent_at) {
+        triggerWelcomeEmail(currentSession);
+      }
     });
 
     const {
@@ -68,11 +136,20 @@ export function AuthProvider({ children }) {
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       const nextUser = session?.user ?? null;
       setUser(nextUser);
+      let loaded = null;
       if (event !== "PASSWORD_RECOVERY") {
-        await loadProfile(nextUser);
+        loaded = await loadProfile(nextUser);
       }
       if (event === "SIGNED_IN" && nextUser) {
         await syncLocalMatchesToSupabase(nextUser);
+        if (!loaded?.welcome_email_sent_at) {
+          triggerWelcomeEmail(session);
+        } else {
+          const pendingOptIn = consumePendingOptIn();
+          if (typeof pendingOptIn === "boolean") {
+            triggerWelcomeEmail(session, { explicitOptIn: pendingOptIn });
+          }
+        }
       }
     });
 
@@ -80,7 +157,7 @@ export function AuthProvider({ children }) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [loadProfile]);
+  }, [loadProfile, triggerWelcomeEmail]);
 
   const signUp = async ({ email, password, fullName, marketingOptIn = false }) => {
     if (!isSupabaseConfigured || !supabase) {
@@ -88,6 +165,7 @@ export function AuthProvider({ children }) {
         "Supabase isn't connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file."
       );
     }
+    savePendingOptIn(Boolean(marketingOptIn));
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -187,11 +265,14 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const signInWithProvider = async (provider) => {
+  const signInWithProvider = async (provider, { marketingOptIn } = {}) => {
     if (!isSupabaseConfigured || !supabase) {
       throw new Error(
         "Supabase isn't connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file."
       );
+    }
+    if (typeof marketingOptIn === "boolean") {
+      savePendingOptIn(marketingOptIn);
     }
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
@@ -219,8 +300,32 @@ export function AuthProvider({ children }) {
         full_name: next.full_name,
         preferred_brand: next.preferred_brand,
         auto_save: next.auto_save,
+        marketing_opt_in: Boolean(next.marketing_opt_in),
         updated_at: new Date().toISOString(),
       });
+
+      if (typeof updates.marketing_opt_in === "boolean") {
+        try {
+          const { data } = await supabase.auth.getSession();
+          const accessToken = data?.session?.access_token;
+          if (accessToken) {
+            fetch("/api/welcome-email", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${accessToken}`,
+              },
+              body: JSON.stringify({
+                action: "sync_preferences",
+                fullName: next.full_name,
+                marketingOptIn: Boolean(updates.marketing_opt_in),
+              }),
+            }).catch(() => {});
+          }
+        } catch {
+          // ignore sync errors
+        }
+      }
     }
   };
 
