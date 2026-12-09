@@ -24,32 +24,32 @@ export default function LandingNav({ onJumpTo }) {
   return (
     <header
       data-testid="landing-nav"
-      className="sticky top-0 z-40 w-full bg-bg/88 backdrop-blur-md border-b border-border/80 pt-[env(safe-area-inset-top)]"
+      className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-border shadow-[0_2px_14px_rgba(23,22,21,0.05)] pt-[env(safe-area-inset-top)]"
     >
       <nav
         aria-label="Landing Navigation"
-        className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-[68px] flex items-center justify-between gap-4"
+        className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-15 sm:h-[70px] flex items-center justify-between gap-4"
       >
         {/* Left: Brand Lockup */}
         <div className="-ml-1 shrink-0">
           <BrandLockup onClick={() => onJumpTo?.("landing-top")} />
         </div>
 
-        {/* Center: Minimal editorial text navigation */}
+        {/* Center: Crisp high-contrast ink navigation links */}
         <div className="hidden md:flex items-center gap-7 lg:gap-9">
           {navItems.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => onJumpTo?.(item.id)}
-              className="relative py-1 font-heading text-[13.5px] font-medium text-text-muted hover:text-text transition-colors cursor-pointer after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[1.5px] after:w-0 after:bg-primary hover:after:w-full after:transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 rounded-sm"
+              className="relative py-1 font-heading text-[13.5px] font-semibold text-text hover:text-primary transition-colors cursor-pointer after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[2px] after:w-0 after:bg-primary hover:after:w-full after:transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 rounded-sm"
             >
               {item.label}
             </button>
           ))}
         </div>
 
-        {/* Right: Clean text auth link + crisp architectural CTA */}
+        {/* Right: High-contrast Sign in + Primary CTA */}
         <div className="flex items-center gap-3 sm:gap-5 shrink-0">
           {user ? (
             <button
@@ -67,7 +67,7 @@ export default function LandingNav({ onJumpTo }) {
             <button
               type="button"
               onClick={() => navigate("/auth")}
-              className="font-heading text-xs sm:text-[13.5px] font-semibold text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 rounded-md px-1 py-1"
+              className="font-heading text-xs sm:text-[13.5px] font-semibold text-text hover:text-primary transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 rounded-md px-1.5 py-1"
             >
               Sign in
             </button>
@@ -76,7 +76,7 @@ export default function LandingNav({ onJumpTo }) {
           <button
             type="button"
             onClick={handleStartStudio}
-            className="h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl bg-text hover:bg-primary text-white font-heading text-xs sm:text-[13px] font-semibold flex items-center gap-1.5 transition-colors active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
+            className="h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl btn-terracotta text-white font-heading text-xs sm:text-[13px] font-semibold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
           >
             <span>Open Studio</span>
             <ArrowRight size={14} strokeWidth={2.25} className="shrink-0" />
