@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, User } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { BrandLockup } from "../Navbar";
 import { useAuth } from "../../context/AuthContext";
 import { useQuiz } from "../../context/QuizContext";
@@ -15,43 +15,49 @@ export default function LandingNav({ onJumpTo }) {
   };
 
   const navItems = [
-    { id: "catalog-demo", label: "Catalog Demo" },
+    { id: "catalog-demo", label: "Catalog" },
     { id: "ai-demo", label: "Matchi AI" },
     { id: "features", label: "Features" },
   ];
 
   return (
-    <header className="sticky top-0 z-40 px-3.5 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4 pb-2">
+    <header
+      data-testid="landing-nav"
+      className="sticky top-0 z-40 w-full bg-bg/88 backdrop-blur-md border-b border-border/80 pt-[env(safe-area-inset-top)]"
+    >
       <nav
         aria-label="Landing Navigation"
-        className="max-w-6xl mx-auto liquid-glass-nav rounded-full px-2.5 sm:px-4 py-1.5 sm:py-2 flex items-center justify-between gap-2"
+        className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-[68px] flex items-center justify-between gap-4"
       >
-        <div className="pl-1">
+        {/* Left: Brand Lockup */}
+        <div className="-ml-1 shrink-0">
           <BrandLockup onClick={() => onJumpTo?.("landing-top")} />
         </div>
 
-        <div className="hidden md:flex items-center gap-1">
+        {/* Center: Minimal editorial text navigation */}
+        <div className="hidden md:flex items-center gap-7 lg:gap-9">
           {navItems.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => onJumpTo?.(item.id)}
-              className="px-3.5 py-2 rounded-full font-heading text-xs lg:text-[13.5px] font-semibold text-text-muted hover:text-text hover:bg-white/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
+              className="relative py-1 font-heading text-[13.5px] font-medium text-text-muted hover:text-text transition-colors cursor-pointer after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[1.5px] after:w-0 after:bg-primary hover:after:w-full after:transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 rounded-sm"
             >
               {item.label}
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* Right: Clean text auth link + crisp architectural CTA */}
+        <div className="flex items-center gap-3 sm:gap-5 shrink-0">
           {user ? (
             <button
               type="button"
               onClick={() => navigate("/saved")}
               aria-label="Open saved palettes"
-              className="h-9 px-3 rounded-full liquid-glass-orb flex items-center gap-2 font-heading text-xs font-semibold text-text hover:scale-[1.02] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
+              className="inline-flex items-center gap-2 font-heading text-xs sm:text-[13.5px] font-semibold text-text hover:text-primary transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 rounded-md"
             >
-              <span className="w-6 h-6 rounded-full bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num font-extrabold text-[10px] flex items-center justify-center">
+              <span className="w-6 h-6 rounded-lg bg-secondary text-white font-num font-bold text-[10px] flex items-center justify-center">
                 {initials}
               </span>
               <span className="hidden sm:inline">My Studio</span>
@@ -60,20 +66,19 @@ export default function LandingNav({ onJumpTo }) {
             <button
               type="button"
               onClick={() => navigate("/auth")}
-              className="h-9 px-2.5 sm:px-3.5 rounded-full liquid-glass-orb flex items-center gap-1.5 font-heading text-xs font-semibold text-text hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 whitespace-nowrap shrink-0"
+              className="font-heading text-xs sm:text-[13.5px] font-semibold text-text-muted hover:text-text transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 rounded-md px-1 py-1"
             >
-              <User size={14} strokeWidth={2} className="shrink-0" />
-              <span>Sign In</span>
+              Sign in
             </button>
           )}
 
           <button
             type="button"
             onClick={handleStartStudio}
-            className="h-9 px-3 sm:px-4 rounded-full btn-terracotta text-white font-button text-[10px] sm:text-[11px] font-bold tracking-[0.06em] uppercase flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
+            className="h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl bg-text hover:bg-primary text-white font-heading text-xs sm:text-[13px] font-semibold flex items-center gap-1.5 transition-colors active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
           >
-            <span>Start Free</span>
-            <ArrowRight size={13} strokeWidth={2.5} className="shrink-0" />
+            <span>Open Studio</span>
+            <ArrowRight size={14} strokeWidth={2.25} className="shrink-0" />
           </button>
         </div>
       </nav>
