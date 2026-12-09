@@ -34,30 +34,30 @@ import { shareOrDownloadResultImage } from "../utils/generateResultCardImage";
 
 const INTERIOR_FAMILIES = [
   { id: "all", label: "All" },
-  { id: "white", label: "Whites" },
-  { id: "cream", label: "Creams" },
-  { id: "beige", label: "Beiges" },
-  { id: "blue", label: "Blues" },
-  { id: "green", label: "Greens" },
-  { id: "orange", label: "Oranges" },
-  { id: "brown", label: "Earthy" },
-  { id: "yellow", label: "Yellows" },
-  { id: "pink", label: "Pinks" },
-  { id: "purple", label: "Purples" },
-  { id: "red", label: "Reds" },
-  { id: "grey", label: "Greys & Black" },
+  { id: "white", label: "Whites", dot: "#F5F2EA" },
+  { id: "cream", label: "Creams", dot: "#EAD8A4" },
+  { id: "beige", label: "Beiges", dot: "#D7C2A3" },
+  { id: "blue", label: "Blues", dot: "#71B5B8" },
+  { id: "green", label: "Greens", dot: "#5B8E6D" },
+  { id: "orange", label: "Oranges", dot: "#D86924" },
+  { id: "brown", label: "Earthy", dot: "#7C5E47" },
+  { id: "yellow", label: "Yellows", dot: "#F2DA57" },
+  { id: "pink", label: "Pinks", dot: "#E39B9B" },
+  { id: "purple", label: "Purples", dot: "#B8A5C7" },
+  { id: "red", label: "Reds", dot: "#A9382E" },
+  { id: "grey", label: "Greys & Black", dot: "#4A4F55" },
 ];
 
 const EXTERIOR_FAMILIES = [
   { id: "all", label: "All" },
-  { id: "white", label: "Whites" },
-  { id: "cream", label: "Creams" },
-  { id: "beige", label: "Sand & Beige" },
-  { id: "orange", label: "Terracotta" },
-  { id: "green", label: "Greens" },
-  { id: "red", label: "Reds" },
-  { id: "brown", label: "Browns" },
-  { id: "grey", label: "Greys & Black" },
+  { id: "white", label: "Whites", dot: "#F5F2EA" },
+  { id: "cream", label: "Creams", dot: "#DEC6AB" },
+  { id: "beige", label: "Sand & Beige", dot: "#C7AE91" },
+  { id: "orange", label: "Terracotta", dot: "#C66B3D" },
+  { id: "green", label: "Greens", dot: "#3A6351" },
+  { id: "red", label: "Reds", dot: "#8F392D" },
+  { id: "brown", label: "Browns", dot: "#70533F" },
+  { id: "grey", label: "Greys & Black", dot: "#5E6367" },
 ];
 
 const INTERIOR_FINISHES = ["Emulsion", "Satin", "Gloss"];
@@ -581,78 +581,74 @@ export default function Catalog() {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1.5 md:pt-6 pb-8 scrollbar-none">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-2 md:pt-4 pb-8 scrollbar-none">
         <div className="max-w-6xl mx-auto w-full">
-          {/* Header Row + Interior/Exterior Chart Toggle */}
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-5">
-            <div>
-              <p className="font-button text-[9.5px] lg:text-[10.5px] font-bold tracking-[0.09em] uppercase text-text-soft mb-1">
-                FINECOAT &amp; PRESTIGE WALK-IN CATALOG
-              </p>
-              <h1 className="font-title text-[26px] md:text-[34px] lg:text-[40px] font-black text-text leading-[1.1] tracking-tight">
-                Pick <span className="font-brand font-extrabold text-primary">one shade</span> &amp; buy
-              </h1>
-              <p className="font-body text-[13.5px] lg:text-[15px] text-text-muted mt-1 max-w-xl">
-                Browse all {emulsionColors.length + texcoatColors.length} verified walk-in paint codes, preview 1 color across your room or house, and take the shop code straight to any dealer.
-              </p>
-            </div>
+          <h1 className="sr-only">Paint Catalog</h1>
 
-            <div
-              data-testid="catalog-mode-toggle"
-              className="inline-flex items-center p-1 rounded-full bg-white/85 border border-border/80 shadow-xs w-fit shrink-0"
-            >
-              <button
-                type="button"
-                aria-pressed={mode === "interior"}
-                onClick={() => handleSwitchMode("interior")}
-                className={`px-3.5 py-1.5 rounded-full font-heading text-xs lg:text-[13px] font-semibold transition-all cursor-pointer ${
-                  mode === "interior" ? "bg-text text-white shadow-xs" : "text-text-muted hover:text-text"
-                }`}
+          {/* Top Bar: Search FIRST + Interior / Exterior Switch */}
+          <div className="space-y-2.5 mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <label
+                data-testid="catalog-search-bar"
+                className="flex-1 flex items-center gap-2.5 bg-white/95 backdrop-blur-md border border-border/85 focus-within:border-primary rounded-full px-4 py-2.5 shadow-xs transition-all"
               >
-                Interior ({emulsionColors.length})
-              </button>
-              <button
-                type="button"
-                aria-pressed={mode === "exterior"}
-                onClick={() => handleSwitchMode("exterior")}
-                className={`px-3.5 py-1.5 rounded-full font-heading text-xs lg:text-[13px] font-semibold transition-all cursor-pointer ${
-                  mode === "exterior" ? "bg-text text-white shadow-xs" : "text-text-muted hover:text-text"
-                }`}
-              >
-                Exterior Texcoat ({texcoatColors.length})
-              </button>
-            </div>
-          </div>
+                <Search size={16} className="text-text-soft shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label="Search paint catalog by name or code"
+                  placeholder={
+                    isExterior
+                      ? "Search Texcoat shade or code (e.g. Magnolia, 17-16)..."
+                      : "Search shade or code (e.g. Warm White, 3033, BB)..."
+                  }
+                  className="w-full bg-transparent text-[16px] sm:text-sm font-body text-text placeholder:text-text-soft focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                    className="text-text-soft hover:text-text cursor-pointer"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </label>
 
-          {/* Search & Color Family Filters */}
-          <div className="space-y-3 mb-5">
-            <label className="max-w-md flex items-center gap-2.5 bg-white/92 backdrop-blur-md border border-border/80 focus-within:border-primary rounded-full px-4 py-2.5 shadow-xs transition-all">
-              <Search size={16} className="text-text-soft shrink-0" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Search paint catalog by name or code"
-                placeholder={
-                  isExterior
-                    ? "Search name or code (e.g. Magnolia, 17-16, Rock Grey)..."
-                    : "Search name or code (e.g. Warm White, 1027, 7082)..."
-                }
-                className="w-full bg-transparent text-[16px] sm:text-sm font-body text-text placeholder:text-text-soft focus:outline-none"
-              />
-              {searchQuery && (
+              <div
+                data-testid="catalog-mode-toggle"
+                className="inline-flex items-center p-1 rounded-full bg-white/90 border border-border/80 shadow-xs w-fit shrink-0"
+              >
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear search"
-                  className="text-text-soft hover:text-text cursor-pointer"
+                  aria-pressed={mode === "interior"}
+                  onClick={() => handleSwitchMode("interior")}
+                  className={`px-3.5 py-1.5 rounded-full font-heading text-xs lg:text-[13px] font-semibold transition-all cursor-pointer ${
+                    mode === "interior" ? "bg-text text-white shadow-xs" : "text-text-muted hover:text-text"
+                  }`}
                 >
-                  <X size={15} />
+                  Interior ({emulsionColors.length})
                 </button>
-              )}
-            </label>
+                <button
+                  type="button"
+                  aria-pressed={mode === "exterior"}
+                  onClick={() => handleSwitchMode("exterior")}
+                  className={`px-3.5 py-1.5 rounded-full font-heading text-xs lg:text-[13px] font-semibold transition-all cursor-pointer ${
+                    mode === "exterior" ? "bg-text text-white shadow-xs" : "text-text-muted hover:text-text"
+                  }`}
+                >
+                  Exterior Texcoat ({texcoatColors.length})
+                </button>
+              </div>
+            </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            {/* Single-row horizontal scrollable color family strip */}
+            <div
+              data-testid="catalog-family-strip"
+              className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5 -mx-1 px-1"
+            >
               {families.map((fam) => {
                 const active = !searchQuery.trim() && family === fam.id;
                 return (
@@ -664,13 +660,21 @@ export default function Catalog() {
                       setSearchQuery("");
                       setFamily(fam.id);
                     }}
-                    className={`px-3 py-1.5 rounded-full font-heading text-xs font-semibold transition-all cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-heading text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                       active
                         ? "bg-primary text-white shadow-xs"
-                        : "bg-white/80 border border-border/75 text-text-muted hover:text-text hover:bg-white"
+                        : "bg-white/85 border border-border/75 text-text-muted hover:text-text hover:bg-white"
                     }`}
                   >
-                    {fam.label}
+                    {fam.dot && (
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full shrink-0 border ${
+                          active ? "border-white/55" : "border-black/15"
+                        }`}
+                        style={{ backgroundColor: fam.dot }}
+                      />
+                    )}
+                    <span>{fam.label}</span>
                   </button>
                 );
               })}
