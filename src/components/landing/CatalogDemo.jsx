@@ -134,31 +134,84 @@ export default function CatalogDemo() {
     <section
       id="catalog-demo"
       data-testid="landing-catalog-demo"
-      className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 border-t border-border/70"
+      className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20"
     >
       <div className="max-w-6xl mx-auto">
-        {/* Section heading */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7 sm:mb-9">
+        {/* Crisp editorial header with Teak-style highlighted keyword */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-9">
           <div>
-            <p className="font-button text-[10px] sm:text-[11px] font-bold tracking-[0.12em] uppercase text-primary mb-2">
-              TRY THE COLOR CATALOG
+            <p className="font-num text-[11px] font-bold tracking-[0.12em] uppercase text-primary mb-2">
+              01 · LIVE COLOR CATALOG
             </p>
-            <h2 className="font-title text-[28px] sm:text-[36px] lg:text-[42px] font-black leading-[1.08] tracking-tight text-text">
-              Tap any shade. See it on your walls.
+            <h2 className="font-display text-[28px] sm:text-[38px] lg:text-[44px] font-extrabold leading-[1.06] tracking-[-0.035em] text-text">
+              Tap any shade. See it on{" "}
+              <span className="inline-block px-2 py-0.5 rounded-lg bg-[#F0E3C1] text-text">
+                real walls.
+              </span>
             </h2>
           </div>
-          <p className="font-body text-sm sm:text-[15px] text-text-muted max-w-[420px]">
-            Switch between interior Emulsion, wipeable Satin, exterior Texcoat,
-            and Gloss doors &amp; windows — all using real Nigerian chart codes.
+          <p className="font-body text-sm sm:text-[15px] text-text-muted max-w-[390px]">
+            Test interior Emulsion, wipeable Satin, exterior Texcoat, and
+            trim-only Gloss across verified Nigerian paint codes.
           </p>
         </div>
 
-        {/* Interactive 2-column studio */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* Left: Finish tabs + Swatch grid */}
-          <div className="lg:col-span-6 atelier-card rounded-[26px] p-4 sm:p-5 lg:p-6">
+        {/* Mobile-first: Preview ON TOP, thumb-scrollable swatches directly beneath; Desktop: 12-col split */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
+          {/* Preview Column (order-1 on mobile so tapping swatches shows instant feedback in same viewport) */}
+          <div className="order-1 lg:order-2 lg:col-span-7 flex flex-col gap-3">
+            {selectedShade && (
+              <>
+                <RoomPreviewDiagram
+                  primary={selectedShade}
+                  isExterior={activeFinish.isExterior}
+                  paintType={activeFinish.label}
+                  singleColor={activeFinish.singleColor}
+                  showCeiling={
+                    !activeFinish.isExterior && activeFinish.key !== "gloss"
+                  }
+                />
+
+                {/* Compact Obsidian Walk-In Code Bar */}
+                <div
+                  data-testid="catalog-demo-selected-card"
+                  className="rounded-2xl bg-text text-white px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-white/25 shrink-0"
+                      style={{ backgroundColor: selectedShade.hex }}
+                    />
+                    <div className="min-w-0">
+                      <div className="font-num text-[9.5px] sm:text-[10px] font-bold tracking-[0.1em] uppercase text-[#F2A66B]">
+                        {activeFinish.label} · {activeFinish.tinSize}
+                      </div>
+                      <div className="font-display text-[15px] sm:text-lg font-extrabold tracking-tight text-white truncate">
+                        {selectedShade.name}
+                      </div>
+                      <div className="font-num text-[11px] sm:text-xs text-white/70 truncate">
+                        Code {selectedShade.code} ·{" "}
+                        {getBrightnessLabel(selectedShade.lrv).tag}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate("/catalog")}
+                    className="px-3.5 py-2 rounded-full bg-white/12 hover:bg-white/20 border border-white/15 font-display text-xs font-semibold tracking-normal text-white transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  >
+                    Open Catalog
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Controls Column: Finish pills + mobile horizontal rail / desktop 3x4 grid */}
+          <div className="order-2 lg:order-1 lg:col-span-5 bg-white rounded-[24px] border border-border p-4 sm:p-5">
             <div
-              className="flex flex-wrap items-center gap-1.5 mb-4"
+              className="grid grid-cols-4 gap-1 p-1 rounded-full bg-bg border border-border/80 mb-4"
               role="tablist"
               aria-label="Paint finish"
             >
@@ -172,10 +225,10 @@ export default function CatalogDemo() {
                     aria-selected={active}
                     data-testid={`catalog-demo-finish-${f.key}`}
                     onClick={() => setFinishKey(f.key)}
-                    className={`px-3.5 py-1.5 rounded-full font-heading text-xs font-semibold transition-all cursor-pointer ${
+                    className={`py-1.5 px-2 rounded-full font-display text-xs font-semibold tracking-normal transition-all cursor-pointer truncate ${
                       active
-                        ? "bg-text text-white shadow-sm"
-                        : "bg-surface-alt/90 text-text-muted hover:text-text"
+                        ? "bg-text text-white shadow-xs"
+                        : "text-text-muted hover:text-text"
                     }`}
                   >
                     {f.label}
@@ -184,7 +237,8 @@ export default function CatalogDemo() {
               })}
             </div>
 
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+            {/* Horizontal thumb rail on mobile (<sm), crisp grid on sm+ */}
+            <div className="flex sm:grid sm:grid-cols-4 lg:grid-cols-3 gap-2.5 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 scrollbar-none">
               {swatches.map((shade) => {
                 const isSelected = shade.id === selectedShade?.id;
                 const light = isLightHex(shade.hex);
@@ -195,14 +249,14 @@ export default function CatalogDemo() {
                     data-testid={`catalog-demo-swatch-${shade.id}`}
                     aria-pressed={isSelected}
                     onClick={() => handleSelectShade(shade.id)}
-                    className={`group rounded-2xl p-1.5 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                    className={`shrink-0 w-[92px] sm:w-auto rounded-2xl p-1.5 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
                       isSelected
-                        ? "atelier-card-selected"
-                        : "bg-bg/70 hover:bg-white border border-border/70"
+                        ? "bg-white border-[1.5px] border-text shadow-sm"
+                        : "bg-bg/70 hover:bg-bg border border-border/80"
                     }`}
                   >
                     <div
-                      className="h-14 sm:h-16 rounded-xl border border-black/[0.08] relative flex items-start justify-end p-1.5"
+                      className="h-12 sm:h-14 rounded-xl border border-black/[0.08] relative flex items-start justify-end p-1.5"
                       style={{ backgroundColor: shade.hex }}
                     >
                       {isSelected && (
@@ -213,12 +267,12 @@ export default function CatalogDemo() {
                               : "bg-white text-text"
                           }`}
                         >
-                          <Check size={12} strokeWidth={3} />
+                          <Check size={11} strokeWidth={3} />
                         </span>
                       )}
                     </div>
                     <div className="px-1 pt-1.5 pb-0.5">
-                      <div className="font-heading text-[11.5px] font-semibold text-text truncate">
+                      <div className="font-display text-[11.5px] font-bold tracking-normal text-text truncate">
                         {shade.name}
                       </div>
                       <div className="font-num text-[10.5px] font-semibold text-text-muted truncate">
@@ -230,67 +284,20 @@ export default function CatalogDemo() {
               })}
             </div>
 
-            <div className="mt-5 pt-4 border-t border-border/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="mt-4 pt-3.5 border-t border-border flex items-center justify-between gap-3">
               <span className="font-body text-xs text-text-muted">
-                Showing 12 of 70 verified Finecoat &amp; Prestige shades
+                12 of 70 verified shades
               </span>
               <button
                 type="button"
                 onClick={() => navigate("/catalog")}
                 data-testid="catalog-demo-open-full"
-                className="inline-flex items-center gap-1.5 font-heading text-xs sm:text-sm font-semibold text-primary hover:text-primary-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 font-display text-xs sm:text-[13px] font-bold tracking-normal text-primary hover:text-primary-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <span>Open Full 70-Shade Catalog</span>
+                <span>Browse all 70</span>
                 <ArrowRight size={14} className="shrink-0" />
               </button>
             </div>
-          </div>
-
-          {/* Right: Live Preview + Verified Code Card */}
-          <div className="lg:col-span-6 flex flex-col gap-3.5">
-            {selectedShade && (
-              <>
-                <RoomPreviewDiagram
-                  primary={selectedShade}
-                  isExterior={activeFinish.isExterior}
-                  paintType={activeFinish.label}
-                  singleColor={activeFinish.singleColor}
-                  showCeiling={!activeFinish.isExterior && activeFinish.key !== "gloss"}
-                />
-
-                <div
-                  data-testid="catalog-demo-selected-card"
-                  className="rounded-[22px] bg-gradient-to-br from-[#221F1D] to-[#141210] text-white p-4 sm:p-5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span
-                      className="w-12 h-12 rounded-2xl border-2 border-white/25 shrink-0"
-                      style={{ backgroundColor: selectedShade.hex }}
-                    />
-                    <div className="min-w-0">
-                      <div className="font-button text-[9px] font-bold tracking-[0.11em] uppercase text-[#F2A66B]">
-                        {activeFinish.label} · {activeFinish.tinSize}
-                      </div>
-                      <div className="font-title text-lg font-extrabold text-white truncate">
-                        {selectedShade.name}
-                      </div>
-                      <div className="font-num text-xs text-white/75">
-                        Code {selectedShade.code} ·{" "}
-                        {getBrightnessLabel(selectedShade.lrv).tag}
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate("/catalog")}
-                    className="px-4 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 font-heading text-xs font-semibold text-white transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-                  >
-                    Inspect in Catalog
-                  </button>
-                </div>
-              </>
-            )}
           </div>
         </div>
       </div>

@@ -22,11 +22,7 @@ export default function Landing() {
       data-testid="landing-page"
       className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scroll-smooth bg-bg relative"
     >
-      {/* Subtle Earthen Digital Atelier ambient blooms */}
-      <div className="ambient-bloom-warm" />
-      <div className="ambient-bloom-sage" />
-
-      <div className="relative z-10 flex flex-col min-h-full">
+      <div className="flex flex-col min-h-full">
         <LandingNav onJumpTo={handleJumpTo} />
 
         <LandingHero onJumpTo={handleJumpTo} />

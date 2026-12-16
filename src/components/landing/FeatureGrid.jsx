@@ -1,54 +1,24 @@
-import {
-  Compass,
-  SwatchBook,
-  Camera,
-  Home,
-  Share2,
-  Cloud,
-} from "lucide-react";
-
-const FEATURES = [
+const PILLARS = [
   {
-    icon: Compass,
-    tone: "primary",
-    title: "6-Step Room Studio",
+    number: "01",
+    accent: "#B24A03",
+    title: "60-Second Room Studio",
     description:
-      "Answer six quick questions about your room, light, tiles, and concerns for a tailored palette in under a minute.",
+      "Answer six quick questions about your room, daylight, floor tiles, and finish rules — our engine builds a tailored palette automatically.",
   },
   {
-    icon: SwatchBook,
-    tone: "secondary",
-    title: "70 Verified Nigerian Shades",
+    number: "02",
+    accent: "#1E4D3B",
+    title: "Chart-Verified Nigerian Codes",
     description:
-      "Every code is pulled from real Finecoat/Shield and Prestige physical charts across Emulsion, Satin, Texcoat, and Gloss.",
+      "70 real Finecoat/Shield and Prestige codes across Emulsion, Satin, Texcoat (4L & 20L), and trim-only Gloss (4L). Zero foreign names you can't buy locally.",
   },
   {
-    icon: Camera,
-    tone: "primary",
-    title: "Matchi AI Photo Match",
+    number: "03",
+    accent: "#E88D01",
+    title: "Shareable Walk-In Paint Slip",
     description:
-      "Snap or upload a photo of your space and let Matchi recommend harmonious wall, ceiling, and accent pairings.",
-  },
-  {
-    icon: Home,
-    tone: "secondary",
-    title: "Room, House & Trim Models",
-    description:
-      "Preview interior walls, exterior facades, and glossy doors & windows live before paying for a single tin.",
-  },
-  {
-    icon: Share2,
-    tone: "primary",
-    title: "Walk-In Shop Slip",
-    description:
-      "Export a crisp PNG slip or share exact codes and standard tin sizes (4L & 20L) straight to your painter or dealer.",
-  },
-  {
-    icon: Cloud,
-    tone: "secondary",
-    title: "Saved Palettes Sync",
-    description:
-      "Use ColorMatch as a guest or sign in with Google to keep every room's palette synced across your devices.",
+      "Preview interior walls, exterior facades, or gloss doors & windows live, then export a crisp PNG slip or sync palettes to your account.",
   },
 ];
 
@@ -57,49 +27,46 @@ export default function FeatureGrid() {
     <section
       id="features"
       data-testid="landing-features"
-      className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 border-t border-border/70"
+      className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20"
     >
       <div className="max-w-6xl mx-auto">
-        <div className="max-w-[560px] mb-8 sm:mb-10">
-          <p className="font-button text-[10px] sm:text-[11px] font-bold tracking-[0.12em] uppercase text-primary mb-2">
-            BUILT FOR NIGERIAN SPACES
+        <div className="max-w-[540px] mb-8 sm:mb-10">
+          <p className="font-num text-[11px] font-bold tracking-[0.12em] uppercase text-primary mb-2">
+            03 · WHY COLORMATCH NG
           </p>
-          <h2 className="font-title text-[28px] sm:text-[36px] lg:text-[42px] font-black leading-[1.08] tracking-tight text-text mb-3">
-            Everything you need before visiting the paint shop.
+          <h2 className="font-display text-[28px] sm:text-[38px] lg:text-[44px] font-extrabold leading-[1.06] tracking-[-0.035em] text-text">
+            Built for how Nigerians actually buy paint.
           </h2>
-          <p className="font-body text-sm sm:text-[15.5px] text-text-muted leading-relaxed">
-            No foreign paint names you can&apos;t find locally. Just clear codes,
-            honest finishes, and instant previews.
-          </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {FEATURES.map((feature) => {
-            const Icon = feature.icon;
-            const isPrimary = feature.tone === "primary";
-            return (
-              <div
-                key={feature.title}
-                className="atelier-card rounded-[24px] p-5 sm:p-6 flex flex-col"
-              >
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center mb-4 ${
-                    isPrimary
-                      ? "bg-primary-soft text-primary"
-                      : "bg-secondary-light text-secondary"
-                  }`}
-                >
-                  <Icon size={19} strokeWidth={2} />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+          {PILLARS.map((pillar) => (
+            <div
+              key={pillar.number}
+              className="rounded-[24px] bg-white border border-border p-6 sm:p-7 flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-6">
+                  <span className="font-num text-xs font-extrabold tracking-[0.08em] text-text-muted">
+                    {pillar.number}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="w-3 h-3 rounded-[3px]"
+                    style={{ backgroundColor: pillar.accent }}
+                  />
                 </div>
-                <h3 className="font-title text-[16.5px] sm:text-[17.5px] font-extrabold text-text mb-1.5">
-                  {feature.title}
+
+                <h3 className="font-display text-xl sm:text-[22px] font-extrabold tracking-tight text-text mb-2.5 leading-snug">
+                  {pillar.title}
                 </h3>
-                <p className="font-body text-[13.5px] text-text-muted leading-relaxed">
-                  {feature.description}
+
+                <p className="font-body text-sm sm:text-[14.5px] text-text-muted leading-relaxed">
+                  {pillar.description}
                 </p>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       </div>
     </section>

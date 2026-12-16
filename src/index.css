@@ -27,6 +27,7 @@
   --color-text-inverse: #ffffff;
 
   /* Font System */
+  --font-display: "Figtree", "Geist", sans-serif;
   --font-title: "Satoshi", "Bricolage Grotesque", sans-serif;
   --font-brand: "Bricolage Grotesque", "Satoshi", sans-serif;
   --font-num: "Manrope", sans-serif;
@@ -60,6 +61,10 @@
 }
 
 @layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.035em;
+  }
   .font-title {
     font-family: var(--font-title);
     letter-spacing: -0.03em;

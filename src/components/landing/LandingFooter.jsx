@@ -17,85 +17,156 @@ export default function LandingFooter({ onJumpTo }) {
   return (
     <footer
       data-testid="landing-footer"
-      className="border-t border-border bg-white/75 px-4 sm:px-6 lg:px-8 py-10 sm:py-12"
+      className="mt-8 bg-text text-white px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-9"
     >
-      <div className="max-w-5xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-border/80">
-          {/* Left: Brand + single clear line */}
-          <div className="flex flex-col gap-2">
+      <div className="max-w-6xl mx-auto">
+        <div className="grid grid-cols-2 md:grid-cols-12 gap-8 lg:gap-10 pb-10 border-b border-white/12">
+          {/* Brand & origin */}
+          <div className="col-span-2 md:col-span-4 flex flex-col gap-3">
             <div className="-ml-1">
-              <BrandLockup onClick={() => onJumpTo?.("landing-top")} />
+              <BrandLockup light onClick={() => onJumpTo?.("landing-top")} />
             </div>
-            <p className="font-body text-sm text-text-muted max-w-[340px]">
-              Verified Finecoat &amp; Prestige paint codes for Nigerian spaces.
+            <p className="font-body text-sm text-white/70 leading-relaxed max-w-[300px]">
+              Verified Finecoat &amp; Prestige Nigerian paint codes, live wall
+              previews, and Matchi AI guidance.
+            </p>
+            <p className="font-num text-[11px] font-bold tracking-[0.08em] uppercase text-[#F2A66B]">
+              Built in Lagos, Nigeria
             </p>
           </div>
 
-          {/* Right: Clean horizontal nav + subtle Buy Me a Malt link */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-            <nav
-              aria-label="Footer navigation"
-              className="flex flex-wrap items-center gap-x-5 gap-y-2 font-heading text-sm font-medium text-text"
-            >
-              <button
-                type="button"
-                onClick={handleStartStudio}
-                className="hover:text-primary transition-colors cursor-pointer"
-              >
-                Studio
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/catalog")}
-                className="hover:text-primary transition-colors cursor-pointer"
-              >
-                Catalog
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/chat")}
-                className="hover:text-primary transition-colors cursor-pointer"
-              >
-                Matchi AI
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/saved")}
-                className="hover:text-primary transition-colors cursor-pointer"
-              >
-                Saved
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/auth")}
-                className="hover:text-primary transition-colors cursor-pointer"
-              >
-                Sign in
-              </button>
-            </nav>
+          {/* Studio links */}
+          <div className="col-span-1 md:col-span-2">
+            <h3 className="font-num text-[10.5px] font-bold tracking-[0.12em] uppercase text-white/50 mb-4">
+              Studio
+            </h3>
+            <ul className="space-y-2.5 font-display text-sm font-medium tracking-normal text-white/80">
+              <li>
+                <button
+                  type="button"
+                  onClick={handleStartStudio}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  6-Step Studio
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigate("/catalog")}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  70-Shade Catalog
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigate("/chat")}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Matchi AI
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigate("/saved")}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Saved Palettes
+                </button>
+              </li>
+            </ul>
+          </div>
 
+          {/* Account & Page links */}
+          <div className="col-span-1 md:col-span-2">
+            <h3 className="font-num text-[10.5px] font-bold tracking-[0.12em] uppercase text-white/50 mb-4">
+              Account
+            </h3>
+            <ul className="space-y-2.5 font-display text-sm font-medium tracking-normal text-white/80">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigate("/auth")}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Sign In / Sync
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigate("/profile")}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Profile &amp; Settings
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onJumpTo?.("features")}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Features
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onJumpTo?.("faq")}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Common Questions
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Buy Me a Malt Support Card */}
+          <div className="col-span-2 md:col-span-4">
+            <h3 className="font-num text-[10.5px] font-bold tracking-[0.12em] uppercase text-white/50 mb-4">
+              Support the Creator
+            </h3>
             <a
               href={BUY_ME_A_MALT_URL}
               target="_blank"
               rel="noopener noreferrer"
               data-testid="landing-support-link"
-              className="inline-flex items-center gap-2 self-start sm:self-auto px-3.5 py-2 rounded-xl border border-border bg-bg hover:border-primary/45 hover:bg-primary-soft/50 text-text font-heading text-xs font-semibold transition-all group whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              className="rounded-2xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/12 p-4 flex items-center justify-between gap-3 transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A66B]"
             >
-              <MaltIcon
-                size={16}
-                className="transition-transform duration-200 group-hover:-rotate-6"
-              />
-              <span>Buy Me a Malt</span>
-              <ArrowUpRight size={13} className="text-primary" />
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FBEBD9] to-[#F4D5B2] flex items-center justify-center shrink-0">
+                  <MaltIcon
+                    size={21}
+                    className="transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-display text-sm font-bold tracking-normal text-white">
+                    Buy Me a Malt
+                  </div>
+                  <div className="font-body text-xs text-white/65 leading-snug mt-0.5">
+                    Enjoying ColorMatch NG? Treat @ayotheg to a cold malt.
+                  </div>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#F2A66B]/15 text-[#F2A66B] group-hover:bg-primary group-hover:text-white font-display text-xs font-semibold tracking-normal transition-colors shrink-0">
+                <span>Support</span>
+                <ArrowUpRight size={13} />
+              </span>
             </a>
           </div>
         </div>
 
-        {/* Quiet hairline bottom bar */}
-        <div className="pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-text-muted font-body">
-          <p>&copy; {year} ColorMatch NG · Built in Lagos, Nigeria</p>
-          <p className="text-text-soft">
-            Finecoat/Shield &amp; Prestige shade reference
+        {/* Bottom hairline */}
+        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-white/55 font-body">
+          <p>&copy; {year} ColorMatch NG</p>
+          <p>
+            Independent shade reference for Finecoat/Shield &amp; Prestige
+            charts.
           </p>
         </div>
       </div>
