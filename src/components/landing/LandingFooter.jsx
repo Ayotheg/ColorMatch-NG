@@ -30,9 +30,6 @@ export default function LandingFooter({ onJumpTo }) {
               Verified Finecoat &amp; Prestige Nigerian paint codes, live wall
               previews, and Matchi AI guidance.
             </p>
-            <p className="font-num text-[11px] font-bold tracking-[0.08em] uppercase text-[#F2A66B]">
-              Built in Lagos, Nigeria
-            </p>
           </div>
 
           {/* Studio links */}
