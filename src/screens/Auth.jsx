@@ -17,60 +17,60 @@ import {
 import { BrandLockup } from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
 import { useQuiz } from "../context/QuizContext";
-import slideArchway from "../assets/atelier-auth-backdrop.jpg";
+import slideCoastalLiving from "../assets/nigerian-living-room.jpg";
 import slideLivingLounge from "../assets/auth-slide-living-lounge.jpg";
 import slideCourtyard from "../assets/auth-slide-courtyard-villa.jpg";
-import slideStaircase from "../assets/auth-slide-staircase-gallery.jpg";
-import slideCoastalLiving from "../assets/nigerian-living-room.jpg";
 import slideExteriorFacade from "../assets/nigerian-exterior.jpg";
 
 const ARCHITECTURAL_SLIDES = [
   {
-    src: slideArchway,
-    alt: "Lagos architectural terracotta plaster archway",
-    location: "Victoria Island, Lagos",
-    palette: "Warm Terracotta · Honed Travertine",
-    swatches: ["#B24A03", "#D8C8B4", "#1E4D3B"],
+    src: slideCoastalLiving,
+    alt: "Sunlit Lekki living room with Sky Blue feature wall and Warm White walls",
+    location: "Lekki Phase 1, Lagos",
+    collection: "COASTAL INTERIOR PALETTE",
+    swatches: [
+      { name: "Sky Blue", code: "7082", hex: "#71B5B8" },
+      { name: "Warm White", code: "3033", hex: "#F5EED2" },
+      { name: "Forest", code: "0010", hex: "#1E4D3B" },
+    ],
   },
   {
     src: slideLivingLounge,
-    alt: "Ikoyi luxury living lounge with cream limewash and deep forest green alcove",
+    alt: "Ikoyi living lounge with Warm Cream limewash and deep forest green alcove",
     location: "Ikoyi, Lagos",
-    palette: "Warm Cream · Deep Forest Alcove",
-    swatches: ["#EFE5D4", "#1A3327", "#7A5236"],
+    collection: "BOTANICAL LOUNGE PALETTE",
+    swatches: [
+      { name: "National Green", code: "0010", hex: "#1E4D3B" },
+      { name: "Cream", code: "3040", hex: "#EAD8A4" },
+      { name: "Dove Grey", code: "9095", hex: "#727D86" },
+    ],
   },
   {
     src: slideCourtyard,
-    alt: "Abuja sunlit architectural courtyard with sand-beige Texcoat and iroko timber",
+    alt: "Sunlit Abuja courtyard with Magnolia Texcoat and natural timber",
     location: "Maitama, Abuja",
-    palette: "Sandstone Texcoat · Slatted Iroko",
-    swatches: ["#D9C09D", "#9B5628", "#476246"],
-  },
-  {
-    src: slideStaircase,
-    alt: "Sculptural curved ochre plaster staircase atrium with brushed brass handrail",
-    location: "Banana Island, Lagos",
-    palette: "Ochre Clay Plaster · Brushed Brass",
-    swatches: ["#C57D4E", "#8B4E2A", "#C4A366"],
-  },
-  {
-    src: slideCoastalLiving,
-    alt: "Lekki coastal double-height living room with sky blue feature wall",
-    location: "Lekki Phase 1, Lagos",
-    palette: "Coastal Sky Blue · Soft Ivory",
-    swatches: ["#7499B2", "#F4EFE4", "#B89A78"],
+    collection: "COURTYARD TEXCOAT PALETTE",
+    swatches: [
+      { name: "Magnolia", code: "17-01", hex: "#DEC6AB" },
+      { name: "Abuja Brown", code: "17-16", hex: "#BAA48D" },
+      { name: "Casuarina", code: "17-15", hex: "#6E7865" },
+    ],
   },
   {
     src: slideExteriorFacade,
-    alt: "Contemporary Nigerian exterior residence in burnt terracotta and warm sand",
+    alt: "Contemporary Nigerian exterior residence in Off-White and Sand Texcoat",
     location: "Guzape, Abuja",
-    palette: "Burnt Sienna · Warm Sand Texcoat",
-    swatches: ["#B56235", "#E8DEC8", "#5A5A56"],
+    collection: "MODERN FACADE PALETTE",
+    swatches: [
+      { name: "Off-White", code: "17-04", hex: "#F6E5B6" },
+      { name: "Sand", code: "17-03", hex: "#BC7A58" },
+      { name: "Harmattan", code: "17-08", hex: "#71787B" },
+    ],
   },
 ];
 
-const SLIDE_INTERVAL_MS = 5500;
-const STEP_TRANSITION_MS = 160;
+const SLIDE_INTERVAL_MS = 6000;
+const STEP_TRANSITION_MS = 150;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isInvalidCredentialsError(err) {
@@ -109,19 +109,19 @@ function GoogleIcon() {
 function EmailChip({ email, onChangeEmail }) {
   const initial = (email.trim()[0] || "?").toUpperCase();
   return (
-    <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl bg-white/8 border border-white/14 mb-5">
+    <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-bg border border-border mb-4">
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#D96518] to-[#9A3E02] text-white font-num text-xs font-extrabold flex items-center justify-center shrink-0 border border-white/20">
+        <span className="w-7 h-7 rounded-full bg-secondary text-white font-num text-xs font-bold flex items-center justify-center shrink-0">
           {initial}
         </span>
-        <span className="font-body text-xs sm:text-[13px] text-white/90 truncate">
+        <span className="font-body text-xs sm:text-[13px] text-text font-medium truncate">
           {email}
         </span>
       </div>
       <button
         type="button"
         onClick={onChangeEmail}
-        className="font-heading text-xs font-semibold text-[#F2A66B] hover:text-white px-2.5 py-1 rounded-lg hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+        className="font-display text-xs font-semibold tracking-normal text-primary hover:text-primary-hover px-2 py-1 rounded-lg hover:bg-primary-soft/60 transition-colors shrink-0 cursor-pointer"
       >
         Change
       </button>
@@ -190,7 +190,7 @@ function SlideshowImages({ activeSlide }) {
         decoding="async"
         draggable={false}
         data-slide-active={isActive ? "true" : "false"}
-        className={`absolute inset-0 w-full h-full object-cover select-none transform-gpu will-change-[opacity] transition-opacity duration-1000 ease-in-out motion-reduce:transition-none ${
+        className={`absolute inset-0 w-full h-full object-cover select-none transform-gpu will-change-[opacity] transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${
           isActive ? "opacity-100" : "opacity-0"
         }`}
       />
@@ -198,85 +198,61 @@ function SlideshowImages({ activeSlide }) {
   });
 }
 
-function MobileSlideshowBackdrop() {
+function MobileHeaderBanner() {
   const [activeSlide] = useSlideshow(false);
+  const currentSlide = ARCHITECTURAL_SLIDES[activeSlide];
 
   return (
     <div
-      data-testid="mobile-slideshow-backdrop"
-      className="lg:hidden absolute inset-0 overflow-hidden pointer-events-none isolate transform-gpu [contain:layout_paint]"
-      aria-hidden="true"
+      data-testid="mobile-auth-banner"
+      className="lg:hidden mx-5 h-[138px] sm:h-[164px] rounded-2xl overflow-hidden relative border border-border/80 bg-secondary-light shrink-0 isolate"
     >
       <SlideshowImages activeSlide={activeSlide} />
 
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(16,13,11,0.50) 0%, rgba(16,13,11,0.32) 28%, rgba(16,13,11,0.58) 56%, rgba(14,11,9,0.90) 100%)",
-        }}
-      />
+      {/* Tiny crisp frosted-white 3-chip badge in corner — zero text over image */}
+      <div className="absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white/92 backdrop-blur-md border border-white shadow-sm">
+        {currentSlide.swatches.map((swatch) => (
+          <div key={swatch.code} className="flex flex-col items-center">
+            <span
+              className="w-6 h-5 rounded-md border border-black/10"
+              style={{ backgroundColor: swatch.hex }}
+            />
+            <span className="font-num text-[8.5px] font-bold text-text mt-0.5 leading-none">
+              {swatch.code}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
-function DesktopSlideshowPanel() {
+function DesktopShowcasePanel() {
   const [activeSlide, setActiveSlide] = useSlideshow(true);
   const currentSlide = ARCHITECTURAL_SLIDES[activeSlide];
 
   return (
     <div
       data-testid="desktop-slideshow-panel"
-      className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative h-full min-h-0 bg-[#14110F] border-l border-white/10 overflow-hidden isolate"
+      className="hidden lg:flex lg:col-span-7 h-full min-h-0 p-3.5 xl:p-4 bg-white"
     >
-      {/* 6-Scene pure-opacity crossfade filling the entire right side straight */}
-      <div
-        className="absolute inset-0 overflow-hidden pointer-events-none transform-gpu [contain:layout_paint]"
-        aria-hidden="true"
-      >
+      <div className="relative w-full h-full rounded-[26px] overflow-hidden border border-border/70 bg-secondary-light isolate">
         <SlideshowImages activeSlide={activeSlide} />
 
+        {/* Subtle bottom-left frosted white Palette Card (no heavy dark gradient wash) */}
         <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(16,13,11,0.18) 0%, rgba(16,13,11,0.06) 45%, rgba(16,13,11,0.8) 100%)",
-          }}
-        />
-      </div>
-
-      {/* Top Floating Location + Swatch Proof Pill (strictly single-line fixed height) */}
-      <div
-        data-testid="desktop-slide-pill"
-        className="absolute top-8 left-8 max-w-[calc(100%-4rem)] h-9 inline-flex items-center gap-2.5 pl-2.5 pr-4 rounded-full bg-[#14110F]/55 backdrop-blur-xl border border-white/22 shadow-xl transform-gpu"
-      >
-        <div className="flex items-center shrink-0">
-          {currentSlide.swatches.map((hex, i) => (
-            <span
-              key={hex}
-              className={`w-5 h-5 rounded-full border-[1.5px] border-white ${
-                i > 0 ? "-ml-1.5" : ""
-              }`}
-              style={{ backgroundColor: hex }}
-            />
-          ))}
-        </div>
-        <span className="font-num text-xs font-bold text-white/95 whitespace-nowrap truncate">
-          {currentSlide.location} · <span className="text-[#F2A66B]">{currentSlide.palette}</span>
-        </span>
-      </div>
-
-      {/* Bottom Editorial Quote Card + Interactive Slide Indicators */}
-      <div className="absolute bottom-8 left-8 right-8 p-6 rounded-[24px] bg-[#14110F]/55 backdrop-blur-2xl border border-white/18 transform-gpu">
-        <div className="flex items-center justify-between gap-3 mb-2">
-          <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-[#F2A66B]">
-            THE EARTHEN DIGITAL ATELIER
-          </p>
-          <div className="flex items-center gap-2">
-            <span className="font-num text-[11px] font-bold text-white/65">
-              0{activeSlide + 1} / 0{ARCHITECTURAL_SLIDES.length}
+          data-testid="desktop-palette-card"
+          className="absolute bottom-6 left-6 max-w-[330px] rounded-2xl bg-white/92 backdrop-blur-xl border border-white/90 p-4 shadow-[0_14px_38px_rgba(23,22,21,0.14)]"
+        >
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <span className="font-num text-[9.5px] font-bold tracking-[0.1em] uppercase text-text-muted">
+              {currentSlide.collection}
             </span>
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Architectural showcase scenes">
+            <div
+              className="flex items-center gap-1.5"
+              role="tablist"
+              aria-label="Room palette showcase"
+            >
               {ARCHITECTURAL_SLIDES.map((slide, idx) => (
                 <button
                   key={slide.location}
@@ -287,20 +263,36 @@ function DesktopSlideshowPanel() {
                   onClick={() => setActiveSlide(idx)}
                   className={`h-1.5 rounded-full transition-[width,background-color] duration-300 cursor-pointer ${
                     idx === activeSlide
-                      ? "w-6 bg-[#F29B56]"
-                      : "w-1.5 bg-white/35 hover:bg-white/70"
+                      ? "w-5 bg-text"
+                      : "w-1.5 bg-text/25 hover:bg-text/50"
                   }`}
                 />
               ))}
             </div>
           </div>
+
+          <div className="grid grid-cols-3 gap-2.5">
+            {currentSlide.swatches.map((swatch) => (
+              <div
+                key={swatch.code}
+                className="rounded-xl bg-white p-1.5 border border-border/80"
+              >
+                <div
+                  className="h-12 rounded-lg border border-black/[0.08]"
+                  style={{ backgroundColor: swatch.hex }}
+                />
+                <div className="pt-1.5 px-0.5">
+                  <div className="font-display text-[11px] font-bold tracking-normal text-text truncate">
+                    {swatch.name}
+                  </div>
+                  <div className="font-num text-[10px] font-semibold text-text-muted">
+                    {swatch.code}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-        <h2 className="font-title text-2xl xl:text-3xl font-black text-white leading-tight mb-2">
-          Walk into any Nigerian paint shop with exact mixing codes.
-        </h2>
-        <p className="font-body text-sm text-white/75 max-w-lg leading-relaxed">
-          Every color recommendation, ceiling pairing, and shopkeeper slip is stored to your personal studio — ready to revisit or share as an image anytime.
-        </p>
       </div>
     </div>
   );
@@ -479,7 +471,9 @@ export default function Auth() {
       navigate("/saved", { replace: true });
     } catch (err) {
       if (!isInvalidCredentialsError(err)) {
-        setErrorMsg(err?.message || "Unable to sign in right now. Please try again.");
+        setErrorMsg(
+          err?.message || "Unable to sign in right now. Please try again."
+        );
         return;
       }
 
@@ -487,7 +481,6 @@ export default function Auth() {
       const status = await checkEmailStatus(email);
 
       if (status === "none") {
-        // Unregistered email → advance to create step keeping typed email & password
         transitionTo("create", () => {
           resetFeedback();
           setFullName("");
@@ -499,7 +492,6 @@ export default function Auth() {
         setWrongPassword(true);
         setErrorMsg("Wrong password.");
       } else {
-        // RPC unavailable/failed → offer Forgot password? + fallback link to create account
         setWrongPassword(true);
         setShowCreateFallback(true);
         setErrorMsg("Wrong password.");
@@ -523,10 +515,14 @@ export default function Auth() {
         setNewPassword("");
         setConfirmPassword("");
         setOtpVerified(false);
-        setStatusMsg(`We sent a code to ${email}. Enter it below to set a new password.`);
+        setStatusMsg(
+          `We sent a code to ${email}. Enter it below to set a new password.`
+        );
       });
     } catch (err) {
-      setErrorMsg(err?.message || "Could not send a reset code right now. Please try again.");
+      setErrorMsg(
+        err?.message || "Could not send a reset code right now. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -561,7 +557,9 @@ export default function Auth() {
         setStatusMsg(`Check ${email} for a link to confirm your account.`);
       }
     } catch (err) {
-      setErrorMsg(err?.message || "Could not create your account. Please try again.");
+      setErrorMsg(
+        err?.message || "Could not create your account. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -587,7 +585,6 @@ export default function Auth() {
 
     setSubmitting(true);
     try {
-      // Only verify the single-use OTP if recovery session isn't already open
       if (!recoveryOpenRef.current) {
         await verifyRecoveryCode({ email, token: otpCode.trim() });
         recoveryOpenRef.current = true;
@@ -596,7 +593,6 @@ export default function Auth() {
 
       await updatePassword(newPassword);
 
-      // Immediately close temporary recovery session so user signs in cleanly
       recoveryOpenRef.current = false;
       setOtpVerified(false);
       await signOut();
@@ -610,7 +606,10 @@ export default function Auth() {
         setStatusMsg("Password changed. Sign in with your new password.");
       });
     } catch (err) {
-      setErrorMsg(err?.message || "Could not update password. Please check your details and try again.");
+      setErrorMsg(
+        err?.message ||
+          "Could not update password. Please check your details and try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -649,44 +648,32 @@ export default function Auth() {
 
   const passwordStrength =
     password.length >= 10
-      ? { label: "Strong", color: "text-[#5EC79A]" }
+      ? { label: "Strong", color: "text-secondary" }
       : password.length >= 6
-      ? { label: "Good", color: "text-[#F2A66B]" }
+      ? { label: "Good", color: "text-primary" }
       : password.length > 0
-      ? { label: "Short", color: "text-red-300" }
+      ? { label: "Short", color: "text-red-600" }
       : null;
 
   const stepMeta = {
     email: {
-      eyebrow: "",
-      titleBefore: "Step inside the",
-      titleAccent: "Atelier.",
-      subtitle:
-        "Auto-save every AI paint recommendation, room breakdown & shopkeeper slip.",
+      title: "Sign in to ColorMatch",
+      subtitle: "Sync your room palettes and walk-in paint slips across devices.",
     },
     password: {
-      eyebrow: "SIGN IN",
-      titleBefore: "Enter your",
-      titleAccent: "password.",
-      subtitle: "Sign in to unlock your saved palettes & studio mixing slips.",
+      title: "Enter your password",
+      subtitle: "Sign in to open your saved palettes and paint slips.",
     },
     create: {
-      eyebrow: "FREE STUDIO ACCOUNT",
-      titleBefore: "Create your",
-      titleAccent: "Color Vault.",
-      subtitle: "Finish setting up your personal ColorMatch NG studio.",
+      title: "Create your account",
+      subtitle: "Save every match and room preview to your personal studio.",
     },
     reset: {
-      eyebrow: "PASSWORD RECOVERY",
-      titleBefore: "Reset your",
-      titleAccent: "password.",
-      subtitle:
-        "Enter the one-time code from your inbox and choose a new password.",
+      title: "Reset your password",
+      subtitle: "Enter the code from your inbox and choose a new password.",
     },
     help: {
-      eyebrow: "ACCOUNT RECOVERY",
-      titleBefore: "Can’t access your",
-      titleAccent: "email?",
+      title: "Can’t access your email?",
       subtitle: "Here’s how to get back into your ColorMatch NG studio.",
     },
   }[step];
@@ -698,664 +685,652 @@ export default function Auth() {
   )}`;
 
   return (
-    <div className="relative isolate h-full flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-1 bg-[#14110F] overflow-hidden">
-      {/* MOBILE-ONLY FULL-BLEED 6-SCENE ARCHITECTURAL SLIDESHOW BACKDROP */}
-      <MobileSlideshowBackdrop />
-
-      {/* LEFT COLUMN: Spacious Progressive Email-First Auth (Zero Navbar) */}
-      <div className="relative z-20 isolate transform-gpu flex-1 h-full min-h-0 flex flex-col lg:col-span-6 xl:col-span-5 lg:bg-[#14110F] overflow-hidden">
-        {/* Subtle warm atelier glow on desktop left side */}
-        <div
-          className="hidden lg:block absolute -top-28 -left-28 w-96 h-96 rounded-full pointer-events-none"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(217,101,24,0.16) 0%, transparent 70%)",
-          }}
-        />
-
-        {/* Top-Left Corner Brand Mark (separate from the centered login block) */}
-        <div
+    <div
+      data-testid="auth-screen"
+      className="h-full flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 bg-white overflow-hidden"
+    >
+      {/* LEFT / MOBILE COLUMN: Crisp Minimal White Auth Stage */}
+      <div className="flex-1 min-h-0 flex flex-col lg:col-span-5 bg-white overflow-y-auto scrollbar-none">
+        {/* Top Row: BrandLockup + Mobile Skip Pill */}
+        <header
           data-testid="auth-brand-anchor"
-          className="relative z-30 shrink-0 transform-gpu px-5 sm:px-8 lg:px-8 pt-5 sm:pt-7 lg:pt-8"
+          className="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-8 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-7 pb-3 lg:pb-0"
         >
-          <BrandLockup light />
-        </div>
+          <div className="-ml-1">
+            <BrandLockup onClick={() => navigate("/")} />
+          </div>
 
-        <div className="relative z-20 flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col lg:justify-center px-0 lg:px-14 xl:px-18 pt-4 lg:py-8">
-          <div className="w-full lg:max-w-[440px] lg:mx-auto flex-1 lg:flex-initial flex flex-col justify-between lg:justify-center">
-            {/* Editorial Welcome Header — sits over the open slideshow hero on mobile */}
-            <div
-              data-testid="auth-hero-header"
-              className="px-6 sm:px-8 lg:px-1 pt-4 sm:pt-6 lg:pt-0 pb-7 lg:pb-8 shrink-0 transform-gpu"
-            >
-              <div
-                className={`transition-[opacity,transform] duration-150 motion-reduce:transition-none ${
-                  fading ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0"
-                }`}
-              >
-                {stepMeta.eyebrow && (
-                  <p className="font-button text-[10px] lg:text-[11px] font-bold tracking-[0.12em] uppercase text-[#F2A66B] mb-2.5">
-                    {stepMeta.eyebrow}
-                  </p>
-                )}
-                <h1 className="font-title text-[32px] sm:text-[36px] lg:text-[38px] font-black text-white leading-[1.06] tracking-tight [text-shadow:0_2px_16px_rgba(0,0,0,0.45)] lg:[text-shadow:none]">
-                  {stepMeta.titleBefore}{" "}
-                  <span className="font-brand text-[#F29B56]">{stepMeta.titleAccent}</span>
-                </h1>
-                <p className="font-body text-[13.5px] lg:text-[14.5px] text-white/85 lg:text-white/70 mt-3 leading-relaxed max-w-sm [text-shadow:0_1px_10px_rgba(0,0,0,0.4)] lg:[text-shadow:none]">
-                  {stepMeta.subtitle}
-                </p>
-              </div>
+          <button
+            type="button"
+            onClick={handleContinueAsGuest}
+            className="lg:hidden inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-border bg-white hover:bg-bg font-display text-xs font-semibold tracking-normal text-text transition-colors cursor-pointer"
+          >
+            <span>Skip</span>
+            <ArrowRight size={13} />
+          </button>
+        </header>
+
+        {/* Mobile-Only Clean Unobstructed Daylight Room Banner */}
+        <MobileHeaderBanner />
+
+        {/* Form Container — natural height on mobile (no huge empty void), vertically centered on desktop */}
+        <div className="flex-1 flex flex-col justify-start lg:justify-center px-5 sm:px-8 lg:px-12 xl:px-16 pt-5 sm:pt-7 lg:py-8 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+          <div
+            data-testid="auth-sheet"
+            className={`w-full max-w-[390px] mx-auto transition-[opacity,transform] duration-150 motion-reduce:transition-none ${
+              fading ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0"
+            }`}
+          >
+            {/* Clean Title & 1-Line Subtitle */}
+            <div data-testid="auth-hero-header" className="mb-5 sm:mb-6">
+              <h1 className="font-display text-[26px] sm:text-[30px] font-extrabold text-text leading-[1.12] tracking-[-0.03em]">
+                {stepMeta.title}
+              </h1>
+              <p className="font-body text-[14px] sm:text-[14.5px] text-text-muted mt-1.5 leading-relaxed">
+                {stepMeta.subtitle}
+              </p>
             </div>
 
-            {/* Mobile: Full-width curved-top bottom sheet (rounded-t-[36px]) | Desktop: Centered smoked glass card */}
-            <div
-              data-testid="auth-sheet"
-              className="relative z-20 transform-gpu w-full flex-1 lg:flex-initial px-6 sm:px-8 pt-7 pb-[max(2rem,env(safe-area-inset-bottom))] lg:p-8 rounded-t-[36px] rounded-b-none lg:rounded-[30px] bg-gradient-to-b from-[#1B1613]/95 to-[#120F0D] lg:from-[#1C1713]/75 lg:to-[#100E0C]/90 border-t border-white/22 lg:border lg:border-white/18 shadow-[0_-18px_50px_rgba(0,0,0,0.52)] lg:shadow-[inset_0_1.5px_0_rgba(255,255,255,0.24),0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
-            >
-              <div
-                className={`max-w-md mx-auto lg:max-w-none transition-[opacity,transform] duration-150 motion-reduce:transition-none ${
-                  fading ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0"
-                }`}
-              >
-                {/* STEP 1: EMAIL */}
-                {step === "email" && (
-                  <div>
-                    <p className="font-body text-[13px] text-white/65 mb-5 leading-relaxed">
-                      Sign in or create an account with your email.
-                    </p>
+            {/* STEP 1: EMAIL */}
+            {step === "email" && (
+              <div>
+                <button
+                  type="button"
+                  onClick={handleGoogleOAuth}
+                  className="w-full h-11 sm:h-12 rounded-xl bg-white hover:bg-bg border border-border text-text font-display text-[14px] font-semibold tracking-normal flex items-center justify-center gap-2.5 transition-colors active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
+                >
+                  <GoogleIcon />
+                  <span>Continue with Google</span>
+                </button>
 
+                <div className="flex items-center gap-3 my-4 sm:my-5">
+                  <div className="flex-1 h-px bg-border" />
+                  <span className="font-body text-xs text-text-soft">or</span>
+                  <div className="flex-1 h-px bg-border" />
+                </div>
+
+                {errorMsg && (
+                  <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-body flex items-start gap-2">
+                    <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-500" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleEmailSubmit} noValidate className="space-y-3.5">
+                  <div>
+                    <label
+                      htmlFor="auth-email-input"
+                      className="block font-display text-xs font-semibold tracking-normal text-text mb-1.5"
+                    >
+                      Email address
+                    </label>
+                    <div className="flex items-center gap-2.5 h-11 sm:h-12 px-3.5 rounded-xl bg-bg border border-border focus-within:border-text focus-within:bg-white focus-within:ring-2 focus-within:ring-text/10 transition-all">
+                      <Mail size={16} className="text-text-muted shrink-0" />
+                      <input
+                        id="auth-email-input"
+                        type="email"
+                        name="email"
+                        autoComplete="email"
+                        autoFocus
+                        required
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (errorMsg) setErrorMsg("");
+                        }}
+                        placeholder="you@example.com"
+                        className="w-full bg-transparent text-text text-[16px] sm:text-sm font-body placeholder:text-text-soft focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full h-11 sm:h-12 rounded-xl bg-text hover:bg-primary text-white font-display text-[14px] font-semibold tracking-normal flex items-center justify-center gap-2 active:scale-[0.99] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2"
+                  >
+                    <span>Continue</span>
+                    <ArrowRight size={15} />
+                  </button>
+                </form>
+
+                <label className="mt-4 flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    data-testid="auth-announcements-checkbox"
+                    type="checkbox"
+                    checked={marketingOptIn}
+                    onChange={(e) => setMarketingOptIn(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded border-border bg-white accent-primary cursor-pointer shrink-0"
+                  />
+                  <span className="font-body text-xs text-text-muted leading-snug">
+                    Email me new Nigerian paint charts &amp; studio tips (optional)
+                  </span>
+                </label>
+
+                <div className="mt-6 pt-4 border-t border-border/80 flex items-center justify-center gap-3 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleContinueAsGuest}
+                    className="inline-flex items-center gap-1 font-display text-xs font-semibold tracking-normal text-text-muted hover:text-text transition-colors cursor-pointer"
+                  >
+                    <span>Continue as guest</span>
+                    <ArrowRight size={12} />
+                  </button>
+                  <span className="text-border text-xs" aria-hidden="true">
+                    ·
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/catalog")}
+                    className="font-display text-xs font-semibold tracking-normal text-primary hover:text-primary-hover transition-colors cursor-pointer"
+                  >
+                    Browse 70-shade chart
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 2: PASSWORD */}
+            {step === "password" && (
+              <div>
+                <EmailChip email={email} onChangeEmail={handleChangeEmail} />
+
+                {statusMsg && (
+                  <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-secondary-light border border-secondary/20 text-secondary text-xs font-body flex items-start gap-2">
+                    <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-secondary" />
+                    <span>{statusMsg}</span>
+                  </div>
+                )}
+
+                {errorMsg && (
+                  <div className="mb-4 px-3.5 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-body space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2">
+                        <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-500" />
+                        <span>{errorMsg}</span>
+                      </div>
+                      {wrongPassword && (
+                        <button
+                          type="button"
+                          onClick={handleStartReset}
+                          disabled={submitting}
+                          className="font-display font-semibold tracking-normal text-primary hover:text-primary-hover underline underline-offset-2 shrink-0 cursor-pointer disabled:opacity-50"
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
+                    {showCreateFallback && (
+                      <div className="pl-5 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            transitionTo("create", () => {
+                              resetFeedback();
+                              setFullName("");
+                            })
+                          }
+                          className="font-display text-[11.5px] font-semibold tracking-normal text-text hover:text-primary underline underline-offset-2 cursor-pointer"
+                        >
+                          New here? Create an account
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <form onSubmit={handlePasswordSubmit} className="space-y-4">
+                  <HiddenUsernameField email={email} />
+
+                  {!oauthOnly && (
+                    <div>
+                      <label
+                        htmlFor="auth-current-password"
+                        className="block font-display text-xs font-semibold tracking-normal text-text mb-1.5"
+                      >
+                        Password
+                      </label>
+                      <div className="flex items-center justify-between gap-3 h-11 sm:h-12 px-3.5 rounded-xl bg-bg border border-border focus-within:border-text focus-within:bg-white focus-within:ring-2 focus-within:ring-text/10 transition-all">
+                        <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                          <Lock size={16} className="text-text-muted shrink-0" />
+                          <input
+                            id="auth-current-password"
+                            type={showPassword ? "text" : "password"}
+                            name="password"
+                            autoComplete="current-password"
+                            autoFocus
+                            required
+                            value={password}
+                            onChange={(e) => {
+                              setPassword(e.target.value);
+                              if (errorMsg) setErrorMsg("");
+                              if (wrongPassword) setWrongPassword(false);
+                              if (showCreateFallback) setShowCreateFallback(false);
+                            }}
+                            placeholder="Enter your password"
+                            className="w-full bg-transparent text-text text-[16px] sm:text-sm font-body placeholder:text-text-soft focus:outline-none"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((s) => !s)}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          className="text-text-muted hover:text-text transition-colors cursor-pointer shrink-0"
+                        >
+                          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {oauthOnly ? (
                     <button
                       type="button"
                       onClick={handleGoogleOAuth}
-                      className="w-full h-12 rounded-[16px] bg-white/10 hover:bg-white/16 border border-white/16 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] text-white font-heading text-[14px] font-semibold flex items-center justify-center gap-2.5 transition-all active:scale-[0.98] cursor-pointer"
+                      className="w-full h-11 sm:h-12 rounded-xl bg-white hover:bg-bg border border-border text-text font-display text-sm font-semibold tracking-normal flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <GoogleIcon />
                       <span>Continue with Google</span>
                     </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full h-11 sm:h-12 rounded-xl bg-text hover:bg-primary text-white font-display text-sm font-semibold tracking-normal flex items-center justify-center gap-2 active:scale-[0.99] transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      <span>{submitting ? "Checking..." : "Continue"}</span>
+                      <ArrowRight size={15} />
+                    </button>
+                  )}
+                </form>
 
-                    <label className="mt-3.5 flex items-start gap-2.5 cursor-pointer select-none">
-                      <input
-                        data-testid="auth-announcements-checkbox"
-                        type="checkbox"
-                        checked={marketingOptIn}
-                        onChange={(e) => setMarketingOptIn(e.target.checked)}
-                        className="mt-0.5 w-4 h-4 rounded border-white/25 bg-white/10 accent-[#D96518] cursor-pointer shrink-0"
-                      />
-                      <span className="font-body text-xs text-white/65 leading-snug">
-                        Send me ColorMatch NG announcements, new paint charts &amp; tips (optional)
-                      </span>
-                    </label>
-
-                    <div className="flex items-center gap-3.5 my-5">
-                      <div className="flex-1 h-px bg-white/14" />
-                      <span className="font-button text-[10px] font-bold tracking-[0.12em] uppercase text-white/45">
-                        or
-                      </span>
-                      <div className="flex-1 h-px bg-white/14" />
-                    </div>
-
-                    {errorMsg && (
-                      <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-red-500/20 border border-red-400/35 text-red-100 text-xs font-body flex items-start gap-2">
-                        <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-300" />
-                        <span>{errorMsg}</span>
-                      </div>
-                    )}
-
-                    <form onSubmit={handleEmailSubmit} noValidate className="space-y-4">
-                      <div>
-                        <label
-                          htmlFor="auth-email-input"
-                          className="block font-heading text-xs font-semibold text-white/75 mb-2 pl-1"
-                        >
-                          Email address
-                        </label>
-                        <div className="flex items-center gap-3 h-12 px-4 rounded-[16px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
-                          <Mail size={16} className="text-[#F29B56] shrink-0" />
-                          <input
-                            id="auth-email-input"
-                            type="email"
-                            name="email"
-                            autoComplete="email"
-                            autoFocus
-                            required
-                            value={email}
-                            onChange={(e) => {
-                              setEmail(e.target.value);
-                              if (errorMsg) setErrorMsg("");
-                            }}
-                            placeholder="you@example.com"
-                            className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      <button
-                        type="submit"
-                        className="w-full h-12 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/25 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.34),0_12px_28px_rgba(217,101,24,0.38)] text-white font-button text-xs font-bold tracking-[0.08em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
-                      >
-                        <span>Continue</span>
-                        <ArrowRight size={15} />
-                      </button>
-                    </form>
-
-                    <div className="mt-5 pt-4 border-t border-white/12 flex items-center justify-center gap-3 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={handleContinueAsGuest}
-                        className="inline-flex items-center gap-1.5 font-body text-xs text-white/60 hover:text-white transition-colors cursor-pointer"
-                      >
-                        <span>Continue as Guest</span>
-                        <ArrowRight size={12} />
-                      </button>
-                      <span className="text-white/25 text-xs" aria-hidden="true">·</span>
-                      <button
-                        type="button"
-                        onClick={() => navigate("/catalog")}
-                        className="inline-flex items-center gap-1 font-body text-xs text-[#F2A66B]/90 hover:text-[#F2A66B] transition-colors cursor-pointer"
-                      >
-                        <span>Browse Paint Chart</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 2: PASSWORD */}
-                {step === "password" && (
-                  <div>
-                    <EmailChip email={email} onChangeEmail={handleChangeEmail} />
-
-                    {statusMsg && (
-                      <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-emerald-500/18 border border-emerald-400/35 text-emerald-100 text-xs font-body flex items-start gap-2">
-                        <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-300" />
-                        <span>{statusMsg}</span>
-                      </div>
-                    )}
-
-                    {errorMsg && (
-                      <div className="mb-4 px-3.5 py-3 rounded-2xl bg-red-500/20 border border-red-400/35 text-red-100 text-xs font-body space-y-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-start gap-2">
-                            <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-300" />
-                            <span>{errorMsg}</span>
-                          </div>
-                          {wrongPassword && (
-                            <button
-                              type="button"
-                              onClick={handleStartReset}
-                              disabled={submitting}
-                              className="font-heading font-semibold text-[#F2A66B] hover:text-white underline underline-offset-2 shrink-0 cursor-pointer disabled:opacity-50"
-                            >
-                              Forgot password?
-                            </button>
-                          )}
-                        </div>
-                        {showCreateFallback && (
-                          <div className="pl-5 pt-0.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                transitionTo("create", () => {
-                                  resetFeedback();
-                                  setFullName("");
-                                })
-                              }
-                              className="font-heading text-[11.5px] font-semibold text-white/90 hover:text-[#F2A66B] underline underline-offset-2 cursor-pointer"
-                            >
-                              New here? Create an account
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    <form onSubmit={handlePasswordSubmit} className="space-y-4">
-                      {/* Visually hidden username field for browser password managers */}
-                      <HiddenUsernameField email={email} />
-
-                      {!oauthOnly && (
-                        <div>
-                          <label
-                            htmlFor="auth-current-password"
-                            className="block font-heading text-xs font-semibold text-white/75 mb-2 pl-1"
-                          >
-                            Password
-                          </label>
-                          <div className="flex items-center justify-between gap-3 h-12 px-4 rounded-[16px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
-                            <div className="flex items-center gap-3 flex-1 min-w-0">
-                              <Lock size={16} className="text-white/55 shrink-0" />
-                              <input
-                                id="auth-current-password"
-                                type={showPassword ? "text" : "password"}
-                                name="password"
-                                autoComplete="current-password"
-                                autoFocus
-                                required
-                                value={password}
-                                onChange={(e) => {
-                                  setPassword(e.target.value);
-                                  if (errorMsg) setErrorMsg("");
-                                  if (wrongPassword) setWrongPassword(false);
-                                  if (showCreateFallback) setShowCreateFallback(false);
-                                }}
-                                placeholder="Enter your password"
-                                className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
-                              />
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setShowPassword((s) => !s)}
-                              aria-label={showPassword ? "Hide password" : "Show password"}
-                              className="text-white/55 hover:text-white transition-colors cursor-pointer shrink-0"
-                            >
-                              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      {oauthOnly ? (
-                        <button
-                          type="button"
-                          onClick={handleGoogleOAuth}
-                          className="w-full h-12 rounded-full bg-white text-[#171615] font-heading text-sm font-bold flex items-center justify-center gap-2.5 shadow-lg hover:bg-white/95 active:scale-[0.98] transition-all cursor-pointer"
-                        >
-                          <GoogleIcon />
-                          <span>Continue with Google</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="submit"
-                          disabled={submitting}
-                          className="w-full h-12 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/25 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.34),0_12px_28px_rgba(217,101,24,0.38)] text-white font-button text-xs font-bold tracking-[0.08em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
-                        >
-                          <span>{submitting ? "Checking..." : "Continue"}</span>
-                          <ArrowRight size={15} />
-                        </button>
-                      )}
-                    </form>
-
-                    <div className="mt-5 pt-4 border-t border-white/12 flex items-center justify-center">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          transitionTo("help", () => {
-                            resetFeedback();
-                          })
-                        }
-                        className="font-body text-xs text-white/60 hover:text-white transition-colors cursor-pointer"
-                      >
-                        Can’t access this email?
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 3: CREATE ACCOUNT */}
-                {step === "create" && (
-                  <div>
-                    <EmailChip email={email} onChangeEmail={handleChangeEmail} />
-
-                    {statusMsg && (
-                      <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-100 text-xs font-body flex items-start gap-2">
-                        <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-300" />
-                        <span>{statusMsg}</span>
-                      </div>
-                    )}
-
-                    {errorMsg && (
-                      <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-red-500/20 border border-red-400/35 text-red-100 text-xs font-body flex items-start gap-2">
-                        <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-300" />
-                        <span>{errorMsg}</span>
-                      </div>
-                    )}
-
-                    <form onSubmit={handleCreateSubmit} className="space-y-4">
-                      {/* Visually hidden username field for browser password managers */}
-                      <HiddenUsernameField email={email} />
-
-                      <div>
-                        <label
-                          htmlFor="auth-full-name"
-                          className="block font-heading text-xs font-semibold text-white/75 mb-2 pl-1"
-                        >
-                          Full name
-                        </label>
-                        <div className="flex items-center gap-3 h-12 px-4 rounded-[16px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
-                          <User size={16} className="text-white/55 shrink-0" />
-                          <input
-                            id="auth-full-name"
-                            type="text"
-                            name="name"
-                            autoComplete="name"
-                            autoFocus
-                            required
-                            value={fullName}
-                            onChange={(e) => setFullName(e.target.value)}
-                            placeholder="e.g. Ayodeji Ogunleye"
-                            className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="auth-new-password"
-                          className="block font-heading text-xs font-semibold text-white/75 mb-2 pl-1"
-                        >
-                          Password
-                        </label>
-                        <div className="flex items-center justify-between gap-3 h-12 px-4 rounded-[16px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
-                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                            <Lock size={16} className="text-white/55 shrink-0" />
-                            <input
-                              id="auth-new-password"
-                              type={showPassword ? "text" : "password"}
-                              name="new-password"
-                              autoComplete="new-password"
-                              required
-                              minLength={6}
-                              value={password}
-                              onChange={(e) => setPassword(e.target.value)}
-                              placeholder="Create password (min. 6 characters)"
-                              className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
-                            />
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            {passwordStrength && (
-                              <span className={`font-num text-[10px] font-bold ${passwordStrength.color}`}>
-                                {passwordStrength.label}
-                              </span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => setShowPassword((s) => !s)}
-                              aria-label={showPassword ? "Hide password" : "Show password"}
-                              className="text-white/55 hover:text-white transition-colors cursor-pointer"
-                            >
-                              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <label className="flex items-start gap-2.5 pt-0.5 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={marketingOptIn}
-                          onChange={(e) => setMarketingOptIn(e.target.checked)}
-                          className="mt-0.5 w-4 h-4 rounded border-white/25 bg-white/10 accent-[#D96518] cursor-pointer shrink-0"
-                        />
-                        <span className="font-body text-xs text-white/65 leading-snug">
-                          Send me seasonal Nigerian paint trends &amp; studio tips (optional)
-                        </span>
-                      </label>
-
-                      <button
-                        type="submit"
-                        disabled={submitting}
-                        className="w-full h-12 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/25 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.34),0_12px_28px_rgba(217,101,24,0.38)] text-white font-button text-xs font-bold tracking-[0.08em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
-                      >
-                        <span>{submitting ? "Creating account..." : "Create account"}</span>
-                        <ArrowRight size={15} />
-                      </button>
-                    </form>
-
-                    <div className="mt-4 pt-3 border-t border-white/12 text-center space-y-2.5">
-                      <p className="font-body text-[11.5px] text-white/50 leading-relaxed">
-                        By creating an account, you agree to our{" "}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setLegalNote(legalNote === "terms" ? "" : "terms")
-                          }
-                          className="text-white/75 hover:text-white underline underline-offset-2 cursor-pointer"
-                        >
-                          Terms
-                        </button>{" "}
-                        and{" "}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setLegalNote(legalNote === "privacy" ? "" : "privacy")
-                          }
-                          className="text-white/75 hover:text-white underline underline-offset-2 cursor-pointer"
-                        >
-                          Privacy Policy
-                        </button>
-                        .
-                      </p>
-                      {legalNote && (
-                        <p className="font-body text-[11.5px] text-white/70 bg-white/8 border border-white/12 rounded-xl px-3.5 py-2.5 text-left leading-relaxed">
-                          {legalNote === "terms"
-                            ? "ColorMatch NG provides AI-assisted Nigerian paint shade guidance. Always test a sample pot in your room’s natural light before full-wall application."
-                            : "We store only your profile name, email, and saved paint palettes securely to sync across your devices. We never sell your data."}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 4: RESET PASSWORD (OTP Code) */}
-                {step === "reset" && (
-                  <div>
-                    <EmailChip email={email} onChangeEmail={handleChangeEmail} />
-
-                    {statusMsg && (
-                      <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-emerald-500/18 border border-emerald-400/35 text-emerald-100 text-xs font-body flex items-start gap-2">
-                        <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-300" />
-                        <span>{statusMsg}</span>
-                      </div>
-                    )}
-
-                    {errorMsg && (
-                      <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-red-500/20 border border-red-400/35 text-red-100 text-xs font-body flex items-start gap-2">
-                        <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-300" />
-                        <span>{errorMsg}</span>
-                      </div>
-                    )}
-
-                    <form onSubmit={handleResetSubmit} className="space-y-4">
-                      {/* Visually hidden username field for browser password managers */}
-                      <HiddenUsernameField email={email} />
-
-                      <div>
-                        <div className="flex items-center justify-between mb-2 px-1">
-                          <label
-                            htmlFor="auth-otp-code"
-                            className="font-heading text-xs font-semibold text-white/75"
-                          >
-                            Code from your email
-                          </label>
-                          {otpVerified && (
-                            <span className="font-num text-[10px] font-bold text-emerald-300">
-                              Code verified
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3 h-12 px-4 rounded-[16px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
-                          <KeyRound size={16} className="text-[#F29B56] shrink-0" />
-                          <input
-                            id="auth-otp-code"
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            autoFocus
-                            required
-                            disabled={otpVerified}
-                            value={otpCode}
-                            onChange={(e) => setOtpCode(e.target.value.replace(/\s+/g, ""))}
-                            placeholder="6-digit code"
-                            className="w-full bg-transparent text-white text-[16px] sm:text-sm font-num tracking-[0.18em] placeholder:tracking-normal placeholder:font-body placeholder:text-white/45 focus:outline-none disabled:opacity-60"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="auth-reset-new-password"
-                          className="block font-heading text-xs font-semibold text-white/75 mb-2 pl-1"
-                        >
-                          New password
-                        </label>
-                        <div className="flex items-center justify-between gap-3 h-12 px-4 rounded-[16px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
-                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                            <Lock size={16} className="text-white/55 shrink-0" />
-                            <input
-                              id="auth-reset-new-password"
-                              type={showNewPassword ? "text" : "password"}
-                              autoComplete="new-password"
-                              required
-                              minLength={6}
-                              value={newPassword}
-                              onChange={(e) => setNewPassword(e.target.value)}
-                              placeholder="New password (min. 6 characters)"
-                              className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setShowNewPassword((s) => !s)}
-                            aria-label={showNewPassword ? "Hide new password" : "Show new password"}
-                            className="text-white/55 hover:text-white transition-colors cursor-pointer shrink-0"
-                          >
-                            {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="auth-reset-confirm-password"
-                          className="block font-heading text-xs font-semibold text-white/75 mb-2 pl-1"
-                        >
-                          Confirm new password
-                        </label>
-                        <div className="flex items-center justify-between gap-3 h-12 px-4 rounded-[16px] bg-white/8 border border-white/14 focus-within:border-[#E8843A] focus-within:bg-white/12 focus-within:ring-2 focus-within:ring-[#D4651A]/25 transition-all">
-                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                            <Lock size={16} className="text-white/55 shrink-0" />
-                            <input
-                              id="auth-reset-confirm-password"
-                              type={showConfirmPassword ? "text" : "password"}
-                              autoComplete="new-password"
-                              required
-                              minLength={6}
-                              value={confirmPassword}
-                              onChange={(e) => setConfirmPassword(e.target.value)}
-                              placeholder="Re-enter new password"
-                              className="w-full bg-transparent text-white text-[16px] sm:text-sm font-body placeholder:text-white/45 focus:outline-none"
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setShowConfirmPassword((s) => !s)}
-                            aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
-                            className="text-white/55 hover:text-white transition-colors cursor-pointer shrink-0"
-                          >
-                            {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                          </button>
-                        </div>
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={submitting}
-                        className="w-full h-12 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/25 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.34),0_12px_28px_rgba(217,101,24,0.38)] text-white font-button text-xs font-bold tracking-[0.08em] uppercase flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
-                      >
-                        <span>{submitting ? "Saving..." : "Save password"}</span>
-                        <ArrowRight size={15} />
-                      </button>
-                    </form>
-
-                    <div className="mt-5 pt-4 border-t border-white/12 flex items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={handleResendCode}
-                        disabled={resendingCode}
-                        className="inline-flex items-center gap-1.5 font-heading text-xs font-semibold text-[#F2A66B] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        <RefreshCw size={12} className={resendingCode ? "animate-spin" : ""} />
-                        <span>{resendingCode ? "Sending..." : "Resend code"}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleBackToPassword}
-                        className="font-heading text-xs text-white/70 hover:text-white transition-colors cursor-pointer"
-                      >
-                        Back to sign in
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 5: HELP */}
-                {step === "help" && (
-                  <div className="space-y-4">
-                    <EmailChip email={email} onChangeEmail={handleChangeEmail} />
-
-                    {/* Path 1: Still know your password? */}
-                    <div className="p-4 rounded-2xl bg-white/7 border border-white/12 space-y-3">
-                      <div className="flex items-start gap-3">
-                        <Lock size={15} className="text-[#F2A66B] shrink-0 mt-0.5" />
-                        <div>
-                          <h2 className="font-heading text-[14px] font-bold text-white leading-snug">
-                            Still know your password?
-                          </h2>
-                          <p className="font-body text-xs text-white/70 mt-1 leading-relaxed">
-                            You can still sign in with your current password, then update your email address from your Profile settings.
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleBackToPassword}
-                        className="w-full h-11 rounded-full bg-white/12 hover:bg-white/20 border border-white/16 text-white font-heading text-xs font-semibold transition-all cursor-pointer"
-                      >
-                        Back to sign in
-                      </button>
-                    </div>
-
-                    {/* Path 2: Forgot your password too? */}
-                    <div className="p-4 rounded-2xl bg-white/7 border border-white/12 space-y-3">
-                      <div className="flex items-start gap-3">
-                        <LifeBuoy size={15} className="text-[#F2A66B] shrink-0 mt-0.5" />
-                        <div>
-                          <h2 className="font-heading text-[14px] font-bold text-white leading-snug">
-                            Forgot your password too?
-                          </h2>
-                          <p className="font-body text-xs text-white/70 mt-1 leading-relaxed">
-                            Reach out to our team and we’ll verify your account manually so you don’t lose your saved paint palettes.
-                          </p>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <a
-                          href={supportMailto}
-                          className="h-11 rounded-full bg-gradient-to-br from-[#D96518] to-[#A94100] border border-white/20 text-white font-heading text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:brightness-105 transition-all"
-                        >
-                          <Mail size={13} />
-                          <span>Email support</span>
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => navigate("/chat")}
-                          className="h-11 rounded-full bg-white/10 hover:bg-white/18 border border-white/16 text-white font-heading text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                        >
-                          <MessageCircle size={13} />
-                          <span>Live chat</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                <div className="mt-5 pt-4 border-t border-border/80 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      transitionTo("help", () => {
+                        resetFeedback();
+                      })
+                    }
+                    className="font-body text-xs text-text-muted hover:text-text transition-colors cursor-pointer"
+                  >
+                    Can’t access this email?
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* STEP 3: CREATE ACCOUNT */}
+            {step === "create" && (
+              <div>
+                <EmailChip email={email} onChangeEmail={handleChangeEmail} />
+
+                {statusMsg && (
+                  <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-secondary-light border border-secondary/20 text-secondary text-xs font-body flex items-start gap-2">
+                    <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-secondary" />
+                    <span>{statusMsg}</span>
+                  </div>
+                )}
+
+                {errorMsg && (
+                  <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-body flex items-start gap-2">
+                    <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-500" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleCreateSubmit} className="space-y-3.5">
+                  <HiddenUsernameField email={email} />
+
+                  <div>
+                    <label
+                      htmlFor="auth-full-name"
+                      className="block font-display text-xs font-semibold tracking-normal text-text mb-1.5"
+                    >
+                      Full name
+                    </label>
+                    <div className="flex items-center gap-2.5 h-11 sm:h-12 px-3.5 rounded-xl bg-bg border border-border focus-within:border-text focus-within:bg-white focus-within:ring-2 focus-within:ring-text/10 transition-all">
+                      <User size={16} className="text-text-muted shrink-0" />
+                      <input
+                        id="auth-full-name"
+                        type="text"
+                        name="name"
+                        autoComplete="name"
+                        autoFocus
+                        required
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="e.g. Ayodeji Ogunleye"
+                        className="w-full bg-transparent text-text text-[16px] sm:text-sm font-body placeholder:text-text-soft focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="auth-new-password"
+                      className="block font-display text-xs font-semibold tracking-normal text-text mb-1.5"
+                    >
+                      Password
+                    </label>
+                    <div className="flex items-center justify-between gap-3 h-11 sm:h-12 px-3.5 rounded-xl bg-bg border border-border focus-within:border-text focus-within:bg-white focus-within:ring-2 focus-within:ring-text/10 transition-all">
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                        <Lock size={16} className="text-text-muted shrink-0" />
+                        <input
+                          id="auth-new-password"
+                          type={showPassword ? "text" : "password"}
+                          name="new-password"
+                          autoComplete="new-password"
+                          required
+                          minLength={6}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Create password (min. 6 characters)"
+                          className="w-full bg-transparent text-text text-[16px] sm:text-sm font-body placeholder:text-text-soft focus:outline-none"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {passwordStrength && (
+                          <span
+                            className={`font-num text-[10px] font-bold ${passwordStrength.color}`}
+                          >
+                            {passwordStrength.label}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((s) => !s)}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          className="text-text-muted hover:text-text transition-colors cursor-pointer"
+                        >
+                          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <label className="flex items-start gap-2.5 pt-0.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={marketingOptIn}
+                      onChange={(e) => setMarketingOptIn(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded border-border bg-white accent-primary cursor-pointer shrink-0"
+                    />
+                    <span className="font-body text-xs text-text-muted leading-snug">
+                      Email me seasonal Nigerian paint trends &amp; studio tips (optional)
+                    </span>
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full h-11 sm:h-12 rounded-xl bg-text hover:bg-primary text-white font-display text-sm font-semibold tracking-normal flex items-center justify-center gap-2 active:scale-[0.99] transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    <span>{submitting ? "Creating account..." : "Create account"}</span>
+                    <ArrowRight size={15} />
+                  </button>
+                </form>
+
+                <div className="mt-4 pt-3.5 border-t border-border/80 text-center space-y-2">
+                  <p className="font-body text-[11.5px] text-text-muted leading-relaxed">
+                    By creating an account, you agree to our{" "}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLegalNote(legalNote === "terms" ? "" : "terms")
+                      }
+                      className="text-text hover:text-primary underline underline-offset-2 cursor-pointer"
+                    >
+                      Terms
+                    </button>{" "}
+                    and{" "}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLegalNote(legalNote === "privacy" ? "" : "privacy")
+                      }
+                      className="text-text hover:text-primary underline underline-offset-2 cursor-pointer"
+                    >
+                      Privacy Policy
+                    </button>
+                    .
+                  </p>
+                  {legalNote && (
+                    <p className="font-body text-[11.5px] text-text-muted bg-bg border border-border rounded-xl px-3.5 py-2.5 text-left leading-relaxed">
+                      {legalNote === "terms"
+                        ? "ColorMatch NG provides AI-assisted Nigerian paint shade guidance. Always test a sample pot in your room’s natural light before full-wall application."
+                        : "We store only your profile name, email, and saved paint palettes securely to sync across your devices. We never sell your data."}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* STEP 4: RESET PASSWORD (OTP Code) */}
+            {step === "reset" && (
+              <div>
+                <EmailChip email={email} onChangeEmail={handleChangeEmail} />
+
+                {statusMsg && (
+                  <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-secondary-light border border-secondary/20 text-secondary text-xs font-body flex items-start gap-2">
+                    <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-secondary" />
+                    <span>{statusMsg}</span>
+                  </div>
+                )}
+
+                {errorMsg && (
+                  <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-body flex items-start gap-2">
+                    <AlertCircle size={14} className="shrink-0 mt-0.5 text-red-500" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleResetSubmit} className="space-y-3.5">
+                  <HiddenUsernameField email={email} />
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label
+                        htmlFor="auth-otp-code"
+                        className="font-display text-xs font-semibold tracking-normal text-text"
+                      >
+                        Code from your email
+                      </label>
+                      {otpVerified && (
+                        <span className="font-num text-[10px] font-bold text-secondary">
+                          Code verified
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2.5 h-11 sm:h-12 px-3.5 rounded-xl bg-bg border border-border focus-within:border-text focus-within:bg-white focus-within:ring-2 focus-within:ring-text/10 transition-all">
+                      <KeyRound size={16} className="text-primary shrink-0" />
+                      <input
+                        id="auth-otp-code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        autoFocus
+                        required
+                        disabled={otpVerified}
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\s+/g, ""))}
+                        placeholder="6-digit code"
+                        className="w-full bg-transparent text-text text-[16px] sm:text-sm font-num tracking-[0.18em] placeholder:tracking-normal placeholder:font-body placeholder:text-text-soft focus:outline-none disabled:opacity-60"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="auth-reset-new-password"
+                      className="block font-display text-xs font-semibold tracking-normal text-text mb-1.5"
+                    >
+                      New password
+                    </label>
+                    <div className="flex items-center justify-between gap-3 h-11 sm:h-12 px-3.5 rounded-xl bg-bg border border-border focus-within:border-text focus-within:bg-white focus-within:ring-2 focus-within:ring-text/10 transition-all">
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                        <Lock size={16} className="text-text-muted shrink-0" />
+                        <input
+                          id="auth-reset-new-password"
+                          type={showNewPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          required
+                          minLength={6}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="New password (min. 6 characters)"
+                          className="w-full bg-transparent text-text text-[16px] sm:text-sm font-body placeholder:text-text-soft focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((s) => !s)}
+                        aria-label={
+                          showNewPassword ? "Hide new password" : "Show new password"
+                        }
+                        className="text-text-muted hover:text-text transition-colors cursor-pointer shrink-0"
+                      >
+                        {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="auth-reset-confirm-password"
+                      className="block font-display text-xs font-semibold tracking-normal text-text mb-1.5"
+                    >
+                      Confirm new password
+                    </label>
+                    <div className="flex items-center justify-between gap-3 h-11 sm:h-12 px-3.5 rounded-xl bg-bg border border-border focus-within:border-text focus-within:bg-white focus-within:ring-2 focus-within:ring-text/10 transition-all">
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                        <Lock size={16} className="text-text-muted shrink-0" />
+                        <input
+                          id="auth-reset-confirm-password"
+                          type={showConfirmPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          required
+                          minLength={6}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-enter new password"
+                          className="w-full bg-transparent text-text text-[16px] sm:text-sm font-body placeholder:text-text-soft focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((s) => !s)}
+                        aria-label={
+                          showConfirmPassword
+                            ? "Hide confirm password"
+                            : "Show confirm password"
+                        }
+                        className="text-text-muted hover:text-text transition-colors cursor-pointer shrink-0"
+                      >
+                        {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full h-11 sm:h-12 rounded-xl bg-text hover:bg-primary text-white font-display text-sm font-semibold tracking-normal flex items-center justify-center gap-2 active:scale-[0.99] transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    <span>{submitting ? "Saving..." : "Save password"}</span>
+                    <ArrowRight size={15} />
+                  </button>
+                </form>
+
+                <div className="mt-5 pt-4 border-t border-border/80 flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={handleResendCode}
+                    disabled={resendingCode}
+                    className="inline-flex items-center gap-1.5 font-display text-xs font-semibold tracking-normal text-primary hover:text-primary-hover transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      size={12}
+                      className={resendingCode ? "animate-spin" : ""}
+                    />
+                    <span>{resendingCode ? "Sending..." : "Resend code"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleBackToPassword}
+                    className="font-display text-xs font-semibold tracking-normal text-text-muted hover:text-text transition-colors cursor-pointer"
+                  >
+                    Back to sign in
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 5: HELP */}
+            {step === "help" && (
+              <div className="space-y-3.5">
+                <EmailChip email={email} onChangeEmail={handleChangeEmail} />
+
+                <div className="p-4 rounded-2xl bg-bg border border-border space-y-3">
+                  <div className="flex items-start gap-3">
+                    <Lock size={15} className="text-secondary shrink-0 mt-0.5" />
+                    <div>
+                      <h2 className="font-display text-sm font-bold tracking-normal text-text leading-snug">
+                        Still know your password?
+                      </h2>
+                      <p className="font-body text-xs text-text-muted mt-1 leading-relaxed">
+                        You can still sign in with your current password, then
+                        update your email address from your Profile settings.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleBackToPassword}
+                    className="w-full h-10 rounded-xl bg-white hover:bg-surface-alt border border-border text-text font-display text-xs font-semibold tracking-normal transition-colors cursor-pointer"
+                  >
+                    Back to sign in
+                  </button>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-bg border border-border space-y-3">
+                  <div className="flex items-start gap-3">
+                    <LifeBuoy size={15} className="text-primary shrink-0 mt-0.5" />
+                    <div>
+                      <h2 className="font-display text-sm font-bold tracking-normal text-text leading-snug">
+                        Forgot your password too?
+                      </h2>
+                      <p className="font-body text-xs text-text-muted mt-1 leading-relaxed">
+                        Reach out to our team and we’ll verify your account
+                        manually so you don’t lose your saved palettes.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <a
+                      href={supportMailto}
+                      className="h-10 rounded-xl bg-text hover:bg-primary text-white font-display text-xs font-semibold tracking-normal inline-flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Mail size={13} />
+                      <span>Email support</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => navigate("/chat")}
+                      className="h-10 rounded-xl bg-white hover:bg-surface-alt border border-border text-text font-display text-xs font-semibold tracking-normal inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <MessageCircle size={13} />
+                      <span>Live chat</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* RIGHT COLUMN (DESKTOP ONLY): Straight Full-Height Edge-to-Edge Architectural Slideshow */}
-      <DesktopSlideshowPanel />
+      {/* RIGHT COLUMN (DESKTOP ONLY): Crisp Inset Bright Multi-Hue Showcase + Frosted Palette Card */}
+      <DesktopShowcasePanel />
     </div>
   );
 }
