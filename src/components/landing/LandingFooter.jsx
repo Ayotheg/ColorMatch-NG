@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { BrandLockup } from "../Navbar";
 import { BUY_ME_A_MALT_URL, MaltIcon } from "../BuyMeAMalt";
@@ -159,8 +159,18 @@ export default function LandingFooter({ onJumpTo }) {
         </div>
 
         {/* Bottom hairline */}
-        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-white/55 font-body">
-          <p>&copy; {year} ColorMatch NG</p>
+        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-white/55 font-body">
+          <div className="flex items-center gap-3 flex-wrap">
+            <p>&copy; {year} ColorMatch NG</p>
+            <span aria-hidden="true" className="text-white/25">·</span>
+            <Link to="/privacy" className="hover:text-white transition-colors">
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true" className="text-white/25">·</span>
+            <Link to="/terms" className="hover:text-white transition-colors">
+              Terms of Service
+            </Link>
+          </div>
           <p>
             Independent shade reference for Finecoat/Shield &amp; Prestige
             charts.

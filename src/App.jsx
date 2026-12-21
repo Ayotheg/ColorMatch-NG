@@ -20,6 +20,7 @@ import Step5Matching from "./steps/Step5Matching";
 import Step6Concerns from "./steps/Step6Concerns";
 import Exterior from "./steps/Exterior";
 import NotFound from "./screens/NotFound";
+import { Privacy, Terms } from "./screens/Legal";
 
 function App() {
   return (
@@ -36,6 +37,8 @@ function App() {
                   <Route path="catalog" element={<Catalog />} />
                   <Route path="saved" element={<SavedPalettes />} />
                   <Route path="profile" element={<Profile />} />
+                  <Route path="privacy" element={<Privacy />} />
+                  <Route path="terms" element={<Terms />} />
                   <Route path="loading" element={<Loading />} />
                   <Route path="results" element={<Results />} />
                   <Route path="step1-room" element={<Step1Room />} />
