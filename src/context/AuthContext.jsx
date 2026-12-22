@@ -103,21 +103,25 @@ export function AuthProvider({ children }) {
       authUser.email?.split("@")[0] ||
       "Studio Member";
 
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", authUser.id)
-      .maybeSingle();
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", authUser.id)
+        .maybeSingle();
 
-    if (!error && data) {
-      const pendingOptIn = peekPendingOptIn();
-      setProfile({
-        full_name: data.full_name || fallbackName,
-        preferred_brand: data.preferred_brand || "Finecoat & Prestige",
-        auto_save: data.auto_save ?? true,
-        marketing_opt_in: pendingOptIn === true ? true : Boolean(data.marketing_opt_in),
-      });
-      return data;
+      if (!error && data) {
+        const pendingOptIn = peekPendingOptIn();
+        setProfile({
+          full_name: data.full_name || fallbackName,
+          preferred_brand: data.preferred_brand || "Finecoat & Prestige",
+          auto_save: data.auto_save ?? true,
+          marketing_opt_in: pendingOptIn === true ? true : Boolean(data.marketing_opt_in),
+        });
+        return data;
+      }
+    } catch {
+      // Fall through to metadata defaults
     }
 
     setProfile({
@@ -135,35 +139,56 @@ export function AuthProvider({ children }) {
 
     let mounted = true;
 
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!mounted) return;
-      const currentSession = data?.session ?? null;
-      const currentUser = currentSession?.user ?? null;
-      setUser(currentUser);
-      const loaded = await loadProfile(currentUser);
-      if (mounted) setLoading(false);
-      if (currentSession && currentUser && !loaded?.welcome_email_sent_at) {
-        triggerWelcomeEmail(currentSession);
-      }
-    });
+    supabase.auth
+      .getSession()
+      .then(async ({ data, error }) => {
+        if (!mounted) return;
+        if (error) {
+          await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+          setUser(null);
+          setProfile(DEFAULT_PROFILE);
+          return;
+        }
+        const currentSession = data?.session ?? null;
+        const currentUser = currentSession?.user ?? null;
+        setUser(currentUser);
+        const loaded = await loadProfile(currentUser);
+        if (currentSession && currentUser && !loaded?.welcome_email_sent_at) {
+          triggerWelcomeEmail(currentSession);
+        }
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setUser(null);
+        setProfile(DEFAULT_PROFILE);
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUser = session?.user ?? null;
       setUser(nextUser);
-      let loaded = null;
-      if (event !== "PASSWORD_RECOVERY") {
-        loaded = await loadProfile(nextUser);
-      }
-      if (event === "SIGNED_IN" && nextUser) {
-        await syncLocalMatchesToSupabase(nextUser);
-        if (!loaded?.welcome_email_sent_at) {
-          triggerWelcomeEmail(session);
-        } else if (peekPendingOptIn() === true) {
-          triggerWelcomeEmail(session, { explicitOptIn: true });
+      if (mounted) setLoading(false);
+
+      // Defer Supabase DB calls outside the auth lock to prevent supabase-js v2 deadlocks
+      setTimeout(async () => {
+        if (!mounted) return;
+        let loaded = null;
+        if (event !== "PASSWORD_RECOVERY") {
+          loaded = await loadProfile(nextUser);
         }
-      }
+        if (event === "SIGNED_IN" && nextUser) {
+          await syncLocalMatchesToSupabase(nextUser).catch(() => {});
+          if (!loaded?.welcome_email_sent_at) {
+            triggerWelcomeEmail(session);
+          } else if (peekPendingOptIn() === true) {
+            triggerWelcomeEmail(session, { explicitOptIn: true });
+          }
+        }
+      }, 0);
     });
 
     return () => {

@@ -6,7 +6,7 @@
 // ============================================================
 
 const RESEND_API_BASE = "https://api.resend.com";
-const DEFAULT_APP_URL = "https://colormatch-ng.vercel.app";
+const DEFAULT_APP_URL = "https://colormatch.vip";
 
 function getFirstName(fullName = "", email = "") {
   const clean = String(fullName || "").trim();
@@ -25,10 +25,16 @@ function resolveTrustedAppUrl(req) {
     : "";
 
   const allowed = new Set(
-    [DEFAULT_APP_URL, vercelUrl, "http://localhost:5173", "http://localhost:3000"].filter(Boolean)
+    [
+      DEFAULT_APP_URL,
+      "https://www.colormatch.vip",
+      vercelUrl,
+      "http://localhost:5173",
+      "http://localhost:3000",
+    ].filter(Boolean)
   );
   if (origin && allowed.has(origin)) return origin;
-  return vercelUrl || DEFAULT_APP_URL;
+  return DEFAULT_APP_URL;
 }
 
 function parseBody(req) {
