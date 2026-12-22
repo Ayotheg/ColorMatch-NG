@@ -274,19 +274,24 @@
     0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
-/* ─── Tactile Surface Card ─── */
+/* ─── Tactile Surface Card (Crisp Gallery White Studio) ─── */
 .atelier-card {
-  background: rgba(255, 255, 255, 0.88);
-  border: 1.5px solid rgba(255, 255, 255, 0.94);
-  box-shadow:
-    0 2px 12px rgba(28, 20, 14, 0.045),
-    0 0 0 1px rgba(26, 25, 24, 0.045);
+  background: #f9f8f6;
+  border: 1.5px solid #ebe7e0;
+  box-shadow: 0 1px 3px rgba(23, 22, 21, 0.03);
+}
+
+.atelier-card:hover {
+  background: #ffffff;
+  border-color: #dcd5ca;
 }
 
 .atelier-card-selected {
   background: #ffffff;
-  border: 1.5px solid var(--color-primary);
-  box-shadow: 0 12px 28px rgba(178, 74, 3, 0.13);
+  border: 2px solid var(--color-primary);
+  box-shadow:
+    0 10px 24px rgba(178, 74, 3, 0.12),
+    0 0 0 3px rgba(178, 74, 3, 0.08);
 }
 
 /* ─── Primary Terracotta Luminous Button ─── */

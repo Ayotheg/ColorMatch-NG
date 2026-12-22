@@ -11,10 +11,16 @@ function Layout() {
     pathname === "/auth" ||
     pathname === "/privacy" ||
     pathname === "/terms";
+  const isQuizStep = pathname.startsWith("/step") || pathname === "/exterior";
+  const isCleanStudio = isQuizStep || pathname === "/results";
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col relative h-full overflow-hidden">
-      {!isFullBleed && (
+    <div
+      className={`flex-1 min-h-0 flex flex-col relative h-full overflow-hidden ${
+        isCleanStudio ? "bg-white" : ""
+      }`}
+    >
+      {!isFullBleed && !isCleanStudio && (
         <>
           <div className="ambient-bloom-warm" />
           <div className="ambient-bloom-sage" />
@@ -22,10 +28,12 @@ function Layout() {
         </>
       )}
 
-      {/* Firmly pinned Liquid Glass Top Navbar & ProgressBar — never scrolls away */}
+      {/* Top chrome: on quiz steps & results, hide the floating navbar on mobile so the slim studio header owns the top */}
       {!isFullBleed && (
         <div className="shrink-0 relative z-30">
-          <NavBar {...navbarProps} />
+          <div className={isCleanStudio ? "hidden md:block" : ""}>
+            <NavBar {...navbarProps} />
+          </div>
           <ProgressBar />
         </div>
       )}

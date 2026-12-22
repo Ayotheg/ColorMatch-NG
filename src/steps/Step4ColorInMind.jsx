@@ -177,7 +177,7 @@ export default function Step4ColorInMind() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-2.5 pb-24 md:py-5 scrollbar-none flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-4 pb-28 md:py-5 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
           {/* Header + Search Bar */}
           <div className="lg:flex lg:items-end lg:justify-between lg:gap-8 mb-4 lg:mb-5">
@@ -194,7 +194,7 @@ export default function Step4ColorInMind() {
               </p>
             </div>
 
-            <label className="mt-4 lg:mt-0 lg:w-[360px] shrink-0 flex items-center gap-2.5 bg-white/90 backdrop-blur-md border border-white shadow-xs rounded-full px-4 py-2.5 lg:h-12 focus-within:border-primary transition-all">
+            <label className="mt-4 lg:mt-0 lg:w-[360px] shrink-0 flex items-center gap-2.5 bg-[#F6F5F2] border border-black/[0.08] rounded-full px-4 py-2.5 lg:h-12 focus-within:bg-white focus-within:border-primary transition-all">
               <Search size={16} className="text-text-soft shrink-0" />
               <input
                 type="text"
@@ -223,6 +223,24 @@ export default function Step4ColorInMind() {
           <div className="lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
             {/* Left 8 Cols: Nigerian Paint Chart */}
             <div className="lg:col-span-8">
+              {/* Mobile Live Selected Pigment Bar */}
+              {selectedColorObj && (
+                <div className="lg:hidden mb-3.5 p-2.5 rounded-2xl bg-[#F8F7F5] border border-primary/30 flex items-center gap-3">
+                  <div
+                    className="w-10 h-10 rounded-xl border border-black/10 shadow-inner shrink-0"
+                    style={{ backgroundColor: selectedColorObj.hex }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-title text-[13.5px] font-extrabold text-text truncate">
+                      {selectedColorObj.name}
+                    </div>
+                    <div className="font-num text-[11px] font-bold text-text-muted">
+                      Code {selectedColorObj.code} · {selectedColorObj.hex.toUpperCase()}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Family Pills */}
               {!searchQuery && (
                 <div className="flex gap-2 overflow-x-auto scrollbar-none pb-2 mb-3.5 lg:mb-4 lg:flex-wrap">
@@ -233,8 +251,8 @@ export default function Step4ColorInMind() {
                       onClick={() => setActiveFamily(fam.id)}
                       className={`shrink-0 font-heading text-[12.5px] lg:text-[13px] font-semibold px-3.5 lg:px-4 py-1.5 rounded-full transition-all cursor-pointer ${
                         effectiveFamily === fam.id
-                          ? "bg-primary text-white shadow-sm"
-                          : "bg-white/85 text-text-muted border border-border/80 hover:text-text"
+                          ? "bg-text text-white shadow-xs"
+                          : "bg-[#F6F5F2] text-text-muted border border-black/[0.06] hover:text-text"
                       }`}
                     >
                       {fam.label}
@@ -267,14 +285,14 @@ export default function Step4ColorInMind() {
                         key={item.id}
                         type="button"
                         onClick={() => handleColorPick(item.name)}
-                        className={`text-left p-2 lg:p-2.5 rounded-[16px] lg:rounded-[18px] transition-all duration-200 cursor-pointer ${
+                        className={`text-left rounded-[16px] lg:rounded-[18px] overflow-hidden transition-all duration-200 cursor-pointer bg-white ${
                           isSelected
-                            ? "atelier-card-selected"
-                            : "atelier-card hover:shadow-md"
+                            ? "ring-2 ring-primary ring-offset-2 ring-offset-white shadow-md"
+                            : "border border-black/[0.09] hover:border-black/20 hover:shadow-md"
                         }`}
                       >
                         <div
-                          className="aspect-square rounded-[10px] lg:rounded-[12px] w-full border border-black/8 relative mb-1.5 lg:mb-2 shadow-inner"
+                          className="aspect-[5/4] w-full relative border-b border-black/[0.06]"
                           style={{ backgroundColor: item.hex }}
                         >
                           {isSelected && (
@@ -285,11 +303,13 @@ export default function Step4ColorInMind() {
                             </div>
                           )}
                         </div>
-                        <div className="font-title text-[12px] lg:text-[13.5px] font-bold text-text truncate leading-snug">
-                          {item.name}
-                        </div>
-                        <div className="font-num text-[10.5px] lg:text-[11.5px] font-bold text-text-soft mt-0.5 truncate">
-                          {item.code}
+                        <div className="p-2 lg:p-2.5">
+                          <div className="font-title text-[12px] lg:text-[13px] font-bold text-text truncate leading-snug">
+                            {item.name}
+                          </div>
+                          <div className="font-num text-[10.5px] lg:text-[11px] font-bold text-text-soft mt-0.5 truncate">
+                            {item.code}
+                          </div>
                         </div>
                       </button>
                     );

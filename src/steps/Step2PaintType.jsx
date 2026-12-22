@@ -18,6 +18,7 @@ const PAINT_FINISHES = [
     icon: Layers,
     iconBg: "bg-[#F9E8DB]",
     iconColor: "text-primary",
+    swatchHex: "#B24A03",
   },
   {
     id: "Satin",
@@ -28,6 +29,7 @@ const PAINT_FINISHES = [
     icon: Sparkles,
     iconBg: "bg-[#E1EFE8]",
     iconColor: "text-secondary",
+    swatchHex: "#1E4D3B",
   },
   {
     id: "Texcoat",
@@ -38,6 +40,7 @@ const PAINT_FINISHES = [
     icon: ShieldCheck,
     iconBg: "bg-[#EFEAE2]",
     iconColor: "text-[#5A5248]",
+    swatchHex: "#BC7A58",
   },
   {
     id: "Gloss",
@@ -48,6 +51,7 @@ const PAINT_FINISHES = [
     icon: Droplet,
     iconBg: "bg-[#E3EFF5]",
     iconColor: "text-[#2B6A8E]",
+    swatchHex: "#2B6A8E",
   },
 ];
 
@@ -138,7 +142,7 @@ export default function Step2PaintType() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-2.5 pb-24 md:py-6 scrollbar-none flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-4 pb-28 md:py-6 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
           <div className="mb-5 md:mb-6 lg:mb-7">
             <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[42px] font-black text-text leading-[1.12] tracking-tight mb-2">
@@ -159,12 +163,17 @@ export default function Step2PaintType() {
                   key={finish.id}
                   type="button"
                   onClick={() => handleSelectPaintType(finish.id)}
-                  className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] sm:min-h-[168px] lg:min-h-[180px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
+                  className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] sm:min-h-[168px] lg:min-h-[180px] flex flex-col justify-between relative overflow-hidden transition-all duration-200 cursor-pointer ${
                     isSelected
                       ? "atelier-card-selected"
                       : "atelier-card hover:shadow-md hover:-translate-y-0.5"
                   }`}
                 >
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-[4px]"
+                    style={{ backgroundColor: isSelected ? "#B24A03" : finish.swatchHex }}
+                  />
                   {/* Top Row: Icon + Finish Eyebrow + Selection Indicator */}
                   <div className="flex items-start justify-between gap-3 w-full">
                     <div className="flex items-center gap-3">

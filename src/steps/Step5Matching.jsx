@@ -145,7 +145,7 @@ export default function Step5Matching() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-2.5 pb-24 md:py-5 scrollbar-none flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-4 pb-28 md:py-5 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
           <div className="mb-5 md:mb-6">
             <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[40px] font-black text-text leading-[1.12] tracking-tight mb-2">
@@ -239,7 +239,7 @@ export default function Step5Matching() {
             {/* Right 7 Cols: Default Nigerian Paint Chart Picker */}
             <div className="lg:col-span-7">
               {hasRealElements ? (
-                <div className="atelier-card p-4 lg:p-6 rounded-[22px] lg:rounded-[26px] border-primary/25 bg-[#FFFDF9]">
+                <div className="bg-white border border-black/[0.09] shadow-sm p-4 lg:p-6 rounded-[22px] lg:rounded-[26px]">
                   <div className="flex items-center justify-between gap-3 mb-3.5 lg:mb-4">
                     <div className="min-w-0">
                       <p className="font-button text-[9.5px] lg:text-[10px] font-bold tracking-[0.09em] uppercase text-primary">
@@ -302,14 +302,14 @@ export default function Step5Matching() {
                           key={c.id}
                           type="button"
                           onClick={() => setAnswer("matchingColor", c.hex)}
-                          className={`text-left p-1.5 lg:p-2 rounded-[13px] lg:rounded-[15px] border transition-all cursor-pointer ${
+                          className={`text-left rounded-[13px] lg:rounded-[15px] overflow-hidden border transition-all cursor-pointer bg-white ${
                             isActive
-                              ? "border-primary bg-primary-soft/40 shadow-xs"
-                              : "border-black/6 bg-white hover:border-primary/35"
+                              ? "border-primary ring-2 ring-primary/20 shadow-xs"
+                              : "border-black/[0.08] hover:border-black/20"
                           }`}
                         >
                           <div
-                            className="h-9 lg:h-12 rounded-[8px] lg:rounded-[10px] w-full border border-black/8 relative mb-1.5 shadow-inner"
+                            className="h-10 lg:h-12 w-full border-b border-black/[0.06] relative"
                             style={{ backgroundColor: c.hex }}
                           >
                             {isActive && (
@@ -320,11 +320,13 @@ export default function Step5Matching() {
                               </span>
                             )}
                           </div>
-                          <div className="font-title text-[11px] lg:text-[12.5px] font-bold text-text truncate leading-snug">
-                            {c.name}
-                          </div>
-                          <div className="font-num text-[9.5px] lg:text-[10.5px] font-semibold text-text-soft">
-                            {c.code}
+                          <div className="p-1.5 lg:p-2">
+                            <div className="font-title text-[11px] lg:text-[12.5px] font-bold text-text truncate leading-snug">
+                              {c.name}
+                            </div>
+                            <div className="font-num text-[9.5px] lg:text-[10.5px] font-semibold text-text-soft">
+                              {c.code}
+                            </div>
                           </div>
                         </button>
                       );

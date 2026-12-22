@@ -27,6 +27,7 @@ const CORE_ROOMS = [
     icon: BedDouble,
     iconBg: "bg-[#F9E8DB]",
     iconColor: "text-primary",
+    swatchHex: "#D97C4A",
   },
   {
     id: "Living Room",
@@ -36,6 +37,7 @@ const CORE_ROOMS = [
     icon: Sofa,
     iconBg: "bg-[#E1EFE8]",
     iconColor: "text-secondary",
+    swatchHex: "#1E4D3B",
   },
   {
     id: "Kitchen",
@@ -45,6 +47,7 @@ const CORE_ROOMS = [
     icon: CookingPot,
     iconBg: "bg-[#E3EFF5]",
     iconColor: "text-[#2B6A8E]",
+    swatchHex: "#71B5B8",
   },
   {
     id: "Bathroom",
@@ -54,6 +57,7 @@ const CORE_ROOMS = [
     icon: Bath,
     iconBg: "bg-[#F3EBF5]",
     iconColor: "text-[#6E4A7D]",
+    swatchHex: "#7B5C8A",
   },
 ];
 
@@ -103,7 +107,7 @@ export default function Step1Room() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-2.5 pb-24 md:py-6 scrollbar-none flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-4 pb-28 md:py-6 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
           <div className="mb-5 md:mb-6 lg:mb-7 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3.5 lg:gap-6">
             <div>
@@ -119,12 +123,12 @@ export default function Step1Room() {
               <button
                 type="button"
                 onClick={() => navigate("/chat")}
-                className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-white/55 hover:bg-white/90 border border-black/[0.07] hover:border-black/15 text-text-muted hover:text-text transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-[#F6F5F2] hover:bg-primary-soft/60 border border-black/[0.06] hover:border-primary/25 text-text-muted hover:text-text transition-all inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <MessageCircle size={14} strokeWidth={1.8} className="text-text-soft group-hover:text-primary transition-colors shrink-0" />
+                <MessageCircle size={14} strokeWidth={1.8} className="text-primary shrink-0" />
                 <span className="font-body text-[12.5px] lg:text-[13px] leading-none">
                   Prefer to skip?{" "}
-                  <span className="font-heading font-semibold text-text/85 group-hover:text-primary underline underline-offset-3 decoration-black/20 group-hover:decoration-primary/45 transition-colors">
+                  <span className="font-heading font-semibold text-text/90 group-hover:text-primary underline underline-offset-3 decoration-black/20 group-hover:decoration-primary/45 transition-colors">
                     Ask Matchi AI
                   </span>
                 </span>
@@ -134,10 +138,10 @@ export default function Step1Room() {
               <button
                 type="button"
                 onClick={() => navigate("/catalog")}
-                className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-white/55 hover:bg-white/90 border border-black/[0.07] hover:border-black/15 text-text-muted hover:text-text transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-[#F6F5F2] hover:bg-secondary-light/70 border border-black/[0.06] hover:border-secondary/25 text-text-muted hover:text-text transition-all inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <SwatchBook size={14} strokeWidth={1.8} className="text-text-soft group-hover:text-primary transition-colors shrink-0" />
-                <span className="font-heading font-semibold text-text/85 group-hover:text-primary text-[12.5px] lg:text-[13px] leading-none transition-colors">
+                <SwatchBook size={14} strokeWidth={1.8} className="text-secondary shrink-0" />
+                <span className="font-heading font-semibold text-text/90 group-hover:text-secondary text-[12.5px] lg:text-[13px] leading-none transition-colors">
                   Browse Paint Chart
                 </span>
               </button>
@@ -156,12 +160,17 @@ export default function Step1Room() {
                     key={room.id}
                     type="button"
                     onClick={() => handleSelectRoom(room.id)}
-                    className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] min-h-[124px] md:min-h-[146px] lg:min-h-[178px] flex flex-col justify-between relative transition-all duration-200 cursor-pointer ${
+                    className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] min-h-[124px] md:min-h-[146px] lg:min-h-[178px] flex flex-col justify-between relative overflow-hidden transition-all duration-200 cursor-pointer ${
                       isSelected
                         ? "atelier-card-selected"
                         : "atelier-card hover:shadow-md hover:-translate-y-0.5"
                     }`}
                   >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 top-0 h-[4px]"
+                      style={{ backgroundColor: isSelected ? "#B24A03" : room.swatchHex }}
+                    />
                     {isSelected ? (
                       <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center absolute top-4 right-4 lg:top-5 lg:right-5 shadow-sm">
                         <Check size={13} strokeWidth={3} />
