@@ -734,8 +734,8 @@ export default function RoomChat() {
           <div className="w-full max-w-[700px] mx-auto shrink-0 pt-2">
             <div className="text-center mb-4 sm:mb-5">
               <MatchiMark size={52} className="mx-auto mb-2.5" />
-              <h1 className="font-title text-[30px] sm:text-[40px] lg:text-[44px] font-black text-text leading-[1.06] tracking-tight">
-                Matchi <span className="font-brand font-extrabold text-primary">AI</span>
+              <h1 className="font-display text-[30px] sm:text-[40px] lg:text-[44px] font-extrabold text-text leading-[1.06] tracking-[-0.03em]">
+                Matchi <span className="text-primary">AI</span>
               </h1>
               <p className="font-body text-[14px] sm:text-[15px] text-text-muted mt-1">
                 Snap your space. Find your shade.

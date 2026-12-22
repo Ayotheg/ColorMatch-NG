@@ -127,8 +127,8 @@ export default function SavedPalettes() {
               <p className="font-button text-[9.5px] lg:text-[11px] font-bold tracking-[0.09em] uppercase text-text-soft mb-1">
                 {user ? "CLOUD COLOR VAULT" : "LOCAL STUDIO VAULT"}
               </p>
-              <h1 className="font-title text-[26px] md:text-[36px] lg:text-[42px] font-black text-text leading-tight mb-3 md:mb-0">
-                Your <span className="font-brand font-extrabold text-primary">Palettes</span>
+              <h1 className="font-display text-[26px] md:text-[36px] lg:text-[42px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-3 md:mb-0">
+                Your <span className="text-primary">Palettes</span>
               </h1>
             </div>
 

@@ -22,8 +22,8 @@ const TOTAL_STEPS = 6;
 
 // Signature Nigerian paint pigment spectrum for the 6-step progress track
 const STEP_PIGMENTS = [
-  "#B24A03", // Terracotta
-  "#D96518", // Warm Clay
+  "#E04F26", // Studio Coral
+  "#F28B30", // Warm Tangerine
   "#E5B96B", // Warm Ochre
   "#71B5B8", // Sky Blue
   "#2F7358", // Emerald Leaf
@@ -68,7 +68,7 @@ function ProgressBar() {
 
   // Live paint tray dots: start with brand studio triad, evolve as user picks real pigments
   const traySwatches = [
-    chosenShadeHex || "#B24A03",
+    chosenShadeHex || "#E04F26",
     matchingHex || "#71B5B8",
     "#1E4D3B",
   ];

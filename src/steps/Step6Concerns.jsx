@@ -114,8 +114,8 @@ export default function Step6Concerns() {
       <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-4 pb-28 md:py-6 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
           <div className="flex items-end justify-between gap-3 mb-2">
-            <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[42px] font-black text-text leading-[1.12] tracking-tight">
-              Light &amp; <span className="font-brand font-extrabold text-primary">wall condition</span>
+            <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[42px] font-extrabold text-text leading-[1.12] tracking-[-0.03em]">
+              Light &amp; <span className="text-primary">wall condition</span>
             </h1>
             <span className="font-num text-[11.5px] lg:text-[13px] font-extrabold text-primary bg-primary-soft px-3 lg:px-4 py-1 lg:py-1.5 rounded-full shrink-0">
               {String(activeConcernsCount).padStart(2, "0")} selected

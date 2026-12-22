@@ -88,8 +88,8 @@ export default function Exterior() {
       <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-4 pb-28 md:py-6 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
           <div className="mb-5 md:mb-6 lg:mb-7">
-            <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[42px] font-black text-text leading-[1.12] tracking-tight mb-2">
-              Which <span className="font-brand font-extrabold text-primary">exterior</span> area?
+            <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[42px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-2">
+              Which <span className="text-primary">exterior</span> area?
             </h1>
             <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-2xl">
               UV-stable, rain-resistant Texcoat and Gloss tones built for Nigerian weather.

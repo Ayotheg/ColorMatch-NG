@@ -88,10 +88,10 @@ export default function Loading() {
         <p className="font-button text-[10px] font-bold tracking-[0.09em] uppercase text-primary mb-2">
           MIXING YOUR PALETTE
         </p>
-        <h1 className="font-title text-[30px] font-black text-text leading-tight mb-2.5">
+        <h1 className="font-display text-[30px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-2.5">
           Curating your
           <br />
-          <span className="font-brand font-extrabold text-primary">perfect match</span>…
+          <span className="text-primary">perfect match</span>…
         </h1>
         <p className="font-body text-sm text-text-muted max-w-[265px] mb-7 leading-relaxed">
           Cross-referencing lighting, durability, and real Nigerian paint codes.

@@ -22,7 +22,7 @@ export default function QuizActionBar({
     "fixed md:hidden left-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 w-[52px] h-[52px] rounded-full flex items-center justify-center bg-white border border-black/12 text-text shadow-[0_8px_22px_rgba(23,22,21,0.10)] active:scale-92 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55";
 
   const mobileOrbClass =
-    "fixed md:hidden right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 w-[54px] h-[54px] rounded-full flex items-center justify-center bg-primary hover:bg-primary-hover border border-white/25 text-white shadow-[0_10px_26px_rgba(178,74,3,0.34)] active:scale-92 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2";
+    "fixed md:hidden right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 w-[54px] h-[54px] rounded-full flex items-center justify-center bg-primary hover:bg-primary-hover border border-white/25 text-white shadow-[0_10px_26px_rgba(224,79,38,0.34)] active:scale-92 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2";
 
   const mobileOrbIcon = (
     <ChevronRight size={25} strokeWidth={2.25} className="translate-x-[1px]" />

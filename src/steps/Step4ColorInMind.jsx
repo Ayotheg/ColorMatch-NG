@@ -182,8 +182,8 @@ export default function Step4ColorInMind() {
           {/* Header + Search Bar */}
           <div className="lg:flex lg:items-end lg:justify-between lg:gap-8 mb-4 lg:mb-5">
             <div>
-              <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[40px] font-black text-text leading-[1.12] tracking-tight mb-2">
-                Have a <span className="font-brand font-extrabold text-primary">color</span> in mind?
+              <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[40px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-2">
+                Have a <span className="text-primary">color</span> in mind?
               </h1>
               <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed">
                 {isGloss

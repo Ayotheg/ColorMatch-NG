@@ -18,7 +18,7 @@ const PAINT_FINISHES = [
     icon: Layers,
     iconBg: "bg-[#F9E8DB]",
     iconColor: "text-primary",
-    swatchHex: "#B24A03",
+    swatchHex: "#E04F26",
   },
   {
     id: "Satin",
@@ -145,8 +145,8 @@ export default function Step2PaintType() {
       <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-4 pb-28 md:py-6 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
           <div className="mb-5 md:mb-6 lg:mb-7">
-            <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[42px] font-black text-text leading-[1.12] tracking-tight mb-2">
-              Choose your <span className="font-brand font-extrabold text-primary">paint finish</span>
+            <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[42px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-2">
+              Choose your <span className="text-primary">paint finish</span>
             </h1>
             <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-2xl">
               Pick the sheen and texture that fits how this space is used every day.
@@ -172,7 +172,7 @@ export default function Step2PaintType() {
                   <span
                     aria-hidden="true"
                     className="absolute inset-x-0 top-0 h-[4px]"
-                    style={{ backgroundColor: isSelected ? "#B24A03" : finish.swatchHex }}
+                    style={{ backgroundColor: isSelected ? "#E04F26" : finish.swatchHex }}
                   />
                   {/* Top Row: Icon + Finish Eyebrow + Selection Indicator */}
                   <div className="flex items-start justify-between gap-3 w-full">

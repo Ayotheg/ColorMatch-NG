@@ -111,8 +111,8 @@ export default function Step1Room() {
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
           <div className="mb-5 md:mb-6 lg:mb-7 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3.5 lg:gap-6">
             <div>
-              <h1 className="font-title text-[27px] sm:text-[32px] lg:text-[42px] font-black text-text leading-[1.12] tracking-tight mb-2">
-                Which <span className="font-brand font-extrabold text-primary">room</span> are we painting?
+              <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[42px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-2">
+                Which <span className="text-primary">room</span> are we painting?
               </h1>
               <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-xl">
                 Every space handles light and wear differently. Pick where we're starting.
@@ -169,7 +169,7 @@ export default function Step1Room() {
                     <span
                       aria-hidden="true"
                       className="absolute inset-x-0 top-0 h-[4px]"
-                      style={{ backgroundColor: isSelected ? "#B24A03" : room.swatchHex }}
+                      style={{ backgroundColor: isSelected ? "#E04F26" : room.swatchHex }}
                     />
                     {isSelected ? (
                       <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center absolute top-4 right-4 lg:top-5 lg:right-5 shadow-sm">

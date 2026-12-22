@@ -40,10 +40,10 @@ export default function NotFound() {
           <span className="absolute bottom-2 left-1.5 w-6 h-6 rounded-[9px] bg-secondary border-2 border-white" />
         </div>
 
-        <h1 className="font-title text-[32px] font-black text-text leading-tight mb-2.5">
+        <h1 className="font-display text-[32px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-2.5">
           Wrong wall,
           <br />
-          <span className="font-brand font-extrabold text-primary">wrong swatch.</span>
+          <span className="text-primary">wrong swatch.</span>
         </h1>
         <p className="font-body text-sm text-text-muted leading-relaxed max-w-[280px] mb-7">
           This page doesn't exist or your session refreshed. Let's get you back to the studio.

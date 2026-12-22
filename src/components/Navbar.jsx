@@ -12,7 +12,7 @@ export function BrandMark({ light = false }) {
         width="11"
         height="15"
         rx="3.5"
-        fill={light ? "#E0732C" : "#B24A03"}
+        fill={light ? "#F2673D" : "#E04F26"}
       />
       <rect
         x="8.5"

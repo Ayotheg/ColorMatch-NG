@@ -15,19 +15,7 @@ function Layout() {
   const isCleanStudio = isQuizStep || pathname === "/results";
 
   return (
-    <div
-      className={`flex-1 min-h-0 flex flex-col relative h-full overflow-hidden ${
-        isCleanStudio ? "bg-white" : ""
-      }`}
-    >
-      {!isFullBleed && !isCleanStudio && (
-        <>
-          <div className="ambient-bloom-warm" />
-          <div className="ambient-bloom-sage" />
-          <div className="ambient-bloom-bottom" />
-        </>
-      )}
-
+    <div className="flex-1 min-h-0 flex flex-col relative h-full overflow-hidden bg-white">
       {/* Top chrome: on quiz steps & results, hide the floating navbar on mobile so the slim studio header owns the top */}
       {!isFullBleed && (
         <div className="shrink-0 relative z-30">
