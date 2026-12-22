@@ -1,132 +1,17 @@
 // ============================================================
 // Vercel Serverless Function: /api/welcome-email
-// Sends a one-time branded ColorMatch NG welcome email via Resend
-// on first login (Google OAuth or Email) and optionally syncs
-// email announcement opt-in to a Resend Audience for Broadcasts.
+// Sends a one-time welcome email using a Resend hosted Template
+// (RESEND_WELCOME_TEMPLATE_ID) and syncs opted-in users to a
+// Resend Audience (RESEND_AUDIENCE_ID) for Broadcasts.
 // ============================================================
 
 const RESEND_API_BASE = "https://api.resend.com";
-
-function escapeHtml(str = "") {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function getFirstName(fullName = "", email = "") {
   const clean = String(fullName || "").trim();
   if (clean) return clean.split(/\s+/)[0];
   const local = String(email || "").split("@")[0] || "";
   return local ? local.charAt(0).toUpperCase() + local.slice(1) : "there";
-}
-
-export function buildWelcomeEmail({ fullName = "", email = "", marketingOptIn = false, appUrl = "" } = {}) {
-  const firstName = getFirstName(fullName, email);
-  const safeName = escapeHtml(firstName);
-  const safeUrl = escapeHtml(appUrl || "https://colormatch-ng.vercel.app");
-
-  const subject = "Welcome to ColorMatch NG — Your Nigerian Paint Studio";
-
-  const announcementLineHtml = marketingOptIn
-    ? `<p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#5A534C;">You're also subscribed to <strong>ColorMatch NG announcements &amp; paint tips</strong>. You can update this anytime in your Profile.</p>`
-    : `<p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#5A534C;">Want seasonal paint guides and new chart updates later? Turn on <strong>Email Announcements</strong> anytime in your Profile.</p>`;
-
-  const announcementLineText = marketingOptIn
-    ? "You're also subscribed to ColorMatch NG announcements & paint tips. You can update this anytime in your Profile."
-    : "Want seasonal paint guides and new chart updates later? Turn on Email Announcements anytime in your Profile.";
-
-  const html = `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>${escapeHtml(subject)}</title>
-  </head>
-  <body style="margin:0;padding:0;background-color:#FAF6F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#171615;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FAF6F0;padding:32px 16px;">
-      <tr>
-        <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#FFFFFF;border-radius:24px;border:1px solid #EAE2D6;overflow:hidden;">
-            <tr>
-              <td style="padding:28px 32px 20px;background:linear-gradient(135deg,#221F1D 0%,#141210 100%);">
-                <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#F2A66B;">
-                  COLORMATCH NG · PAINT STUDIO
-                </p>
-                <h1 style="margin:10px 0 0;font-size:24px;line-height:1.25;font-weight:800;color:#FFFFFF;">
-                  Welcome to your paint studio, ${safeName}.
-                </h1>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:28px 32px 32px;">
-                <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#2E2A27;">
-                  Thanks for signing in to <strong>ColorMatch NG</strong>. You're all set to pick real Finecoat/Shield and Prestige walk-in paint codes without guesswork.
-                </p>
-
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FAF6F0;border-radius:16px;border:1px solid #EFE7DB;margin:18px 0 22px;">
-                  <tr>
-                    <td style="padding:18px 20px;">
-                      <p style="margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#B24A03;">
-                        WHAT YOU UNLOCKED
-                      </p>
-                      <p style="margin:0 0 8px;font-size:14px;line-height:1.55;color:#2E2A27;">
-                        <strong>• 6-Step Studio &amp; 1-Color Catalog:</strong> Preview Emulsion, Satin, Texcoat, and Gloss (doors &amp; windows) with exact shop codes.
-                      </p>
-                      <p style="margin:0 0 8px;font-size:14px;line-height:1.55;color:#2E2A27;">
-                        <strong>• 3 Daily Matchi AI Checks:</strong> Snap or upload your room photo for instant tile and daylight matching.
-                      </p>
-                      <p style="margin:0;font-size:14px;line-height:1.55;color:#2E2A27;">
-                        <strong>• Cloud-Synced Palettes:</strong> Save paint slips and open them right at the paint shop from any device.
-                      </p>
-                    </td>
-                  </tr>
-                </table>
-
-                <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 8px;">
-                  <tr>
-                    <td align="center" bgcolor="#B24A03" style="border-radius:999px;">
-                      <a href="${safeUrl}/step1-room" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 26px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#FFFFFF;text-decoration:none;">
-                        Open Paint Studio
-                      </a>
-                    </td>
-                  </tr>
-                </table>
-
-                ${announcementLineHtml}
-
-                <hr style="border:none;border-top:1px solid #EFE7DB;margin:24px 0 16px;" />
-                <p style="margin:0;font-size:12px;line-height:1.6;color:#7A7269;">
-                  Always test a small sample pot in your room's natural daylight before painting full walls.<br />
-                  — ColorMatch NG
-                </p>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`;
-
-  const text = [
-    `Welcome to ColorMatch NG, ${firstName}!`,
-    "",
-    "Thanks for signing in. You're all set to pick real Finecoat/Shield and Prestige walk-in paint codes without guesswork:",
-    "- 6-Step Studio & 1-Color Catalog: Preview Emulsion, Satin, Texcoat, and Gloss (doors & windows) with exact shop codes.",
-    "- 3 Daily Matchi AI Checks: Upload or snap a room photo for tile & daylight matching.",
-    "- Cloud-Synced Palettes: Keep your paint shop slips ready across devices.",
-    "",
-    `Open Paint Studio: ${appUrl || "https://colormatch-ng.vercel.app"}/step1-room`,
-    "",
-    announcementLineText,
-    "",
-    "— ColorMatch NG",
-  ].join("\n");
-
-  return { subject, html, text };
 }
 
 function getSupabaseEnv() {
@@ -182,7 +67,6 @@ async function ensureProfileRow(user, accessToken, env, optInValue) {
     ...(typeof optInValue === "boolean" ? { marketing_opt_in: optInValue } : {}),
   };
 
-  // Insert-if-missing without overwriting an existing welcome_email_sent_at
   await fetch(`${env.url}/rest/v1/profiles?on_conflict=id`, {
     method: "POST",
     headers: {
@@ -257,19 +141,22 @@ async function syncResendAudience({ apiKey, audienceId, email, fullName, subscri
   const firstName = parts[0] || "";
   const lastName = parts.slice(1).join(" ");
 
-  const res = await fetch(`${RESEND_API_BASE}/audiences/${encodeURIComponent(audienceId)}/contacts`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      email,
-      ...(firstName ? { first_name: firstName } : {}),
-      ...(lastName ? { last_name: lastName } : {}),
-      unsubscribed: !subscribed,
-    }),
-  });
+  const res = await fetch(
+    `${RESEND_API_BASE}/audiences/${encodeURIComponent(audienceId)}/contacts`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email,
+        ...(firstName ? { first_name: firstName } : {}),
+        ...(lastName ? { last_name: lastName } : {}),
+        unsubscribed: !subscribed,
+      }),
+    }
+  );
 
   return { synced: res.ok, status: res.status };
 }
@@ -301,9 +188,12 @@ export default async function handler(req, res) {
   const body = req.body && typeof req.body === "object" ? req.body : {};
   const action = body.action === "sync_preferences" ? "sync_preferences" : "welcome";
   const hasExplicitOptIn = typeof body.marketingOptIn === "boolean";
-  const resendApiKey = process.env.RESEND_API_KEY || "";
-  const resendFrom = process.env.RESEND_FROM_EMAIL || "ColorMatch NG <onboarding@resend.dev>";
-  const resendAudienceId = process.env.RESEND_AUDIENCE_ID || "";
+
+  const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
+  const resendTemplateId = (process.env.RESEND_WELCOME_TEMPLATE_ID || "").trim();
+  const resendFrom = (process.env.RESEND_FROM_EMAIL || "").trim();
+  const resendAudienceId = (process.env.RESEND_AUDIENCE_ID || "").trim();
+
   const fullName =
     body.fullName ||
     user.user_metadata?.full_name ||
@@ -341,39 +231,72 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, skipped: "RESEND_NOT_CONFIGURED" });
     }
 
+    // Always sync Resend Audience first if user explicitly opted in
+    let audienceRes = { synced: false };
+    if (hasExplicitOptIn) {
+      await updateOptInColumn(user.id, body.marketingOptIn, accessToken, env);
+      audienceRes = await syncResendAudience({
+        apiKey: resendApiKey,
+        audienceId: resendAudienceId,
+        email: user.email,
+        fullName,
+        subscribed: body.marketingOptIn,
+      });
+    }
+
+    // Require a hosted Resend template ID — no inline HTML in code
+    if (!resendTemplateId) {
+      return res.status(200).json({
+        ok: true,
+        skipped: "RESEND_TEMPLATE_NOT_CONFIGURED",
+        audienceSynced: audienceRes.synced,
+      });
+    }
+
     const claimedRow = await claimWelcomeSend(user.id, accessToken, env, {
       marketingOptIn: hasExplicitOptIn ? body.marketingOptIn : undefined,
     });
 
     if (!claimedRow) {
-      if (hasExplicitOptIn) {
-        await updateOptInColumn(user.id, body.marketingOptIn, accessToken, env);
-        await syncResendAudience({
-          apiKey: resendApiKey,
-          audienceId: resendAudienceId,
-          email: user.email,
-          fullName,
-          subscribed: body.marketingOptIn,
-        });
-      }
-      return res.status(200).json({ ok: true, alreadySent: true });
+      return res.status(200).json({
+        ok: true,
+        alreadySent: true,
+        audienceSynced: audienceRes.synced,
+      });
     }
 
     const effectiveOptIn = hasExplicitOptIn
       ? body.marketingOptIn
       : Boolean(claimedRow.marketing_opt_in ?? user.user_metadata?.marketing_opt_in);
 
+    if (!hasExplicitOptIn && effectiveOptIn) {
+      audienceRes = await syncResendAudience({
+        apiKey: resendApiKey,
+        audienceId: resendAudienceId,
+        email: user.email,
+        fullName: claimedRow.full_name || fullName,
+        subscribed: true,
+      });
+    }
+
     const originHeader = String(req.headers?.origin || "");
     const appUrl =
       process.env.APP_URL ||
       (/^https?:\/\//i.test(originHeader) ? originHeader : "https://colormatch-ng.vercel.app");
 
-    const { subject, html, text } = buildWelcomeEmail({
-      fullName: claimedRow.full_name || fullName,
-      email: user.email,
-      marketingOptIn: effectiveOptIn,
-      appUrl,
-    });
+    const firstName = getFirstName(claimedRow.full_name || fullName, user.email);
+
+    const payload = {
+      to: [user.email],
+      ...(resendFrom ? { from: resendFrom } : {}),
+      template: {
+        id: resendTemplateId,
+        variables: {
+          first_name: firstName,
+          app_url: appUrl,
+        },
+      },
+    };
 
     const sendRes = await fetch(`${RESEND_API_BASE}/emails`, {
       method: "POST",
@@ -381,33 +304,20 @@ export default async function handler(req, res) {
         Authorization: `Bearer ${resendApiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        from: resendFrom,
-        to: [user.email],
-        subject,
-        html,
-        text,
-      }),
+      body: JSON.stringify(payload),
     });
 
     if (!sendRes.ok) {
       const errBody = await sendRes.text().catch(() => "");
-      console.error("[/api/welcome-email] Resend send failed:", sendRes.status, errBody);
+      console.error("[/api/welcome-email] Resend template send failed:", sendRes.status, errBody);
       await releaseWelcomeClaim(user.id, accessToken, env);
-      return res.status(502).json({ error: "Could not send welcome email via Resend." });
+      return res.status(502).json({
+        error: "Could not send welcome email via Resend.",
+        audienceSynced: audienceRes.synced,
+      });
     }
 
     const sendData = await sendRes.json().catch(() => ({}));
-
-    const audienceRes = effectiveOptIn
-      ? await syncResendAudience({
-          apiKey: resendApiKey,
-          audienceId: resendAudienceId,
-          email: user.email,
-          fullName: claimedRow.full_name || fullName,
-          subscribed: true,
-        })
-      : { synced: false };
 
     return res.status(200).json({
       ok: true,

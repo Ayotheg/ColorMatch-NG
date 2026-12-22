@@ -413,7 +413,7 @@ export default function DirectMix() {
                 Direct <span className="text-primary">Mix</span>
               </h1>
               <p className="font-body text-[13.5px] sm:text-[15px] text-text-muted mt-1 leading-relaxed">
-                Pick one Nigerian paint shade and pair it instantly — no 6-step quiz needed.
+                Pick one Nigerian paint shade and pair it instantly.
               </p>
             </div>
 
