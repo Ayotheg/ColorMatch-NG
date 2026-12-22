@@ -142,7 +142,7 @@ function MobileHeaderBanner() {
   return (
     <div
       data-testid="mobile-auth-banner"
-      className="lg:hidden mx-5 h-[138px] sm:h-[164px] rounded-2xl overflow-hidden relative border border-border/80 bg-secondary-light shrink-0 isolate"
+      className="lg:hidden mx-5 flex-1 min-h-[180px] rounded-2xl overflow-hidden relative border border-border/80 bg-secondary-light isolate"
     >
       <SlideshowImages activeSlide={activeSlide} />
 
@@ -293,8 +293,8 @@ export default function Auth() {
         {/* Mobile-Only Clean Unobstructed Daylight Room Banner */}
         <MobileHeaderBanner />
 
-        {/* Form Container */}
-        <div className="flex-1 flex flex-col justify-start lg:justify-center px-5 sm:px-8 lg:px-12 xl:px-16 pt-5 sm:pt-7 lg:py-8 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+        {/* Form Container — anchored firmly at bottom on mobile, vertically centered on desktop */}
+        <div className="shrink-0 lg:flex-1 flex flex-col justify-end lg:justify-center px-5 sm:px-8 lg:px-12 xl:px-16 pt-6 sm:pt-7 lg:py-8 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <div data-testid="auth-sheet" className="w-full max-w-[390px] mx-auto">
             <div data-testid="auth-hero-header" className="mb-6">
               <h1 className="font-display text-[26px] sm:text-[30px] font-extrabold text-text leading-[1.12] tracking-[-0.03em]">
