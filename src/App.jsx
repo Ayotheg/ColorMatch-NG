@@ -21,6 +21,7 @@ import Step6Concerns from "./steps/Step6Concerns";
 import Exterior from "./steps/Exterior";
 import NotFound from "./screens/NotFound";
 import { Privacy, Terms } from "./screens/Legal";
+import DirectMix from "./screens/DirectMix";
 
 function App() {
   return (
@@ -35,6 +36,7 @@ function App() {
                   <Route path="auth" element={<Auth />} />
                   <Route path="chat" element={<RoomChat />} />
                   <Route path="catalog" element={<Catalog />} />
+                  <Route path="mix" element={<DirectMix />} />
                   <Route path="saved" element={<SavedPalettes />} />
                   <Route path="profile" element={<Profile />} />
                   <Route path="privacy" element={<Privacy />} />

@@ -11,6 +11,7 @@ import {
   ChevronRight,
   MessageCircle,
   SwatchBook,
+  Blend,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
@@ -120,6 +121,17 @@ export default function Step1Room() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate("/mix")}
+                className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-primary-soft hover:bg-primary text-primary hover:text-white border border-primary/20 transition-all inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Blend size={14} strokeWidth={2} className="shrink-0" />
+                <span className="font-heading font-semibold text-[12.5px] lg:text-[13px] leading-none">
+                  Direct Mix
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => navigate("/chat")}

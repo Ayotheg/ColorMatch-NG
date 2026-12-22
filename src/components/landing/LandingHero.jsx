@@ -54,11 +54,11 @@ export default function LandingHero({ onJumpTo }) {
 
               <button
                 type="button"
-                onClick={() => onJumpTo?.("catalog-demo")}
-                data-testid="hero-try-demo-btn"
+                onClick={() => navigate("/mix")}
+                data-testid="hero-direct-mix-btn"
                 className="h-11 sm:h-12 px-5 sm:px-6 rounded-full border-[1.5px] border-text/75 hover:border-text hover:bg-text/5 text-text font-display text-[13.5px] sm:text-sm font-semibold tracking-normal inline-flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 whitespace-nowrap"
               >
-                <span>Try live demos</span>
+                <span>Direct Mix</span>
               </button>
             </div>
           </div>

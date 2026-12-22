@@ -12,6 +12,7 @@ import {
   Paintbrush,
   CheckCircle2,
   Palette,
+  Blend,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
@@ -553,6 +554,21 @@ export default function Catalog() {
             }`}
           >
             <Bookmark size={16} fill={savedRecord ? "currentColor" : "none"} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              navigate("/mix", {
+                state: { primaryId: hydratedShade.id, mode },
+              })
+            }
+            aria-label="Pair or mix this shade"
+            title="Pair this shade in Direct Mix"
+            className="h-9 px-3 rounded-full bg-secondary-light text-secondary hover:bg-secondary hover:text-white font-heading text-[11.5px] font-semibold flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition-all cursor-pointer"
+          >
+            <Blend size={14} />
+            <span>Pair</span>
           </button>
 
           <button
