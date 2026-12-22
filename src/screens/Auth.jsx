@@ -252,7 +252,7 @@ export default function Auth() {
     setErrorMsg("");
     setSubmitting(true);
     try {
-      await signInWithProvider("google", { marketingOptIn });
+      await signInWithProvider("google", marketingOptIn ? { marketingOptIn: true } : {});
     } catch (err) {
       setErrorMsg(err?.message || "Could not start Google sign-in. Please try again.");
       setSubmitting(false);

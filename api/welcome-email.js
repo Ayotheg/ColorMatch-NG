@@ -6,12 +6,43 @@
 // ============================================================
 
 const RESEND_API_BASE = "https://api.resend.com";
+const DEFAULT_APP_URL = "https://colormatch-ng.vercel.app";
 
 function getFirstName(fullName = "", email = "") {
   const clean = String(fullName || "").trim();
   if (clean) return clean.split(/\s+/)[0];
   const local = String(email || "").split("@")[0] || "";
   return local ? local.charAt(0).toUpperCase() + local.slice(1) : "there";
+}
+
+function resolveTrustedAppUrl(req) {
+  const configured = (process.env.APP_URL || "").trim().replace(/\/+$/, "");
+  if (configured) return configured;
+
+  const origin = String(req.headers?.origin || "").trim().replace(/\/+$/, "");
+  const vercelUrl = process.env.VERCEL_URL
+    ? `https://${String(process.env.VERCEL_URL).replace(/^https?:\/\//i, "").replace(/\/+$/, "")}`
+    : "";
+
+  const allowed = new Set(
+    [DEFAULT_APP_URL, vercelUrl, "http://localhost:5173", "http://localhost:3000"].filter(Boolean)
+  );
+  if (origin && allowed.has(origin)) return origin;
+  return vercelUrl || DEFAULT_APP_URL;
+}
+
+function parseBody(req) {
+  if (!req.body) return {};
+  if (typeof req.body === "object") return req.body;
+  if (typeof req.body === "string") {
+    try {
+      const parsed = JSON.parse(req.body);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
 }
 
 function getSupabaseEnv() {
@@ -64,10 +95,10 @@ async function ensureProfileRow(user, accessToken, env, optInValue) {
   const payload = {
     id: user.id,
     full_name: fullName,
-    ...(typeof optInValue === "boolean" ? { marketing_opt_in: optInValue } : {}),
+    ...(optInValue === true ? { marketing_opt_in: true } : {}),
   };
 
-  await fetch(`${env.url}/rest/v1/profiles?on_conflict=id`, {
+  const res = await fetch(`${env.url}/rest/v1/profiles?on_conflict=id`, {
     method: "POST",
     headers: {
       ...headers,
@@ -75,11 +106,15 @@ async function ensureProfileRow(user, accessToken, env, optInValue) {
     },
     body: JSON.stringify(payload),
   });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    console.error("[/api/welcome-email] ensureProfileRow failed:", res.status, errText);
+  }
 }
 
 async function updateOptInColumn(userId, marketingOptIn, accessToken, env) {
   const headers = makePostgrestHeaders(accessToken, env);
-  await fetch(`${env.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
+  const res = await fetch(`${env.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
     method: "PATCH",
     headers: {
       ...headers,
@@ -90,6 +125,10 @@ async function updateOptInColumn(userId, marketingOptIn, accessToken, env) {
       updated_at: new Date().toISOString(),
     }),
   });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`updateOptInColumn failed (${res.status}): ${errText}`);
+  }
 }
 
 async function claimWelcomeSend(userId, accessToken, env, { marketingOptIn } = {}) {
@@ -98,7 +137,7 @@ async function claimWelcomeSend(userId, accessToken, env, { marketingOptIn } = {
   const body = {
     welcome_email_sent_at: nowIso,
     updated_at: nowIso,
-    ...(typeof marketingOptIn === "boolean" ? { marketing_opt_in: marketingOptIn } : {}),
+    ...(marketingOptIn === true ? { marketing_opt_in: true } : {}),
   };
 
   const res = await fetch(
@@ -124,14 +163,19 @@ async function claimWelcomeSend(userId, accessToken, env, { marketingOptIn } = {
 
 async function releaseWelcomeClaim(userId, accessToken, env) {
   const headers = makePostgrestHeaders(accessToken, env);
-  await fetch(`${env.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
+  const res = await fetch(`${env.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
     method: "PATCH",
     headers: {
       ...headers,
       Prefer: "return=minimal",
     },
     body: JSON.stringify({ welcome_email_sent_at: null }),
-  }).catch(() => {});
+  }).catch(() => null);
+
+  if (res && !res.ok) {
+    const errText = await res.text().catch(() => "");
+    console.error("[/api/welcome-email] releaseWelcomeClaim failed:", res.status, errText);
+  }
 }
 
 async function syncResendAudience({ apiKey, audienceId, email, fullName, subscribed }) {
@@ -141,24 +185,51 @@ async function syncResendAudience({ apiKey, audienceId, email, fullName, subscri
   const firstName = parts[0] || "";
   const lastName = parts.slice(1).join(" ");
 
-  const res = await fetch(
-    `${RESEND_API_BASE}/audiences/${encodeURIComponent(audienceId)}/contacts`,
+  const contactPayload = {
+    ...(firstName ? { first_name: firstName } : {}),
+    ...(lastName ? { last_name: lastName } : {}),
+    unsubscribed: !subscribed,
+  };
+
+  const headers = {
+    Authorization: `Bearer ${apiKey}`,
+    "Content-Type": "application/json",
+  };
+
+  // Try updating existing contact first via PATCH; if not found (404), create via POST
+  const patchRes = await fetch(
+    `${RESEND_API_BASE}/audiences/${encodeURIComponent(audienceId)}/contacts/${encodeURIComponent(email)}`,
     {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email,
-        ...(firstName ? { first_name: firstName } : {}),
-        ...(lastName ? { last_name: lastName } : {}),
-        unsubscribed: !subscribed,
-      }),
+      method: "PATCH",
+      headers,
+      body: JSON.stringify(contactPayload),
     }
   );
 
-  return { synced: res.ok, status: res.status };
+  if (patchRes.ok) {
+    return { synced: true, status: patchRes.status };
+  }
+
+  if (patchRes.status !== 404) {
+    const patchErr = await patchRes.text().catch(() => "");
+    console.warn("[/api/welcome-email] Resend PATCH contact returned:", patchRes.status, patchErr);
+  }
+
+  const postRes = await fetch(
+    `${RESEND_API_BASE}/audiences/${encodeURIComponent(audienceId)}/contacts`,
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ email, ...contactPayload }),
+    }
+  );
+
+  if (!postRes.ok) {
+    const postErr = await postRes.text().catch(() => "");
+    console.error("[/api/welcome-email] Resend POST contact failed:", postRes.status, postErr);
+  }
+
+  return { synced: postRes.ok, status: postRes.status };
 }
 
 export default async function handler(req, res) {
@@ -185,7 +256,7 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Invalid or expired session." });
   }
 
-  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const body = parseBody(req);
   const action = body.action === "sync_preferences" ? "sync_preferences" : "welcome";
   const hasExplicitOptIn = typeof body.marketingOptIn === "boolean";
 
@@ -201,7 +272,7 @@ export default async function handler(req, res) {
     "";
 
   try {
-    await ensureProfileRow(user, accessToken, env, hasExplicitOptIn ? body.marketingOptIn : undefined);
+    await ensureProfileRow(user, accessToken, env, body.marketingOptIn === true ? true : undefined);
 
     if (action === "sync_preferences") {
       if (hasExplicitOptIn) {
@@ -225,26 +296,26 @@ export default async function handler(req, res) {
     }
 
     if (!resendApiKey) {
-      if (hasExplicitOptIn) {
-        await updateOptInColumn(user.id, body.marketingOptIn, accessToken, env);
+      if (body.marketingOptIn === true) {
+        await updateOptInColumn(user.id, true, accessToken, env);
       }
       return res.status(200).json({ ok: true, skipped: "RESEND_NOT_CONFIGURED" });
     }
 
-    // Always sync Resend Audience first if user explicitly opted in
+    // During welcome flow, only opt-in (true) updates the column & adds to Resend Audience.
+    // Leaving the sign-in checkbox unchecked never unsubscribes returning opted-in users.
     let audienceRes = { synced: false };
-    if (hasExplicitOptIn) {
-      await updateOptInColumn(user.id, body.marketingOptIn, accessToken, env);
+    if (body.marketingOptIn === true) {
+      await updateOptInColumn(user.id, true, accessToken, env);
       audienceRes = await syncResendAudience({
         apiKey: resendApiKey,
         audienceId: resendAudienceId,
         email: user.email,
         fullName,
-        subscribed: body.marketingOptIn,
+        subscribed: true,
       });
     }
 
-    // Require a hosted Resend template ID — no inline HTML in code
     if (!resendTemplateId) {
       return res.status(200).json({
         ok: true,
@@ -254,7 +325,7 @@ export default async function handler(req, res) {
     }
 
     const claimedRow = await claimWelcomeSend(user.id, accessToken, env, {
-      marketingOptIn: hasExplicitOptIn ? body.marketingOptIn : undefined,
+      marketingOptIn: body.marketingOptIn === true ? true : undefined,
     });
 
     if (!claimedRow) {
@@ -265,11 +336,11 @@ export default async function handler(req, res) {
       });
     }
 
-    const effectiveOptIn = hasExplicitOptIn
-      ? body.marketingOptIn
-      : Boolean(claimedRow.marketing_opt_in ?? user.user_metadata?.marketing_opt_in);
+    const effectiveOptIn =
+      body.marketingOptIn === true ||
+      Boolean(claimedRow.marketing_opt_in ?? user.user_metadata?.marketing_opt_in);
 
-    if (!hasExplicitOptIn && effectiveOptIn) {
+    if (body.marketingOptIn !== true && effectiveOptIn) {
       audienceRes = await syncResendAudience({
         apiKey: resendApiKey,
         audienceId: resendAudienceId,
@@ -279,11 +350,7 @@ export default async function handler(req, res) {
       });
     }
 
-    const originHeader = String(req.headers?.origin || "");
-    const appUrl =
-      process.env.APP_URL ||
-      (/^https?:\/\//i.test(originHeader) ? originHeader : "https://colormatch-ng.vercel.app");
-
+    const appUrl = resolveTrustedAppUrl(req);
     const firstName = getFirstName(claimedRow.full_name || fullName, user.email);
 
     const payload = {
@@ -303,6 +370,7 @@ export default async function handler(req, res) {
       headers: {
         Authorization: `Bearer ${resendApiKey}`,
         "Content-Type": "application/json",
+        "Idempotency-Key": `welcome-email/${user.id}`,
       },
       body: JSON.stringify(payload),
     });

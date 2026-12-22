@@ -15,20 +15,29 @@ const DEFAULT_PROFILE = {
 
 function savePendingOptIn(val) {
   try {
-    localStorage.setItem(PENDING_OPTIN_KEY, val ? "true" : "false");
+    if (val === true) {
+      localStorage.setItem(PENDING_OPTIN_KEY, "true");
+    } else {
+      localStorage.removeItem(PENDING_OPTIN_KEY);
+    }
   } catch {
     // ignore storage errors
   }
 }
 
-function consumePendingOptIn() {
+function peekPendingOptIn() {
   try {
-    const raw = localStorage.getItem(PENDING_OPTIN_KEY);
-    if (raw === null) return undefined;
-    localStorage.removeItem(PENDING_OPTIN_KEY);
-    return raw === "true";
+    return localStorage.getItem(PENDING_OPTIN_KEY) === "true" ? true : undefined;
   } catch {
     return undefined;
+  }
+}
+
+function clearPendingOptIn() {
+  try {
+    localStorage.removeItem(PENDING_OPTIN_KEY);
+  } catch {
+    // ignore storage errors
   }
 }
 
@@ -46,20 +55,20 @@ export function AuthProvider({ children }) {
     welcomeTriggeredRef.current.add(authUser.id);
 
     const pendingOptIn =
-      typeof explicitOptIn === "boolean" ? explicitOptIn : consumePendingOptIn();
+      explicitOptIn === true ? true : peekPendingOptIn();
     const resolvedOptIn =
-      typeof pendingOptIn === "boolean"
-        ? pendingOptIn
-        : typeof authUser.user_metadata?.marketing_opt_in === "boolean"
-        ? authUser.user_metadata.marketing_opt_in
+      pendingOptIn === true
+        ? true
+        : authUser.user_metadata?.marketing_opt_in === true
+        ? true
         : undefined;
 
-    if (typeof resolvedOptIn === "boolean") {
-      setProfile((prev) => ({ ...prev, marketing_opt_in: resolvedOptIn }));
+    if (resolvedOptIn === true) {
+      setProfile((prev) => ({ ...prev, marketing_opt_in: true }));
     }
 
     try {
-      await fetch("/api/welcome-email", {
+      const res = await fetch("/api/welcome-email", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -68,11 +77,17 @@ export function AuthProvider({ children }) {
         body: JSON.stringify({
           action: "welcome",
           fullName: authUser.user_metadata?.full_name || authUser.user_metadata?.name || "",
-          ...(typeof resolvedOptIn === "boolean" ? { marketingOptIn: resolvedOptIn } : {}),
+          ...(resolvedOptIn === true ? { marketingOptIn: true } : {}),
         }),
       });
+      if (res.ok) {
+        clearPendingOptIn();
+      } else {
+        welcomeTriggeredRef.current.delete(authUser.id);
+      }
     } catch {
-      // Never block sign-in if email service is unreachable locally
+      // Allow retry later if transient network error occurred
+      welcomeTriggeredRef.current.delete(authUser.id);
     }
   }, []);
 
@@ -95,11 +110,12 @@ export function AuthProvider({ children }) {
       .maybeSingle();
 
     if (!error && data) {
+      const pendingOptIn = peekPendingOptIn();
       setProfile({
         full_name: data.full_name || fallbackName,
         preferred_brand: data.preferred_brand || "Finecoat & Prestige",
         auto_save: data.auto_save ?? true,
-        marketing_opt_in: Boolean(data.marketing_opt_in),
+        marketing_opt_in: pendingOptIn === true ? true : Boolean(data.marketing_opt_in),
       });
       return data;
     }
@@ -144,11 +160,8 @@ export function AuthProvider({ children }) {
         await syncLocalMatchesToSupabase(nextUser);
         if (!loaded?.welcome_email_sent_at) {
           triggerWelcomeEmail(session);
-        } else {
-          const pendingOptIn = consumePendingOptIn();
-          if (typeof pendingOptIn === "boolean") {
-            triggerWelcomeEmail(session, { explicitOptIn: pendingOptIn });
-          }
+        } else if (peekPendingOptIn() === true) {
+          triggerWelcomeEmail(session, { explicitOptIn: true });
         }
       }
     });
@@ -271,14 +284,17 @@ export function AuthProvider({ children }) {
         "Supabase isn't connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file."
       );
     }
-    if (typeof marketingOptIn === "boolean") {
-      savePendingOptIn(marketingOptIn);
+    if (marketingOptIn === true) {
+      savePendingOptIn(true);
     }
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/saved` },
     });
-    if (error) throw error;
+    if (error) {
+      clearPendingOptIn();
+      throw error;
+    }
     return data;
   };
 
@@ -286,6 +302,8 @@ export function AuthProvider({ children }) {
     if (supabase) {
       await supabase.auth.signOut();
     }
+    welcomeTriggeredRef.current.clear();
+    clearPendingOptIn();
     setUser(null);
     setProfile(DEFAULT_PROFILE);
   };
