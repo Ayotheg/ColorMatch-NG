@@ -1,45 +1,86 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Blend,
-  Palette,
-  Camera,
-  SwatchBook,
-  Bookmark,
-  ArrowRight,
-} from "lucide-react";
+import { Blend, Palette, Camera, ArrowRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useQuiz } from "../context/QuizContext";
-import { fetchSavedMatches } from "../utils/matchesService";
+
+const HUB_PATHS = [
+  {
+    id: "mix",
+    badge: "Fastest",
+    title: "Direct Mix",
+    desc: "Pick one shade and pair it live.",
+    icon: Blend,
+    accent: "#E04F26",
+    iconClass: "bg-primary text-white",
+    badgeClass: "bg-primary-soft text-primary",
+    route: "/mix",
+  },
+  {
+    id: "studio",
+    badge: "6 Steps",
+    title: "Guided Studio",
+    desc: "Match your room, finish & light.",
+    icon: Palette,
+    accent: "#1E4D3B",
+    iconClass: "bg-secondary-light text-secondary",
+    badgeClass: "bg-secondary-light text-secondary",
+    route: "/step1-room",
+  },
+  {
+    id: "chat",
+    badge: "Photo AI",
+    title: "Matchi AI",
+    desc: "Snap your room to match tiles & light.",
+    icon: Camera,
+    accent: "#2B6A8E",
+    iconClass: "bg-[#E3EFF5] text-[#2B6A8E]",
+    badgeClass: "bg-[#E3EFF5] text-[#2B6A8E]",
+    route: "/chat",
+  },
+];
 
 export default function StartHub() {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
   const { resetQuiz } = useQuiz();
-  const [savedCount, setSavedCount] = useState(0);
-
-  useEffect(() => {
-    fetchSavedMatches(user).then((rows) => setSavedCount(rows.length));
-  }, [user]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const railRef = useRef(null);
 
   const firstName = user
     ? (profile.full_name || user.email?.split("@")[0] || "").split(/\s+/)[0]
     : "";
 
-  const handleGuidedStudio = () => {
-    resetQuiz();
-    navigate("/step1-room");
+  const handleOpen = (item) => {
+    if (item.id === "studio") resetQuiz();
+    navigate(item.route);
+  };
+
+  const handleScroll = () => {
+    const el = railRef.current;
+    if (!el) return;
+    const cardWidth = el.firstElementChild?.clientWidth || 260;
+    const idx = Math.round(el.scrollLeft / (cardWidth + 14));
+    setActiveIdx(Math.max(0, Math.min(HUB_PATHS.length - 1, idx)));
+  };
+
+  const scrollToCard = (idx) => {
+    const el = railRef.current;
+    const child = el?.children?.[idx];
+    if (child) {
+      child.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      setActiveIdx(idx);
+    }
   };
 
   return (
     <div
       data-testid="start-hub-screen"
-      className="flex-1 min-h-0 overflow-y-auto bg-white px-5 sm:px-6 lg:px-8 pt-6 md:pt-12 pb-10 scrollbar-none flex flex-col"
+      className="flex-1 min-h-0 overflow-y-auto bg-white px-5 sm:px-6 lg:px-8 pt-4 md:pt-10 pb-4 scrollbar-none flex flex-col"
     >
-      <div className="max-w-4xl mx-auto w-full my-auto">
-        {/* Clean Welcome Header */}
-        <div className="mb-7 md:mb-9">
-          <h1 className="font-display text-[28px] sm:text-[36px] lg:text-[44px] font-extrabold text-text leading-[1.1] tracking-[-0.035em]">
+      <div className="max-w-4xl mx-auto w-full flex-1 flex flex-col lg:flex-none lg:my-auto">
+        <div className="mb-5 md:mb-9">
+          <h1 className="font-display text-[26px] sm:text-[34px] lg:text-[42px] font-extrabold text-text leading-[1.1] tracking-[-0.035em]">
             {firstName ? (
               <>
                 Hi {firstName}, how do you want to{" "}
@@ -52,138 +93,83 @@ export default function StartHub() {
               </>
             )}
           </h1>
-          <p className="font-body text-[14.5px] sm:text-[16px] text-text-muted mt-2 max-w-xl leading-relaxed">
-            Pick the fastest way to get your verified Finecoat &amp; Prestige paint codes.
+          <p className="font-body text-[14px] sm:text-[15.5px] text-text-muted mt-1.5 leading-relaxed">
+            Swipe or pick how you want to find your paint code.
           </p>
         </div>
 
-        {/* 3 Coordinated Primary Paths */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5">
-          {/* 1. Direct Mix (Featured Fast Path) */}
-          <button
-            type="button"
-            onClick={() => navigate("/mix")}
-            data-testid="hub-direct-mix"
-            className="group text-left p-5 lg:p-6 rounded-[24px] bg-[#F9F8F6] hover:bg-white border-2 border-primary/25 hover:border-primary shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between min-h-[175px] md:min-h-[240px] relative overflow-hidden cursor-pointer"
+        {/* Mobile: Balanced Swipeable Card Deck | Desktop: Clean 3-Col Grid */}
+        <div className="flex-1 flex flex-col justify-center md:block">
+          <div
+            ref={railRef}
+            onScroll={handleScroll}
+            className="flex md:grid md:grid-cols-3 gap-3.5 lg:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory -mx-5 px-6 md:mx-0 md:px-0 py-3 scrollbar-none"
           >
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-[4px] bg-primary"
-            />
-            <div className="flex items-start justify-between gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-primary text-white flex items-center justify-center shrink-0 shadow-xs">
-                <Blend size={21} strokeWidth={2} />
-              </div>
-              <span className="font-num text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-primary bg-primary-soft px-2.5 py-1 rounded-full">
-                Fastest
-              </span>
-            </div>
+            {HUB_PATHS.map((item, idx) => {
+              const Icon = item.icon;
+              const isActive = idx === activeIdx;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleOpen(item)}
+                  data-testid={`hub-${item.id}`}
+                  className={`group text-left w-[76vw] max-w-[276px] md:w-auto md:max-w-none shrink-0 snap-center p-5 rounded-[24px] bg-[#F9F8F6] hover:bg-white border transition-all duration-300 flex flex-col justify-between min-h-[210px] md:min-h-[220px] relative overflow-hidden cursor-pointer ${
+                    isActive
+                      ? "border-black/15 shadow-[0_14px_32px_rgba(23,22,21,0.09)] scale-100 md:scale-100"
+                      : "border-border scale-[0.95] opacity-85 md:scale-100 md:opacity-100 hover:shadow-md"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-[5px]"
+                    style={{ backgroundColor: item.accent }}
+                  />
 
-            <div className="mt-5">
-              <div className="font-display text-[19px] lg:text-[21px] font-extrabold text-text tracking-[-0.02em] leading-snug flex items-center justify-between gap-2">
-                <span>Direct Mix</span>
-                <ArrowRight
-                  size={17}
-                  className="text-primary transition-transform group-hover:translate-x-1 shrink-0"
-                />
-              </div>
-              <p className="font-body text-[13.5px] text-text-muted mt-1.5 leading-relaxed">
-                Already have a color in mind? Pick one shade and pair it live in seconds.
-              </p>
-            </div>
-          </button>
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${item.iconClass}`}
+                    >
+                      <Icon size={21} strokeWidth={2} />
+                    </div>
+                    <span
+                      className={`font-num text-[10.5px] font-extrabold uppercase tracking-[0.07em] px-2.5 py-0.5 rounded-md ${item.badgeClass}`}
+                    >
+                      {item.badge}
+                    </span>
+                  </div>
 
-          {/* 2. Guided 6-Step Studio */}
-          <button
-            type="button"
-            onClick={handleGuidedStudio}
-            data-testid="hub-guided-studio"
-            className="group text-left p-5 lg:p-6 rounded-[24px] bg-[#F9F8F6] hover:bg-white border border-border hover:border-secondary/60 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between min-h-[175px] md:min-h-[240px] relative overflow-hidden cursor-pointer"
-          >
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-[4px] bg-secondary"
-            />
-            <div className="flex items-start justify-between gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-secondary-light text-secondary group-hover:bg-secondary group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                <Palette size={21} strokeWidth={2} />
-              </div>
-              <span className="font-num text-[10.5px] font-bold uppercase tracking-[0.08em] text-text-muted bg-white border border-border px-2.5 py-1 rounded-full">
-                6 Steps
-              </span>
-            </div>
+                  <div className="mt-6">
+                    <div className="font-display text-[20px] lg:text-[21px] font-extrabold text-text tracking-[-0.02em] flex items-center justify-between gap-2">
+                      <span>{item.title}</span>
+                      <ArrowRight
+                        size={17}
+                        className="text-text-soft group-hover:text-primary transition-transform group-hover:translate-x-1 shrink-0"
+                      />
+                    </div>
+                    <p className="font-body text-[13.5px] text-text-muted mt-1.5 leading-snug">
+                      {item.desc}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
 
-            <div className="mt-5">
-              <div className="font-display text-[19px] lg:text-[21px] font-extrabold text-text tracking-[-0.02em] leading-snug flex items-center justify-between gap-2">
-                <span>Guided Studio</span>
-                <ArrowRight
-                  size={17}
-                  className="text-text-soft group-hover:text-secondary transition-all group-hover:translate-x-1 shrink-0"
-                />
-              </div>
-              <p className="font-body text-[13.5px] text-text-muted mt-1.5 leading-relaxed">
-                Not sure yet? Tell us your room, tiles, finish, and light for a custom match.
-              </p>
-            </div>
-          </button>
-
-          {/* 3. Matchi AI Room Vision */}
-          <button
-            type="button"
-            onClick={() => navigate("/chat")}
-            data-testid="hub-matchi-ai"
-            className="group text-left p-5 lg:p-6 rounded-[24px] bg-[#F9F8F6] hover:bg-white border border-border hover:border-[#71B5B8] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between min-h-[175px] md:min-h-[240px] relative overflow-hidden cursor-pointer"
-          >
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-[4px] bg-[#71B5B8]"
-            />
-            <div className="flex items-start justify-between gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-[#E3EFF5] text-[#2B6A8E] group-hover:bg-[#2B6A8E] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                <Camera size={21} strokeWidth={2} />
-              </div>
-              <span className="font-num text-[10.5px] font-bold uppercase tracking-[0.08em] text-text-muted bg-white border border-border px-2.5 py-1 rounded-full">
-                Photo AI
-              </span>
-            </div>
-
-            <div className="mt-5">
-              <div className="font-display text-[19px] lg:text-[21px] font-extrabold text-text tracking-[-0.02em] leading-snug flex items-center justify-between gap-2">
-                <span>Matchi AI</span>
-                <ArrowRight
-                  size={17}
-                  className="text-text-soft group-hover:text-[#2B6A8E] transition-all group-hover:translate-x-1 shrink-0"
-                />
-              </div>
-              <p className="font-body text-[13.5px] text-text-muted mt-1.5 leading-relaxed">
-                Snap or upload a photo of your room and let AI match your tiles &amp; light.
-              </p>
-            </div>
-          </button>
-        </div>
-
-        {/* Clean Secondary Row: Browse Catalog & Saved Palettes */}
-        <div className="mt-6 pt-5 border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => navigate("/catalog")}
-            className="inline-flex items-center gap-2 font-display text-xs sm:text-[13px] font-semibold tracking-normal text-text-muted hover:text-text transition-colors cursor-pointer"
-          >
-            <SwatchBook size={15} className="text-secondary" />
-            <span>Browse 70-shade Nigerian paint chart</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate("/saved")}
-            className="inline-flex items-center gap-2 font-display text-xs sm:text-[13px] font-semibold tracking-normal text-text-muted hover:text-primary transition-colors cursor-pointer"
-          >
-            <Bookmark size={15} className="text-primary" />
-            <span>
-              Your Saved Palettes
-              {savedCount > 0 ? ` (${savedCount})` : ""}
-            </span>
-          </button>
+          {/* Mobile Swipe Dots */}
+          <div className="flex md:hidden items-center justify-center gap-1.5 mt-4">
+            {HUB_PATHS.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`View ${item.title}`}
+                onClick={() => scrollToCard(idx)}
+                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                  idx === activeIdx ? "w-5 bg-primary" : "w-1.5 bg-black/15"
+                }`}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </div>

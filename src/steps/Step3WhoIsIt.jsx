@@ -1,164 +1,195 @@
-import { useEffect } from "react";
+import { useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { Palette, Layers, Sparkles, ShieldCheck, Check } from "lucide-react";
-import { useNavbar } from "../context/NavbarContext";
+import { Check, Sparkles } from "lucide-react";
 import { useQuiz } from "../context/QuizContext";
-import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
 import { isStep3Skipped } from "../utils/quizFlow";
+
+function OneColorIllustration() {
+  return (
+    <svg viewBox="0 0 220 130" className="w-full h-full" fill="none" aria-hidden="true">
+      {/* Ceiling */}
+      <polygon points="0,0 220,0 172,26 48,26" fill="#F8F8F5" stroke="#E7E5E4" strokeWidth="1" />
+      {/* Left Wall */}
+      <polygon points="0,0 48,26 48,104 0,130" fill="#68ACB0" />
+      {/* Back Wall — SAME color */}
+      <rect x="48" y="26" width="124" height="78" fill="#71B5B8" />
+      {/* Right Wall */}
+      <polygon points="172,26 220,0 220,130 172,104" fill="#63A5A9" />
+      {/* Floor */}
+      <polygon points="0,130 48,104 172,104 220,130" fill="#EFEAE2" />
+      {/* Minimal Sofa */}
+      <rect x="76" y="84" width="68" height="20" rx="5" fill="#2A2725" />
+    </svg>
+  );
+}
+
+function TwoColorIllustration() {
+  return (
+    <svg viewBox="0 0 220 130" className="w-full h-full" fill="none" aria-hidden="true">
+      {/* Ceiling */}
+      <polygon points="0,0 220,0 172,26 48,26" fill="#F8F8F5" stroke="#E7E5E4" strokeWidth="1" />
+      {/* Left Wall — Main */}
+      <polygon points="0,0 48,26 48,104 0,130" fill="#71B5B8" />
+      {/* Back Wall — Standout 2nd color */}
+      <rect x="48" y="26" width="124" height="78" fill="#EAD8A4" />
+      {/* Right Wall — Main */}
+      <polygon points="172,26 220,0 220,130 172,104" fill="#65A8AC" />
+      {/* Floor */}
+      <polygon points="0,130 48,104 172,104 220,130" fill="#EFEAE2" />
+      {/* Minimal Sofa */}
+      <rect x="76" y="84" width="68" height="20" rx="5" fill="#2A2725" />
+    </svg>
+  );
+}
+
+function AutoDecideIllustration() {
+  return (
+    <div className="w-full h-full bg-[#F7F6F4] flex items-center justify-center relative overflow-hidden">
+      <div className="flex items-center -space-x-3">
+        <span className="w-14 h-16 rounded-xl bg-[#E04F26] border-2 border-white shadow-sm -rotate-12" />
+        <span className="w-14 h-16 rounded-xl bg-[#EAD8A4] border-2 border-white shadow-sm z-10" />
+        <span className="w-14 h-16 rounded-xl bg-[#1E4D3B] border-2 border-white shadow-sm rotate-12" />
+      </div>
+      <span className="absolute bottom-3 right-3 w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center text-primary">
+        <Sparkles size={14} />
+      </span>
+    </div>
+  );
+}
 
 const PAINT_STYLES = [
   {
     id: "single",
     title: "One clean color",
-    tag: "SIMPLE & NEAT",
+    sub: "All walls, one shade",
     who: "One clean color",
-    desc: "Same shade on all walls (+ white ceiling indoors). Simple, neat, budget-friendly.",
-    icon: Palette,
-    iconBg: "bg-[#F9E8DB]",
-    iconColor: "text-primary",
+    Visual: OneColorIllustration,
   },
   {
     id: "paired",
     title: "Two colors",
-    tag: "MAIN + STANDOUT",
+    sub: "Main + 1 standout wall",
     who: "Two colors",
-    desc: "Main walls + 1 standout wall (TV wall) — or for houses, body + lower band/pillars.",
-    icon: Layers,
-    iconBg: "bg-[#E1EFE8]",
-    iconColor: "text-secondary",
+    Visual: TwoColorIllustration,
   },
   {
     id: "auto",
-    title: "Not sure — let Matchi decide",
-    tag: "WE'LL HANDLE IT",
+    title: "Not sure",
+    sub: "Let Matchi decide",
     who: "Let Matchi decide",
-    desc: "We apply the best default for your room and finish.",
-    icon: Sparkles,
-    iconBg: "bg-[#E3EFF5]",
-    iconColor: "text-[#2B6A8E]",
+    Visual: AutoDecideIllustration,
   },
 ];
 
-function getBadge(optionId, state) {
-  if (optionId === "single" && (state.room === "Kitchen" || state.paintType === "Satin")) {
-    return "Recommended";
-  }
-  if (
-    optionId === "paired" &&
-    ((state.room === "Living Room" && state.paintType === "Emulsion") ||
-      (state.room === "Exterior" && state.paintType === "Texcoat"))
-  ) {
-    return "Popular";
-  }
-  return null;
-}
-
 export default function Step3WhoIsIt() {
-  const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
+  const railRef = useRef(null);
+  const [activeIdx, setActiveIdx] = useState(0);
 
   const selectedWho = quizState.who;
   const skipped = isStep3Skipped(quizState);
 
-  const handleSelect = (item) => {
+  if (skipped) return <Navigate to="/step4-color-in-mind" replace />;
+
+  const handleSelect = (item, idx) => {
+    setActiveIdx(idx);
     setAnswer("who", item.who);
     setAnswer("colorCountMode", item.id === "auto" ? null : item.id);
   };
 
-  useEffect(() => {
-    setNavbar({
-      left: (
-        <div className="pl-1.5">
-          <BrandLockup onClick={() => navigate("/saved")} />
-        </div>
-      ),
-      center: null,
-      right: <GlassAccountChip />,
-    });
-  }, [setNavbar, navigate]);
+  const handleScroll = () => {
+    const el = railRef.current;
+    if (!el) return;
+    const cardWidth = el.firstElementChild?.clientWidth || 240;
+    const idx = Math.round(el.scrollLeft / (cardWidth + 14));
+    setActiveIdx(Math.max(0, Math.min(PAINT_STYLES.length - 1, idx)));
+  };
 
-  if (skipped) return <Navigate to="/step4-color-in-mind" replace />;
+  const scrollToCard = (idx) => {
+    const child = railRef.current?.children?.[idx];
+    if (child) {
+      child.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      setActiveIdx(idx);
+    }
+  };
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-4 pb-28 md:py-6 scrollbar-none flex flex-col">
-        <div className="max-w-6xl mx-auto w-full lg:my-auto">
-          <div className="mb-5 md:mb-6 lg:mb-7">
-            <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[42px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-2">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-4 pb-20 md:py-6 scrollbar-none flex flex-col">
+        <div className="max-w-4xl mx-auto w-full flex-1 flex flex-col lg:flex-none lg:my-auto">
+          <div className="mb-4 md:mb-7">
+            <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[40px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-1.5">
               How do you want to <span className="text-primary">paint it</span>?
             </h1>
-            <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-2xl">
-              Most homes use one clean color. Pick two only if you want a standout wall or lower band.
+            <p className="font-body text-[14px] md:text-[15px] text-text-muted">
+              Swipe and pick your wall layout.
             </p>
           </div>
 
-          {/* Mobile: airy single-column horizontal cards | Tablet/Desktop: spacious 2x2 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 md:gap-4 lg:gap-5 mb-5">
-            {PAINT_STYLES.map((item) => {
-              const Icon = item.icon;
-              const isSelected = selectedWho === item.who;
-              const badge = getBadge(item.id, quizState);
-              return (
+          {/* Mobile: Swipeable 3D-feel Visual Cards centered cleanly in remaining space */}
+          <div className="flex-1 flex flex-col justify-center md:block">
+            <div
+              ref={railRef}
+              onScroll={handleScroll}
+              className="flex md:grid md:grid-cols-3 gap-3.5 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory -mx-5 px-7 md:mx-0 md:px-0 py-3 scrollbar-none"
+            >
+              {PAINT_STYLES.map((item, idx) => {
+                const Visual = item.Visual;
+                const isSelected = selectedWho === item.who;
+                const isFocused = idx === activeIdx;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelect(item, idx)}
+                    className={`text-left w-[74vw] max-w-[270px] md:w-auto md:max-w-none shrink-0 snap-center rounded-[24px] bg-white overflow-hidden transition-all duration-300 ease-out cursor-pointer ${
+                      isSelected
+                        ? "ring-2 ring-primary ring-offset-2 ring-offset-white shadow-[0_20px_42px_rgba(224,79,38,0.18)] -translate-y-1.5 scale-100"
+                        : isFocused
+                        ? "border border-black/12 shadow-[0_14px_30px_rgba(23,22,21,0.08)] scale-100 hover:-translate-y-1"
+                        : "border border-black/[0.08] shadow-xs scale-[0.93] opacity-80 md:scale-100 md:opacity-100 hover:border-black/20 hover:-translate-y-1"
+                    }`}
+                  >
+                    {/* Visual Room / Swatch Illustration */}
+                    <div className="h-44 md:h-40 w-full relative border-b border-black/[0.06] overflow-hidden">
+                      <Visual />
+                      {isSelected && (
+                        <span className="absolute top-3 right-3 w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center shadow-md">
+                          <Check size={14} strokeWidth={3} />
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Clean Minimal Label */}
+                    <div className="p-4 md:p-5">
+                      <div className="font-display text-[19px] md:text-[20px] font-extrabold text-text tracking-[-0.02em]">
+                        {item.title}
+                      </div>
+                      <p className="font-body text-[13px] text-text-muted mt-0.5">
+                        {item.sub}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Mobile Swipe Dots */}
+            <div className="flex md:hidden items-center justify-center gap-1.5 mt-3">
+              {PAINT_STYLES.map((item, idx) => (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleSelect(item)}
-                  className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] sm:min-h-[156px] lg:min-h-[168px] flex flex-row sm:flex-col lg:flex-row items-center sm:items-start lg:items-center justify-start sm:justify-between lg:justify-start gap-4 lg:gap-5 relative transition-all duration-200 cursor-pointer ${
-                    isSelected
-                      ? "atelier-card-selected"
-                      : "atelier-card hover:shadow-md hover:-translate-y-0.5"
+                  aria-label={`View ${item.title}`}
+                  onClick={() => scrollToCard(idx)}
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                    idx === activeIdx ? "w-5 bg-primary" : "w-1.5 bg-black/15"
                   }`}
-                >
-                  {isSelected ? (
-                    <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center absolute top-4 right-4 lg:top-5 lg:right-5 shadow-sm">
-                      <Check size={13} strokeWidth={3} />
-                    </span>
-                  ) : (
-                    <span className="w-5 h-5 rounded-full border border-[#D5CCC0] bg-white/80 absolute top-4 right-4 lg:top-5 lg:right-5" />
-                  )}
-
-                  <div
-                    className={`w-11 h-11 lg:w-14 lg:h-14 rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
-                      isSelected ? "bg-primary text-white" : `${item.iconBg} ${item.iconColor}`
-                    }`}
-                  >
-                    <Icon size={22} strokeWidth={1.9} />
-                  </div>
-
-                  <div className="min-w-0 pr-7 sm:pr-0 lg:pr-8">
-                    <span
-                      className={`font-button text-[9.5px] lg:text-[10px] font-extrabold tracking-[0.09em] uppercase ${
-                        isSelected ? "text-primary" : "text-text-soft"
-                      }`}
-                    >
-                      {item.tag}
-                    </span>
-                    {badge && (
-                      <span className="ml-2 inline-block font-heading text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-primary-soft text-primary align-middle">
-                        {badge}
-                      </span>
-                    )}
-                    <div className="font-title text-[16.5px] md:text-[18px] lg:text-[21px] font-extrabold text-text mt-0.5 leading-snug">
-                      {item.title}
-                    </div>
-                    <p className="font-body text-[13px] md:text-[13.5px] lg:text-[14px] text-text-muted mt-1 leading-relaxed">
-                      {item.desc}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="bg-white/75 backdrop-blur-md border border-white/95 rounded-[20px] p-4 flex items-center gap-3.5">
-            <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
-              <ShieldCheck size={18} />
+                />
+              ))}
             </div>
-            <p className="font-body text-[13px] lg:text-sm text-text-muted leading-relaxed">
-              Bedrooms and bathrooms are always painted in one clean color, so we skip this step for them.
-            </p>
           </div>
         </div>
       </div>
