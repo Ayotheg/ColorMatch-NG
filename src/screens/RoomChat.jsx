@@ -32,6 +32,14 @@ import {
   recordChatUse,
   syncChatQuotaFromServer,
 } from "../utils/chatQuota.js";
+import {
+  loadLocalChatHistory,
+  saveLocalChatHistory,
+  clearLocalChatHistory,
+  fetchCloudChatHistory,
+  syncCloudChatHistory,
+  clearCloudChatHistory,
+} from "../utils/chatHistoryService.js";
 import { saveColorMatch } from "../utils/matchesService";
 
 const STARTER_PROMPTS = [
@@ -58,14 +66,14 @@ export default function RoomChat() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
 
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState(() => loadLocalChatHistory(user).messages);
   const [inputText, setInputText] = useState("");
   const [stagedImage, setStagedImage] = useState(null); // { previewUrl, mimeType, data }
   const [sending, setSending] = useState(false);
   const [errorBanner, setErrorBanner] = useState("");
   const [recoveryState, setRecoveryState] = useState(null);
   const [quotaOverride, setQuotaOverride] = useState({ bucket: null, quota: null });
-  const [savedIds, setSavedIds] = useState({});
+  const [savedIds, setSavedIds] = useState(() => loadLocalChatHistory(user).savedIds);
   const [cameraOpen, setCameraOpen] = useState(false);
 
   const quotaBucket = user?.id || "guest";
@@ -88,9 +96,49 @@ export default function RoomChat() {
   const cameraCloseBtnRef = useRef(null);
   const cameraShutterBtnRef = useRef(null);
   const savingIdsRef = useRef(new Set());
+  const hydratedBucketRef = useRef(quotaBucket);
 
   const nextMsgId = (prefix) => `${prefix}-${Date.now()}-${++msgSeqRef.current}`;
   const isEmpty = messages.length === 0;
+
+  // Hydrate when switching between guest & signed-in account, and pull newer cloud history if available
+  useEffect(() => {
+    let active = true;
+    const local = loadLocalChatHistory(user);
+    if (hydratedBucketRef.current !== quotaBucket) {
+      hydratedBucketRef.current = quotaBucket;
+      setMessages(local.messages);
+      setSavedIds(local.savedIds);
+    }
+
+    if (user?.id) {
+      fetchCloudChatHistory(user).then((cloud) => {
+        if (!active || !cloud) return;
+        if (cloud.messages.length > 0 && cloud.updatedAt > local.updatedAt) {
+          setMessages(cloud.messages);
+          setSavedIds(cloud.savedIds);
+          saveLocalChatHistory(user, {
+            messages: cloud.messages,
+            savedIds: cloud.savedIds,
+          });
+        }
+      });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [user, quotaBucket]);
+
+  // Persist finalized chat messages + savedIds automatically so leaving /chat never clears history
+  useEffect(() => {
+    if (sending) return;
+    if (messages.length === 0) return;
+    saveLocalChatHistory(user, { messages, savedIds });
+    if (user?.id) {
+      syncCloudChatHistory(user, { messages, savedIds });
+    }
+  }, [messages, savedIds, sending, user]);
 
   useEffect(() => {
     setNavbar({
@@ -541,6 +589,8 @@ export default function RoomChat() {
     setErrorBanner("");
     setRecoveryState(null);
     setSavedIds({});
+    clearLocalChatHistory(user);
+    clearCloudChatHistory(user);
   };
 
   const canSend = !sending && Boolean(inputText.trim() || stagedImage);
@@ -608,7 +658,7 @@ export default function RoomChat() {
 
       {/* Embedded Action Row Inside Chat Box */}
       <div className="px-3 sm:px-3.5 pb-3 pt-1 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 min-w-0">
           <button
             type="button"
             onClick={() => startCamera()}
@@ -639,11 +689,17 @@ export default function RoomChat() {
                 onClick={handleResetChat}
                 aria-label="New chat"
                 title="Start fresh chat"
-                className="h-9 px-2.5 sm:px-3 rounded-full bg-transparent hover:bg-bg border border-transparent hover:border-black/[0.06] text-text-muted hover:text-text flex items-center gap-1.5 font-heading text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
+                className="h-9 px-2.5 sm:px-3 rounded-full bg-transparent hover:bg-bg border border-transparent hover:border-black/[0.06] text-text-muted hover:text-text flex items-center gap-1.5 font-heading text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 shrink-0"
               >
                 <RotateCcw size={14} strokeWidth={2} className="shrink-0" />
                 <span className="hidden sm:inline">New</span>
               </button>
+              <span
+                data-testid="chat-active-quota-pill"
+                className="px-2.5 py-1 rounded-full bg-bg/90 border border-black/[0.06] font-num text-[10.5px] font-bold text-text-muted whitespace-nowrap shrink-0"
+              >
+                {quota.remaining}/{quota.limit} left
+              </span>
             </>
           )}
         </div>
