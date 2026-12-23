@@ -135,3 +135,33 @@ $$;
 revoke all on function public.auth_email_status(text) from public;
 grant execute on function public.auth_email_status(text) to anon, authenticated;
 
+-- 4. Matchi AI Chat History table (one synced conversation thread per signed-in user)
+create table if not exists public.chat_history (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  messages jsonb not null default '[]'::jsonb,
+  saved_ids jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.chat_history enable row level security;
+
+drop policy if exists "Users can view their own chat history" on public.chat_history;
+create policy "Users can view their own chat history"
+  on public.chat_history for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert their own chat history" on public.chat_history;
+create policy "Users can insert their own chat history"
+  on public.chat_history for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can update their own chat history" on public.chat_history;
+create policy "Users can update their own chat history"
+  on public.chat_history for update
+  using (auth.uid() = user_id);
+
+drop policy if exists "Users can delete their own chat history" on public.chat_history;
+create policy "Users can delete their own chat history"
+  on public.chat_history for delete
+  using (auth.uid() = user_id);
+
