@@ -160,13 +160,13 @@ async function callGeminiWithModel(
 
   const isLegacy2x = /gemini-2\./i.test(model);
   const generationConfig = {
-    maxOutputTokens: 2048,
+    temperature: 0.25,
+    maxOutputTokens: 900,
     responseMimeType: "application/json",
     responseSchema: buildSuggestSchema(allowedPrimaryIds, allowedPairingIds),
   };
 
   if (isLegacy2x) {
-    generationConfig.temperature = 0.25;
     if (model.includes("2.5")) {
       generationConfig.thinkingConfig = { thinkingBudget: 0 };
     }

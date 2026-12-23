@@ -9,6 +9,7 @@ import {
   ALL_CATALOG_IDS,
   buildChatPromptData,
   normalizeChatRecommendation,
+  parseOrRecoverChatPayload,
 } from "../src/utils/colorEngine.js";
 
 const GUEST_DAILY_LIMIT = 2;
@@ -109,12 +110,15 @@ function buildChatResponseSchema(primaryEnumIds, pairingEnumIds) {
     type: "OBJECT",
     required: ["reply"],
     properties: {
-      reply: { type: "STRING" },
+      reply: {
+        type: "STRING",
+        description: "2-3 short conversational sentences (max 260 chars). Do not repeat words.",
+      },
       recommendation: {
         type: "OBJECT",
         required: ["room", "paintType", "primaryId", "preferredBrandVariant", "pairings", "reason"],
         properties: {
-          room: { type: "STRING" },
+          room: { type: "STRING", description: "Short room name, e.g. Living Room." },
           paintType: {
             type: "STRING",
             enum: ["Emulsion", "Satin", "Texcoat", "Gloss"],
@@ -131,13 +135,22 @@ function buildChatResponseSchema(primaryEnumIds, pairingEnumIds) {
               required: ["id", "use"],
               properties: {
                 id: { type: "STRING", enum: safePairings },
-                use: { type: "STRING" },
+                use: { type: "STRING", description: "e.g. Ceiling or Standout wall" },
               },
             },
           },
-          reason: { type: "STRING" },
-          pairingWhy: { type: "STRING" },
-          painterTip: { type: "STRING" },
+          reason: {
+            type: "STRING",
+            description: "1-2 short sentences (max 180 chars) on why primaryId fits.",
+          },
+          pairingWhy: {
+            type: "STRING",
+            description: "1 short sentence (max 160 chars) on how the pairing balances primaryId.",
+          },
+          painterTip: {
+            type: "STRING",
+            description: "1 short application tip (max 160 chars). Never guess tin counts.",
+          },
         },
       },
     },
@@ -317,13 +330,13 @@ async function callGeminiChatWithModel(
 
   const isLegacy2x = /gemini-2\./i.test(model);
   const generationConfig = {
-    maxOutputTokens: 2048,
+    temperature: 0.25,
+    maxOutputTokens: 900,
     responseMimeType: "application/json",
     responseSchema: buildChatResponseSchema(primaryEnumIds, pairingEnumIds),
   };
 
   if (isLegacy2x) {
-    generationConfig.temperature = 0.25;
     if (model.includes("2.5")) {
       generationConfig.thinkingConfig = { thinkingBudget: 0 };
     }
@@ -400,42 +413,13 @@ async function callGeminiChatWithModel(
     throw new Error("Empty response from Gemini AI. Please try again.");
   }
 
-  const parsed = parseJSON(rawText);
+  const parsed = parseOrRecoverChatPayload(rawText);
   if (!parsed) {
-    return { reply: rawText, recommendation: null };
+    throw new Error("Malformed JSON response from Gemini AI. Retrying...");
   }
 
   return {
     reply: String(parsed.reply || "Here is my paint recommendation for your space.").trim(),
     recommendation: normalizeChatRecommendation(parsed.recommendation, { messages }),
   };
-}
-
-function parseJSON(raw) {
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw.trim());
-  } catch {
-    /* continue */
-  }
-  try {
-    const stripped = raw
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/\s*```$/i, "")
-      .trim();
-    return JSON.parse(stripped);
-  } catch {
-    /* continue */
-  }
-  try {
-    const start = raw.indexOf("{");
-    const end = raw.lastIndexOf("}");
-    if (start !== -1 && end !== -1 && end > start) {
-      return JSON.parse(raw.slice(start, end + 1));
-    }
-  } catch {
-    /* continue */
-  }
-  return null;
 }

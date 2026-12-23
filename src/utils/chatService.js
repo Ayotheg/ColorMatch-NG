@@ -4,8 +4,10 @@ import {
   classifyUndertone,
   normalizeChatRecommendation,
   oklabDeltaE,
+  parseOrRecoverChatPayload,
   rgbToHex,
   rgbToLrv,
+  sanitizeAiProse,
 } from "./colorEngine.js";
 
 /**
@@ -186,12 +188,15 @@ function buildLocalChatSchema(primaryIds, pairingIds) {
     type: "OBJECT",
     required: ["reply"],
     properties: {
-      reply: { type: "STRING" },
+      reply: {
+        type: "STRING",
+        description: "2-3 short conversational sentences (max 260 chars). Do not repeat words.",
+      },
       recommendation: {
         type: "OBJECT",
         required: ["room", "paintType", "primaryId", "preferredBrandVariant", "pairings", "reason"],
         properties: {
-          room: { type: "STRING" },
+          room: { type: "STRING", description: "Short room name, e.g. Living Room." },
           paintType: { type: "STRING", enum: ["Emulsion", "Satin", "Texcoat", "Gloss"] },
           primaryId: { type: "STRING", enum: primaryIds || ALL_CATALOG_IDS },
           preferredBrandVariant: { type: "STRING", enum: ["either", "Finecoat", "Prestige"] },
@@ -202,13 +207,22 @@ function buildLocalChatSchema(primaryIds, pairingIds) {
               required: ["id", "use"],
               properties: {
                 id: { type: "STRING", enum: pairingIds || ALL_CATALOG_IDS },
-                use: { type: "STRING" },
+                use: { type: "STRING", description: "e.g. Ceiling or Standout wall" },
               },
             },
           },
-          reason: { type: "STRING" },
-          pairingWhy: { type: "STRING" },
-          painterTip: { type: "STRING" },
+          reason: {
+            type: "STRING",
+            description: "1-2 short sentences (max 180 chars) on why primaryId fits.",
+          },
+          pairingWhy: {
+            type: "STRING",
+            description: "1 short sentence (max 160 chars) on how the pairing balances primaryId.",
+          },
+          painterTip: {
+            type: "STRING",
+            description: "1 short application tip (max 160 chars). Never guess tin counts.",
+          },
         },
       },
     },
@@ -306,9 +320,20 @@ export async function sendRoomChat({ messages, signal, userId = null }) {
 
     if (res.ok && isJson) {
       const data = await res.json();
+      const rawReply = typeof data.reply === "string" ? data.reply.trim() : "";
+      const recovered =
+        rawReply.startsWith("{") || /"reply"\s*:/.test(rawReply)
+          ? parseOrRecoverChatPayload(rawReply)
+          : null;
+      const finalReply =
+        recovered?.reply ||
+        sanitizeAiProse(rawReply, { maxSentences: 3, maxChars: 340 }) ||
+        "Here is what I recommend for your space.";
+      const finalRec = data.recommendation || recovered?.recommendation || null;
+
       return {
-        reply: data.reply || "Here is what I recommend for your space.",
-        recommendation: normalizeChatRecommendation(data.recommendation, { messages: wireMessages }),
+        reply: finalReply,
+        recommendation: normalizeChatRecommendation(finalRec, { messages: wireMessages }),
         quota: data.quota || null,
       };
     }
@@ -359,14 +384,24 @@ export async function sendRoomChat({ messages, signal, userId = null }) {
       : [primaryModel, "gemini-3.1-flash-lite"];
 
   const promptData = buildChatPromptData({ messages: wireMessages, roomAnalysis });
-  const contents = wireMessages.map((m) => {
+  const contents = [];
+  for (const m of wireMessages) {
     const parts = [];
     if (m.image?.data && m.image?.mimeType) {
       parts.push({ inline_data: { mime_type: m.image.mimeType, data: m.image.data } });
     }
-    if (m.text) parts.push({ text: m.text });
-    return { role: m.role === "model" ? "model" : "user", parts };
-  });
+    if (m.text && String(m.text).trim()) {
+      parts.push({ text: String(m.text).trim() });
+    }
+    if (parts.length === 0) continue;
+    const role = m.role === "model" ? "model" : "user";
+    const prev = contents[contents.length - 1];
+    if (prev && prev.role === role) {
+      prev.parts.push(...parts);
+    } else {
+      contents.push({ role, parts });
+    }
+  }
 
   let lastErr = null;
   for (const model of models) {
@@ -382,12 +417,12 @@ export async function sendRoomChat({ messages, signal, userId = null }) {
 
       const isLegacy2x = /gemini-2\./i.test(model);
       const generationConfig = {
-        maxOutputTokens: 2048,
+        temperature: 0.25,
+        maxOutputTokens: 900,
         responseMimeType: "application/json",
         responseSchema: buildLocalChatSchema(promptData.primaryEnumIds, promptData.pairingEnumIds),
       };
       if (isLegacy2x) {
-        generationConfig.temperature = 0.25;
         if (model.includes("2.5")) {
           generationConfig.thinkingConfig = { thinkingBudget: 0 };
         }
@@ -420,18 +455,18 @@ export async function sendRoomChat({ messages, signal, userId = null }) {
           .filter((p) => typeof p?.text === "string" && !p.thought)
           .map((p) => p.text)
           .join("")
-          .trim() || "";
+          .trim() ||
+        parts.find((p) => typeof p?.text === "string")?.text?.trim() ||
+        "";
 
-      let parsed = null;
-      try {
-        parsed = JSON.parse(rawText);
-      } catch {
-        parsed = { reply: rawText };
+      const parsed = parseOrRecoverChatPayload(rawText);
+      if (!parsed) {
+        throw new Error("Malformed JSON response from Gemini AI. Retrying...");
       }
 
       return {
-        reply: parsed?.reply || rawText || "Here is my paint recommendation for your room.",
-        recommendation: normalizeChatRecommendation(parsed?.recommendation, { messages: wireMessages }),
+        reply: parsed.reply || "Here is my paint recommendation for your room.",
+        recommendation: normalizeChatRecommendation(parsed.recommendation, { messages: wireMessages }),
         quota: null,
       };
     } catch (err) {
