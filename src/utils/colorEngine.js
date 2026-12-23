@@ -1246,7 +1246,7 @@ RULES:
 4. Ceiling & Exterior rule:
    - For interior rooms, populate "recommendation" with Brilliant White ("int-bw", use: "Ceiling") as the Nigerian standard ceiling + 1 clearly contrasting Standout Wall / Trim pairing (use: "Standout wall", never a near-duplicate of primaryId).
    - For Exterior / Texcoat (${prefersExterior ? "note: exterior context detected" : "when outdoor"}): pick a "tex-*" primaryId and pair ONLY with exterior Texcoat lower-band / pillar / gate shades (DO NOT add an interior ceiling).
-5. Plain-English Results: Avoid jargon like raw "LRV" or vague "accent". When suggesting colors, keep "reply" helpful (2–3 sentences), populate "pairingWhy" (plain sentence on how the standout/trim color balances the main walls), and add "painterTip" (1 finish/prep/daylight-sample tip — NEVER guess paint quantities, litres, or bucket counts).
+5. Plain-English Results: Avoid jargon like raw "LRV" or vague "accent". Keep every JSON text field concise and never repeat words or filler phrases: "reply" (2–3 short sentences, max 280 chars), "reason" (1–2 short sentences, max 200 chars), "pairingWhy" (1 short sentence, max 180 chars, on how the standout/trim color balances the main walls), and "painterTip" (1 short finish/prep/daylight-sample tip, max 180 chars — NEVER guess paint quantities, litres, or bucket counts).
 6. Color count & Gloss:
    - ${chatSingle ? 'COLOR MODE: SINGLE — the customer wants one color. Return exactly 1 wall color; "pairings" only [{ "id": "int-bw", "use": "Ceiling" }] indoors (none for Gloss or Exterior). Do NOT suggest a second wall.' : 'If the customer asks for one color (student room, bathroom/toilet, "just one color"), return exactly 1 wall color with only the BW ceiling pairing. Otherwise follow the pairing rule above.'}
    - Gloss is ONLY for doors, window frames, burglar-proof, gates, railings and skirting — never full walls — and is always 1 color with no ceiling. Gloss shades: int-bb, int-9097, int-9096, int-9095, int-9093, int-3045, int-3044, int-1710 (Laterite Red). Sienna 17-32 is NOT a Gloss color.
@@ -1378,6 +1378,237 @@ function finalizePairings(
   return normalized;
 }
 
+function detectRepeatedNgramCutIndex(words, n = 4) {
+  if (!Array.isArray(words) || words.length < n * 2) return -1;
+  const seen = new Map();
+  for (let i = 0; i <= words.length - n; i++) {
+    const gram = words
+      .slice(i, i + n)
+      .map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, ""))
+      .join(" ");
+    if (gram.length < 10) continue;
+    if (seen.has(gram)) {
+      return i;
+    }
+    seen.set(gram, i);
+  }
+  return -1;
+}
+
+export function isRunawayAiLoop(raw) {
+  if (typeof raw !== "string") return false;
+  const collapsed = raw.replace(/\s+/g, " ").trim();
+  if (collapsed.length > 360) return true;
+  const words = collapsed.split(" ").filter(Boolean);
+  return detectRepeatedNgramCutIndex(words, 4) !== -1;
+}
+
+export function sanitizeAiProse(
+  raw,
+  { maxSentences = 3, maxChars = 320 } = {}
+) {
+  if (typeof raw !== "string") return "";
+  let text = raw.replace(/\s+/g, " ").trim();
+  if (!text) return "";
+
+  const words = text.split(" ");
+  const cutWordIdx = detectRepeatedNgramCutIndex(words, 4);
+  if (cutWordIdx !== -1) {
+    text = words.slice(0, cutWordIdx).join(" ").trim();
+  }
+
+  const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+  const picked = [];
+  let totalLen = 0;
+
+  for (const rawSentence of sentences) {
+    const s = rawSentence.trim();
+    if (!s) continue;
+    if (picked.length >= maxSentences) break;
+    if (totalLen + s.length <= maxChars) {
+      picked.push(/[.!?]$/.test(s) ? s : `${s}.`);
+      totalLen += s.length + 1;
+    } else {
+      if (picked.length === 0) {
+        const slice = s.slice(0, maxChars);
+        const clauseIdx = Math.max(
+          slice.lastIndexOf(", "),
+          slice.lastIndexOf("; "),
+          slice.lastIndexOf(" — ")
+        );
+        const cleanCut =
+          clauseIdx > 60
+            ? slice.slice(0, clauseIdx)
+            : slice.replace(/\s+\S*$/, "");
+        const trimmed = cleanCut.replace(/[,;:\s-]+$/, "").trim();
+        if (trimmed) picked.push(/[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`);
+      }
+      break;
+    }
+  }
+
+  return picked.join(" ").trim();
+}
+
+function extractJsonStringField(src, key) {
+  if (typeof src !== "string" || !src) return { value: "", terminated: false };
+  const keyPattern = new RegExp(`"${key}"\\s*:\\s*"`);
+  const match = keyPattern.exec(src);
+  if (!match) return { value: "", terminated: false };
+
+  let i = match.index + match[0].length;
+  let out = "";
+  let terminated = false;
+
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === "\\") {
+      if (i + 1 >= src.length) break;
+      const next = src[i + 1];
+      if (next === '"' || next === "\\" || next === "/") out += next;
+      else if (next === "n") out += "\n";
+      else if (next === "r") out += "\r";
+      else if (next === "t") out += "\t";
+      else if (next === "u" && /^[0-9a-fA-F]{4}$/.test(src.slice(i + 2, i + 6))) {
+        out += String.fromCharCode(parseInt(src.slice(i + 2, i + 6), 16));
+        i += 4;
+      } else {
+        out += next;
+      }
+      i += 2;
+      continue;
+    }
+    if (ch === '"') {
+      terminated = true;
+      break;
+    }
+    out += ch;
+    i += 1;
+  }
+
+  return { value: out.trim(), terminated };
+}
+
+/**
+ * Safely parse Matchi AI JSON output — and if Gemini hit MAX_TOKENS mid-string
+ * (e.g. a runaway tail field like pairingWhy), recover both the clean reply
+ * and the structured recommendation instead of dumping raw JSON text to the user.
+ */
+export function parseOrRecoverChatPayload(raw) {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const stripped = trimmed
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  for (const candidate of [
+    trimmed,
+    stripped,
+    (() => {
+      const s = stripped.indexOf("{");
+      const e = stripped.lastIndexOf("}");
+      return s !== -1 && e > s ? stripped.slice(s, e + 1) : "";
+    })(),
+  ]) {
+    if (!candidate) continue;
+    try {
+      const parsed = JSON.parse(candidate);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return {
+          ...parsed,
+          reply: sanitizeAiProse(parsed.reply, { maxSentences: 3, maxChars: 340 }),
+        };
+      }
+    } catch {
+      /* fall through to truncated JSON recovery */
+    }
+  }
+
+  const looksLikeJson =
+    stripped.startsWith("{") ||
+    stripped.startsWith("[") ||
+    /"reply"\s*:/.test(stripped) ||
+    /"recommendation"\s*:/.test(stripped);
+
+  if (!looksLikeJson) {
+    return {
+      reply: sanitizeAiProse(stripped, { maxSentences: 3, maxChars: 340 }),
+      recommendation: null,
+    };
+  }
+
+  const replyField = extractJsonStringField(stripped, "reply");
+  const recIdx = stripped.indexOf('"recommendation"');
+  const recSlice = recIdx !== -1 ? stripped.slice(recIdx) : "";
+
+  let recommendation = null;
+  if (recSlice && !/"recommendation"\s*:\s*null/.test(recSlice)) {
+    const primaryId = extractJsonStringField(recSlice, "primaryId").value;
+    if (primaryId) {
+      const pairings = [];
+      const pairingsIdx = recSlice.indexOf('"pairings"');
+      if (pairingsIdx !== -1) {
+        const afterPairings = recSlice.slice(pairingsIdx);
+        const endArr = afterPairings.indexOf("]");
+        const arrSlice =
+          endArr !== -1 ? afterPairings.slice(0, endArr + 1) : afterPairings;
+        const objRegex = /\{[^{}]*\}/g;
+        let objMatch;
+        while ((objMatch = objRegex.exec(arrSlice)) !== null) {
+          const id = extractJsonStringField(objMatch[0], "id").value;
+          const use = extractJsonStringField(objMatch[0], "use").value;
+          if (id) {
+            pairings.push({ id, use: use || "Standout wall" });
+          }
+        }
+      }
+
+      const reasonField = extractJsonStringField(recSlice, "reason");
+      const pairingWhyField = extractJsonStringField(recSlice, "pairingWhy");
+      const painterTipField = extractJsonStringField(recSlice, "painterTip");
+
+      recommendation = {
+        room: extractJsonStringField(recSlice, "room").value || "Living Room",
+        paintType:
+          extractJsonStringField(recSlice, "paintType").value || "Emulsion",
+        primaryId,
+        preferredBrandVariant:
+          extractJsonStringField(recSlice, "preferredBrandVariant").value ||
+          "either",
+        pairings,
+        reason: reasonField.terminated
+          ? sanitizeAiProse(reasonField.value, { maxSentences: 2, maxChars: 240 })
+          : sanitizeAiProse(reasonField.value, { maxSentences: 2, maxChars: 200 }),
+        pairingWhy:
+          pairingWhyField.terminated && !isRunawayAiLoop(pairingWhyField.value)
+            ? pairingWhyField.value
+            : "",
+        painterTip:
+          painterTipField.terminated && !isRunawayAiLoop(painterTipField.value)
+            ? painterTipField.value
+            : "",
+      };
+    }
+  }
+
+  const cleanReply = sanitizeAiProse(replyField.value, {
+    maxSentences: 3,
+    maxChars: 340,
+  });
+
+  if (!cleanReply && !recommendation) {
+    return null;
+  }
+
+  return {
+    reply: cleanReply || "Here is my verified paint recommendation for your space.",
+    recommendation,
+  };
+}
+
 export function normalizeQuizResult(rawInput, { quizState = {}, isExterior: forceExterior } = {}) {
   if (!rawInput || typeof rawInput !== "object") return null;
   let raw = rawInput;
@@ -1460,19 +1691,29 @@ export function normalizeQuizResult(rawInput, { quizState = {}, isExterior: forc
   );
 
   const reason =
-    String(raw.reason || raw.explanation || "").trim() ||
+    sanitizeAiProse(String(raw.reason || raw.explanation || ""), {
+      maxSentences: 2,
+      maxChars: 240,
+    }) ||
     `${primary.name} (${primary.code}) fits your space cleanly and is easy to buy at everyday Finecoat and Prestige paint shops.`;
 
+  const rawQuizPairingWhy = String(raw.pairingWhy || "").trim();
   const pairingWhy = singleColor
     ? ""
-    : String(raw.pairingWhy || "").trim() ||
+    : (!isRunawayAiLoop(rawQuizPairingWhy) &&
+        sanitizeAiProse(rawQuizPairingWhy, { maxSentences: 2, maxChars: 220 })) ||
       firstStandout?.harmonyExplanation ||
       describePairingRelationship(primary, firstStandout, { isExterior: finalExterior }).harmonyExplanation;
 
-  const painterTip = resolveSafePainterTip(raw.painterTip, {
-    paintType,
-    isExterior: finalExterior,
-  });
+  const painterTip = resolveSafePainterTip(
+    isRunawayAiLoop(raw.painterTip)
+      ? ""
+      : sanitizeAiProse(String(raw.painterTip || ""), { maxSentences: 2, maxChars: 220 }),
+    {
+      paintType,
+      isExterior: finalExterior,
+    }
+  );
 
   return {
     primary,
@@ -1539,16 +1780,23 @@ export function normalizeChatRecommendation(rec, { messages = null, singleColor:
     (p) => p.id !== "int-bw" && !/ceiling/i.test(p.use || "")
   );
 
+  const rawChatPairingWhy = String(rec.pairingWhy || "").trim();
   const pairingWhy = singleColor
     ? ""
-    : String(rec.pairingWhy || "").trim() ||
+    : (!isRunawayAiLoop(rawChatPairingWhy) &&
+        sanitizeAiProse(rawChatPairingWhy, { maxSentences: 2, maxChars: 220 })) ||
       firstStandout?.harmonyExplanation ||
       describePairingRelationship(primary, firstStandout, { isExterior: finalExterior }).harmonyExplanation;
 
-  const painterTip = resolveSafePainterTip(rec.painterTip, {
-    paintType: resolvedPaint,
-    isExterior: finalExterior,
-  });
+  const painterTip = resolveSafePainterTip(
+    isRunawayAiLoop(rec.painterTip)
+      ? ""
+      : sanitizeAiProse(String(rec.painterTip || ""), { maxSentences: 2, maxChars: 220 }),
+    {
+      paintType: resolvedPaint,
+      isExterior: finalExterior,
+    }
+  );
 
   return {
     room: resolvedRoom,
@@ -1558,7 +1806,10 @@ export function normalizeChatRecommendation(rec, { messages = null, singleColor:
     singleColor,
     showCeiling: !finalExterior && !resolvedGloss,
     reason:
-      String(rec.reason || "").trim() ||
+      sanitizeAiProse(String(rec.reason || ""), {
+        maxSentences: 2,
+        maxChars: 240,
+      }) ||
       `${primary.name} (${primary.code}) harmonizes with your room's natural light and finishes.`,
     pairingWhy,
     painterTip,
