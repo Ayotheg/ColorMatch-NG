@@ -523,57 +523,6 @@ export default function Results() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative bg-white">
-      {/* Mobile-Only Slim Studio Header (~52px) — replaces floating NavBar */}
-      <header className="md:hidden shrink-0 bg-white/95 backdrop-blur-md border-b border-black/[0.06] px-4 pt-[max(0.65rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-3 z-20">
-        <button
-          type="button"
-          onClick={() => navigate("/saved")}
-          aria-label="Close results"
-          title="Back to Saved"
-          className="w-9 h-9 rounded-full bg-[#F6F5F2] hover:bg-[#ECEAE5] border border-black/[0.06] text-text flex items-center justify-center active:scale-92 transition-all cursor-pointer shrink-0"
-        >
-          <X size={16} strokeWidth={2.2} />
-        </button>
-
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
-            style={{ backgroundColor: hydratedPrimary.hex || "#71B5B8" }}
-          />
-          <span className="font-display text-[13.5px] font-bold tracking-normal text-text truncate">
-            {hydratedPrimary.name}
-          </span>
-          <span className="font-num text-[11px] font-bold text-text-muted shrink-0">
-            {hydratedPrimary.code}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleToggleSave}
-            aria-label={savedRecord ? "Remove saved palette" : "Save palette"}
-            className={`w-9 h-9 rounded-full border flex items-center justify-center active:scale-92 transition-all cursor-pointer ${
-              savedRecord
-                ? "bg-secondary-light text-secondary border-secondary/20"
-                : "bg-[#F6F5F2] text-text border-black/[0.06]"
-            }`}
-          >
-            <Bookmark size={15} fill={savedRecord ? "currentColor" : "none"} />
-          </button>
-          <button
-            type="button"
-            disabled={exporting}
-            onClick={() => handleShareImage(false)}
-            aria-label="Share palette image"
-            className="w-9 h-9 rounded-full bg-[#F6F5F2] border border-black/[0.06] text-text flex items-center justify-center active:scale-92 transition-all cursor-pointer"
-          >
-            <Share size={15} />
-          </button>
-        </div>
-      </header>
-
       {toastMsg && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[100]">
           <div className="bg-text text-white rounded-full shadow-xl py-2.5 px-5 flex items-center gap-2 whitespace-nowrap">

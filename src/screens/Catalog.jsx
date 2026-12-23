@@ -17,7 +17,6 @@ import {
 import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
-import BottomDock from "../components/BottomDock";
 import RoomPreviewDiagram from "../components/RoomPreviewDiagram";
 import {
   emulsionColors,
@@ -603,12 +602,12 @@ export default function Catalog() {
 
           {/* Top Bar: Search FIRST + Interior / Exterior Switch */}
           <div className="space-y-2.5 mb-4 lg:shrink-0">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <label
                 data-testid="catalog-search-bar"
-                className="flex-1 flex items-center gap-2.5 bg-white/95 backdrop-blur-md border border-border/85 focus-within:border-primary rounded-full px-4 py-2.5 shadow-xs transition-all"
+                className="studio-search w-full sm:max-w-[270px] flex items-center gap-2 px-3 shrink-0"
               >
-                <Search size={16} className="text-text-soft shrink-0" />
+                <Search size={14} className="text-text-soft shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -616,10 +615,10 @@ export default function Catalog() {
                   aria-label="Search paint catalog by name or code"
                   placeholder={
                     isExterior
-                      ? "Search Texcoat shade or code (e.g. Magnolia, 17-16)..."
-                      : "Search shade or code (e.g. Warm White, 3033, BB)..."
+                      ? "Search Texcoat or code..."
+                      : "Search shade or code..."
                   }
-                  className="w-full bg-transparent text-[16px] sm:text-sm font-body text-text placeholder:text-text-soft focus:outline-none"
+                  className="w-full bg-transparent text-[14px] sm:text-xs font-body text-text placeholder:text-text-soft focus:outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -628,21 +627,21 @@ export default function Catalog() {
                     aria-label="Clear search"
                     className="text-text-soft hover:text-text cursor-pointer"
                   >
-                    <X size={15} />
+                    <X size={14} />
                   </button>
                 )}
               </label>
 
               <div
                 data-testid="catalog-mode-toggle"
-                className="inline-flex items-center p-1 rounded-full bg-white/90 border border-border/80 shadow-xs w-fit shrink-0"
+                className="inline-flex items-center p-0.5 rounded-[10px] bg-[#F5F5F4] border border-[#DFDCD6] w-fit shrink-0"
               >
                 <button
                   type="button"
                   aria-pressed={mode === "interior"}
                   onClick={() => handleSwitchMode("interior")}
-                  className={`px-3.5 py-1.5 rounded-full font-heading text-xs lg:text-[13px] font-semibold transition-all cursor-pointer ${
-                    mode === "interior" ? "bg-text text-white shadow-xs" : "text-text-muted hover:text-text"
+                  className={`px-3 py-1.5 rounded-[7px] font-heading text-xs font-semibold transition-all cursor-pointer ${
+                    mode === "interior" ? "bg-text text-white" : "text-text-muted hover:text-text"
                   }`}
                 >
                   Interior ({emulsionColors.length})
@@ -651,8 +650,8 @@ export default function Catalog() {
                   type="button"
                   aria-pressed={mode === "exterior"}
                   onClick={() => handleSwitchMode("exterior")}
-                  className={`px-3.5 py-1.5 rounded-full font-heading text-xs lg:text-[13px] font-semibold transition-all cursor-pointer ${
-                    mode === "exterior" ? "bg-text text-white shadow-xs" : "text-text-muted hover:text-text"
+                  className={`px-3 py-1.5 rounded-[7px] font-heading text-xs font-semibold transition-all cursor-pointer ${
+                    mode === "exterior" ? "bg-text text-white" : "text-text-muted hover:text-text"
                   }`}
                 >
                   Exterior Texcoat ({texcoatColors.length})
@@ -830,8 +829,6 @@ export default function Catalog() {
           </div>
         </div>
       )}
-
-      <BottomDock />
     </div>
   );
 }

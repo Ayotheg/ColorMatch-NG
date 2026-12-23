@@ -1,7 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { User, Palette, Bookmark, Plus, MessageCircle, SwatchBook } from "lucide-react";
+import { Palette, Bookmark, MessageCircle, SwatchBook, Blend } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { useQuiz } from "../context/QuizContext";
 
 export function BrandMark({ light = false }) {
   return (
@@ -34,15 +33,15 @@ export function BrandLockup({ light = false, onClick }) {
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`flex items-center gap-1.5 px-1 lg:px-1.5 select-none whitespace-nowrap shrink-0 ${
+      className={`flex items-center gap-1.5 select-none whitespace-nowrap shrink-0 ${
         onClick
-          ? "cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
+          ? "cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
           : ""
       }`}
     >
       <BrandMark light={light} />
       <span
-        className={`font-brand font-extrabold text-[14.5px] lg:text-[15.5px] xl:text-[17.5px] tracking-tight whitespace-nowrap ${
+        className={`font-brand font-extrabold text-[15px] lg:text-[16.5px] tracking-tight whitespace-nowrap ${
           light ? "text-white" : "text-text"
         }`}
       >
@@ -56,6 +55,10 @@ export function BrandLockup({ light = false, onClick }) {
 export function GlassAccountChip({ showLabelWhenGuest = false }) {
   const { user, initials } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const avatarUrl =
+    user?.user_metadata?.avatar_url || user?.user_metadata?.picture || "";
+  const isProfile = pathname.startsWith("/profile");
 
   if (user) {
     return (
@@ -63,23 +66,24 @@ export function GlassAccountChip({ showLabelWhenGuest = false }) {
         type="button"
         onClick={() => navigate("/profile")}
         aria-label="Your profile"
-        className="w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num font-extrabold text-xs lg:text-[13px] flex items-center justify-center shrink-0 border-[1.5px] border-white/95 shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 focus-visible:ring-offset-2"
+        className={`w-8 h-8 lg:w-9 lg:h-9 rounded-full overflow-hidden flex items-center justify-center shrink-0 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 ${
+          isProfile
+            ? "ring-2 ring-primary ring-offset-2 ring-offset-white"
+            : "border border-black/10 hover:ring-2 hover:ring-black/10"
+        }`}
       >
-        {initials}
-      </button>
-    );
-  }
-
-  if (showLabelWhenGuest) {
-    return (
-      <button
-        type="button"
-        onClick={() => navigate("/auth")}
-        aria-label="Sign in"
-        className="liquid-glass-orb h-9 lg:h-10 px-2.5 md:w-9 md:px-0 lg:w-auto lg:px-3 xl:px-4 rounded-full flex items-center justify-center gap-1.5 font-heading text-xs xl:text-[13.5px] font-semibold text-text whitespace-nowrap shrink-0 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
-      >
-        <User size={15} strokeWidth={2} className="shrink-0" />
-        <span className="inline md:hidden lg:inline whitespace-nowrap leading-none">Sign In</span>
+        {avatarUrl ? (
+          <img
+            src={avatarUrl}
+            alt="Your profile"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <span className="w-full h-full bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num font-extrabold text-xs flex items-center justify-center">
+            {initials}
+          </span>
+        )}
       </button>
     );
   }
@@ -88,10 +92,9 @@ export function GlassAccountChip({ showLabelWhenGuest = false }) {
     <button
       type="button"
       onClick={() => navigate("/auth")}
-      aria-label="Sign in"
-      className="liquid-glass-orb w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center shrink-0 text-text hover:scale-105 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
+      className="h-8 px-3.5 rounded-lg bg-text hover:bg-primary text-white font-display text-xs font-semibold tracking-normal transition-colors cursor-pointer whitespace-nowrap"
     >
-      <User size={16} strokeWidth={2} />
+      Sign in
     </button>
   );
 }
@@ -106,6 +109,13 @@ function DesktopNavLinks() {
     pathname === "/loading";
 
   const links = [
+    {
+      path: "/mix",
+      label: "Direct Mix",
+      shortLabel: "Mix",
+      icon: Blend,
+      activeMatch: pathname.startsWith("/mix"),
+    },
     {
       path: "/step1-room",
       label: "Studio",
@@ -129,22 +139,15 @@ function DesktopNavLinks() {
     },
     {
       path: "/saved",
-      label: "Saved Palettes",
+      label: "Saved",
       shortLabel: "Saved",
       icon: Bookmark,
       activeMatch: pathname.startsWith("/saved"),
     },
-    {
-      path: "/profile",
-      label: "Profile",
-      shortLabel: "Profile",
-      icon: User,
-      activeMatch: pathname.startsWith("/profile"),
-    },
   ];
 
   return (
-    <div className="flex items-center justify-center flex-nowrap gap-0.5 lg:gap-1 xl:gap-1.5 whitespace-nowrap">
+    <div className="flex items-center justify-center flex-nowrap gap-1 lg:gap-1.5 whitespace-nowrap">
       {links.map((item) => {
         const Icon = item.icon;
         const active = item.activeMatch;
@@ -154,17 +157,17 @@ function DesktopNavLinks() {
             type="button"
             onClick={() => navigate(item.path)}
             aria-current={active ? "page" : undefined}
-            className={`px-2 lg:px-2.5 xl:px-3.5 py-2 rounded-full flex items-center justify-center flex-nowrap gap-1 lg:gap-1.5 font-heading text-[11.5px] lg:text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 ${
+            className={`px-3 lg:px-3.5 py-1.5 rounded-lg flex items-center justify-center flex-nowrap gap-1.5 font-display text-[13px] font-semibold tracking-normal whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55 ${
               active
-                ? "liquid-glass-tab-active text-primary"
-                : "text-text-muted hover:text-text hover:bg-white/50"
+                ? "bg-primary-soft text-primary"
+                : "text-text-muted hover:text-text hover:bg-[#F5F5F4]"
             }`}
           >
-            <Icon size={14} strokeWidth={2} className="hidden lg:block shrink-0 xl:w-[15px] xl:h-[15px]" />
-            <span className="flex lg:hidden items-center whitespace-nowrap leading-none shrink-0">
+            <Icon size={14} strokeWidth={active ? 2.2 : 1.9} className="shrink-0" />
+            <span className="flex lg:hidden items-center whitespace-nowrap leading-none">
               {item.shortLabel}
             </span>
-            <span className="hidden lg:flex items-center whitespace-nowrap leading-none shrink-0">
+            <span className="hidden lg:flex items-center whitespace-nowrap leading-none">
               {item.label}
             </span>
           </button>
@@ -174,66 +177,29 @@ function DesktopNavLinks() {
   );
 }
 
-function DesktopNewMatchButton() {
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const { resetQuiz } = useQuiz();
-
-  const isQuizRoute =
-    pathname.startsWith("/step") ||
-    pathname === "/exterior" ||
-    pathname === "/loading";
-
-  if (isQuizRoute || pathname.startsWith("/chat")) return null;
-
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        resetQuiz();
-        navigate("/step1-room");
-      }}
-      className="hidden md:flex items-center justify-center flex-nowrap gap-1 lg:gap-1.5 px-2.5 lg:px-3 xl:px-4 py-2 rounded-full btn-terracotta text-white font-button text-[10px] lg:text-[10.5px] xl:text-[11px] font-bold tracking-[0.05em] lg:tracking-[0.06em] uppercase whitespace-nowrap shrink-0 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2"
-    >
-      <Plus size={13} strokeWidth={2.5} className="shrink-0 lg:w-[14px] lg:h-[14px]" />
-      <span className="whitespace-nowrap leading-none">New Match</span>
-    </button>
-  );
-}
-
 /**
- * Floating Liquid Glass Capsule Top Navbar (Responsive Mobile + Pure Flex Desktop)
+ * Consistent Flat Studio Top Bar — identical across all app screens (Mobile + Desktop)
  */
-function NavBar({ left, right, hidden = false, dark = false }) {
+function NavBar({ hidden = false }) {
   const navigate = useNavigate();
   if (hidden) return null;
 
   return (
-    <header className="px-3.5 sm:px-6 lg:px-8 pt-[max(0.625rem,env(safe-area-inset-top))] sm:pt-4 pb-1.5 sm:pb-2.5 relative z-30 shrink-0">
+    <header className="bg-white/95 backdrop-blur-md border-b border-black/[0.06] pt-[env(safe-area-inset-top)] relative z-30 shrink-0">
       <nav
         aria-label="Top Navigation"
-        className={`max-w-6xl mx-auto flex items-center justify-between gap-1.5 lg:gap-2 xl:gap-4 px-2 sm:px-3 lg:px-3.5 py-1.5 lg:py-2 rounded-full relative transition-all duration-300 ${
-          dark ? "liquid-glass-nav-dark" : "liquid-glass-nav"
-        }`}
+        className="max-w-6xl mx-auto h-14 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3"
       >
-        {/* Left slot: consistent BrandLockup hierarchy on mobile and desktop */}
-        <div className="flex items-center gap-1.5 lg:gap-2.5 min-w-[36px] shrink-0 z-10">
-          {left || (
-            <div className="pl-1.5">
-              <BrandLockup light={dark} onClick={() => navigate("/saved")} />
-            </div>
-          )}
+        <div className="flex items-center shrink-0">
+          <BrandLockup onClick={() => navigate("/start")} />
         </div>
 
-        {/* Center slot: pure flex desktop navigation links */}
-        <div className="hidden md:flex flex-1 items-center justify-center shrink-0 z-10">
+        <div className="hidden md:flex flex-1 items-center justify-center shrink-0">
           <DesktopNavLinks />
         </div>
 
-        {/* Right slot: desktop groups + New Match with the account chip */}
-        <div className="flex items-center justify-end gap-1.5 lg:gap-2 min-w-[36px] shrink-0 z-10">
-          <DesktopNewMatchButton />
-          {right}
+        <div className="flex items-center justify-end shrink-0">
+          <GlassAccountChip showLabelWhenGuest />
         </div>
       </nav>
     </header>

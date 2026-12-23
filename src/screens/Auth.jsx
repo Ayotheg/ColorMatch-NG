@@ -244,7 +244,7 @@ export default function Auth() {
 
   useEffect(() => {
     if (!loading && user) {
-      navigate("/saved", { replace: true });
+      navigate("/start", { replace: true });
     }
   }, [user, loading, navigate]);
 
@@ -261,7 +261,7 @@ export default function Auth() {
 
   const handleContinueAsGuest = () => {
     resetQuiz();
-    navigate("/step1-room");
+    navigate("/start");
   };
 
   return (
@@ -271,7 +271,7 @@ export default function Auth() {
     >
       {/* LEFT / MOBILE COLUMN: Crisp Minimal White Auth Stage */}
       <div className="flex-1 min-h-0 flex flex-col lg:col-span-5 bg-white overflow-y-auto scrollbar-none">
-        {/* Top Row: BrandLockup + Mobile Skip Pill */}
+        {/* Top Row: BrandLockup */}
         <header
           data-testid="auth-brand-anchor"
           className="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-8 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-7 pb-3 lg:pb-0"
@@ -279,15 +279,6 @@ export default function Auth() {
           <div className="-ml-1">
             <BrandLockup onClick={() => navigate("/")} />
           </div>
-
-          <button
-            type="button"
-            onClick={handleContinueAsGuest}
-            className="lg:hidden inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-border bg-white hover:bg-bg font-display text-xs font-semibold tracking-normal text-text transition-colors cursor-pointer"
-          >
-            <span>Skip</span>
-            <ArrowRight size={13} />
-          </button>
         </header>
 
         {/* Mobile-Only Clean Unobstructed Daylight Room Banner */}

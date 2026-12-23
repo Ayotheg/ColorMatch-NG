@@ -290,6 +290,25 @@
     0 0 0 3px rgba(224, 79, 38, 0.08);
 }
 
+/* ─── Consistent App-Wide Search Input ─── */
+.studio-search {
+  height: 38px;
+  border-radius: 10px;
+  background: #f6f5f3;
+  border: 1.5px solid #dfdcd6;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.studio-search:hover {
+  border-color: #cbc6be;
+}
+
+.studio-search:focus-within {
+  background: #ffffff;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(224, 79, 38, 0.10);
+}
+
 /* ─── Primary Luminous Button ─── */
 .btn-terracotta {
   background: linear-gradient(145deg, #f06035 0%, #e04f26 100%);

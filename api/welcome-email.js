@@ -6,7 +6,7 @@
 // ============================================================
 
 const RESEND_API_BASE = "https://api.resend.com";
-const DEFAULT_APP_URL = "https://colormatch.vip";
+const DEFAULT_APP_URL = "https://colormatch.fit";
 
 function getFirstName(fullName = "", email = "") {
   const clean = String(fullName || "").trim();
@@ -27,7 +27,7 @@ function resolveTrustedAppUrl(req) {
   const allowed = new Set(
     [
       DEFAULT_APP_URL,
-      "https://www.colormatch.vip",
+      "https://www.colormatch.fit",
       vercelUrl,
       "http://localhost:5173",
       "http://localhost:3000",

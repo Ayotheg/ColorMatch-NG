@@ -1,9 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Layers, Sparkles, ShieldCheck, Droplet, Check } from "lucide-react";
-import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
-import { BrandLockup, GlassAccountChip } from "../components/Navbar";
 import QuizActionBar from "../components/QuizActionBar";
 import { emulsionColors, satinColors, glossColors, texcoatColors } from "../data/colors";
 import { getAllowedPaintTypes, isStep3Skipped } from "../utils/quizFlow";
@@ -12,20 +10,16 @@ const PAINT_FINISHES = [
   {
     id: "Emulsion",
     title: "Emulsion",
-    tag: "Budget Friendly",
-    sub: "MATTE WALLS · 4L & 20L",
-    desc: "Flat architectural finish that hides wall flaws cleanly. Ideal for bedrooms, lounges & ceilings.",
+    desc: "Matte finish for walls & ceilings",
     icon: Layers,
-    iconBg: "bg-[#F9E8DB]",
+    iconBg: "bg-[#FFF0EB]",
     iconColor: "text-primary",
     swatchHex: "#E04F26",
   },
   {
     id: "Satin",
     title: "Satin",
-    tag: "Best for Kids",
-    sub: "WIPEABLE WALLS · 4L & 20L",
-    desc: "Silky, scrub-resistant coat. Best as one clean color on all walls.",
+    desc: "Wipeable silky finish for walls",
     icon: Sparkles,
     iconBg: "bg-[#E1EFE8]",
     iconColor: "text-secondary",
@@ -34,20 +28,16 @@ const PAINT_FINISHES = [
   {
     id: "Texcoat",
     title: "Texcoat",
-    tag: "Exterior Only",
-    sub: "EXTERIOR WALLS & FENCE · 4L & 20L",
-    desc: "Thick textured protective coat engineered for intense Nigerian sunlight and heavy rainy seasons.",
+    desc: "Weatherproof exterior texture",
     icon: ShieldCheck,
-    iconBg: "bg-[#EFEAE2]",
-    iconColor: "text-[#5A5248]",
+    iconBg: "bg-[#F3ECE6]",
+    iconColor: "text-[#8A5A3B]",
     swatchHex: "#BC7A58",
   },
   {
     id: "Gloss",
     title: "Gloss",
-    tag: "Trims & Doors",
-    sub: "DOORS, WINDOWS & EDGES ONLY · 4L TIN",
-    desc: "Not for full walls — gloss traps heat and fumes. Built for doors, window frames, burglar-proof, gates & railings.",
+    desc: "Shine for doors, trims & gates",
     icon: Droplet,
     iconBg: "bg-[#E3EFF5]",
     iconColor: "text-[#2B6A8E]",
@@ -55,47 +45,22 @@ const PAINT_FINISHES = [
   },
 ];
 
-const EXTERIOR_COPY = {
-  Texcoat: { sub: "EXTERIOR WALLS & FENCE · 4L & 20L" },
-  Gloss: {
-    sub: "GATES, DOORS & RAILINGS · 4L TIN",
-    desc: "Durable shine for metal gates, doors, burglar-proof and railings. Not for full walls.",
-  },
-};
-
 const STEP3_AUTO_WHO = ["Doors, Windows & Trim", "Bathroom / Toilet", "1-Color Bedroom"];
 
 export default function Step2PaintType() {
-  const { setNavbar } = useNavbar();
   const navigate = useNavigate();
   const { quizState, setAnswer } = useQuiz();
 
   const selectedPaintType = quizState.paintType;
-  const isExteriorRoom = quizState.room === "Exterior";
   const allowedTypes = getAllowedPaintTypes(quizState.room);
-  const finishes = PAINT_FINISHES.filter((f) => allowedTypes.includes(f.id)).map((f) =>
-    isExteriorRoom && EXTERIOR_COPY[f.id] ? { ...f, ...EXTERIOR_COPY[f.id] } : f
-  );
+  const finishes = PAINT_FINISHES.filter((f) => allowedTypes.includes(f.id));
 
-  // Clear a stored finish that no longer fits the room (e.g. Texcoat after switching to Bedroom)
   useEffect(() => {
     if (quizState.paintType && !allowedTypes.includes(quizState.paintType)) {
       setAnswer("paintType", "");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quizState.room]);
-
-  useEffect(() => {
-    setNavbar({
-      left: (
-        <div className="pl-1.5">
-          <BrandLockup onClick={() => navigate("/saved")} />
-        </div>
-      ),
-      center: null,
-      right: <GlassAccountChip />,
-    });
-  }, [setNavbar, navigate]);
 
   const handleSelectPaintType = (finishId) => {
     setAnswer("paintType", finishId);
@@ -143,18 +108,17 @@ export default function Step2PaintType() {
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-4 pb-28 md:py-6 scrollbar-none flex flex-col">
-        <div className="max-w-6xl mx-auto w-full lg:my-auto">
-          <div className="mb-5 md:mb-6 lg:mb-7">
-            <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[42px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-2">
+        <div className="max-w-4xl mx-auto w-full lg:my-auto">
+          <div className="mb-5 md:mb-7">
+            <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[40px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-1.5">
               Choose your <span className="text-primary">paint finish</span>
             </h1>
-            <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-2xl">
-              Pick the sheen and texture that fits how this space is used every day.
+            <p className="font-body text-[14px] md:text-[15px] text-text-muted leading-relaxed">
+              Pick the finish for your surface.
             </p>
           </div>
 
-          {/* Mobile: airy single-column cards | Tablet/Desktop: spacious 2x2 landscape cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 md:gap-4 lg:gap-5">
+          <div className="grid grid-cols-2 gap-3.5 md:gap-4 lg:gap-5">
             {finishes.map((finish) => {
               const Icon = finish.icon;
               const isSelected = selectedPaintType === finish.id;
@@ -163,7 +127,7 @@ export default function Step2PaintType() {
                   key={finish.id}
                   type="button"
                   onClick={() => handleSelectPaintType(finish.id)}
-                  className={`text-left p-4 md:p-5 lg:p-6 rounded-[22px] lg:rounded-[26px] sm:min-h-[168px] lg:min-h-[180px] flex flex-col justify-between relative overflow-hidden transition-all duration-200 cursor-pointer ${
+                  className={`text-left p-4 md:p-5 lg:p-6 rounded-[20px] lg:rounded-[24px] min-h-[132px] md:min-h-[156px] flex flex-col justify-between relative overflow-hidden transition-all duration-200 cursor-pointer ${
                     isSelected
                       ? "atelier-card-selected"
                       : "atelier-card hover:shadow-md hover:-translate-y-0.5"
@@ -174,45 +138,32 @@ export default function Step2PaintType() {
                     className="absolute inset-x-0 top-0 h-[4px]"
                     style={{ backgroundColor: isSelected ? "#E04F26" : finish.swatchHex }}
                   />
-                  {/* Top Row: Icon + Finish Eyebrow + Selection Indicator */}
-                  <div className="flex items-start justify-between gap-3 w-full">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-10 h-10 md:w-11 md:h-11 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
-                          isSelected
-                            ? "bg-primary text-white"
-                            : `${finish.iconBg} ${finish.iconColor}`
-                        }`}
-                      >
-                        <Icon size={21} strokeWidth={1.9} />
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="font-button text-[9.5px] lg:text-[10px] font-extrabold tracking-[0.09em] uppercase text-text-soft">
-                          {finish.sub}
-                        </span>
-                        <span
-                          className={`inline-block w-fit font-heading text-[11px] font-semibold px-2.5 py-0.5 rounded-full mt-1 ${finish.iconBg} ${finish.iconColor}`}
-                        >
-                          {finish.tag}
-                        </span>
-                      </div>
+
+                  <div className="flex items-start justify-between gap-2 w-full">
+                    <div
+                      className={`w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                        isSelected
+                          ? "bg-primary text-white"
+                          : `${finish.iconBg} ${finish.iconColor}`
+                      }`}
+                    >
+                      <Icon size={20} strokeWidth={1.9} />
                     </div>
 
                     {isSelected ? (
-                      <span className="w-5 h-5 lg:w-6 lg:h-6 rounded-full bg-primary text-white flex items-center justify-center shrink-0 shadow-sm">
-                        <Check size={13} strokeWidth={3} />
+                      <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
+                        <Check size={12} strokeWidth={3} />
                       </span>
                     ) : (
-                      <span className="w-5 h-5 rounded-full border border-[#D5CCC0] bg-white/80 shrink-0" />
+                      <span className="w-5 h-5 rounded-full border border-[#D5CCC0] bg-white shrink-0" />
                     )}
                   </div>
 
-                  {/* Bottom Content: strictly aligned across all 4 cards */}
-                  <div className="mt-3.5 lg:mt-5">
-                    <div className="font-title text-[17.5px] md:text-[19px] lg:text-[22px] font-extrabold text-text leading-snug">
+                  <div className="mt-4">
+                    <div className="font-display text-[17px] md:text-[19px] font-extrabold text-text tracking-[-0.02em] leading-snug">
                       {finish.title}
                     </div>
-                    <p className="font-body text-[13.5px] lg:text-[14.5px] text-text-muted leading-relaxed mt-1.5">
+                    <p className="font-body text-[12.5px] md:text-[13.5px] text-text-muted leading-snug mt-1">
                       {finish.desc}
                     </p>
                   </div>

@@ -194,8 +194,8 @@ export default function Step4ColorInMind() {
               </p>
             </div>
 
-            <label className="mt-4 lg:mt-0 lg:w-[360px] shrink-0 flex items-center gap-2.5 bg-[#F6F5F2] border border-black/[0.08] rounded-full px-4 py-2.5 lg:h-12 focus-within:bg-white focus-within:border-primary transition-all">
-              <Search size={16} className="text-text-soft shrink-0" />
+            <label className="studio-search mt-3.5 lg:mt-0 w-full lg:w-[260px] shrink-0 flex items-center gap-2 px-3">
+              <Search size={14} className="text-text-soft shrink-0" />
               <input
                 type="text"
                 value={searchQuery}

@@ -143,14 +143,15 @@ export default function RoomChat() {
   useEffect(() => {
     setNavbar({
       left: (
-        <div className="flex items-center gap-1 pl-0.5 sm:pl-1.5">
+        <div className="flex items-center gap-1.5 pl-0.5 sm:pl-1.5">
           <button
             type="button"
             onClick={() => navigate("/saved")}
-            aria-label="Back to saved palettes"
-            className="md:hidden w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text hover:bg-white/60 active:scale-95 transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
+            aria-label="Close Matchi AI"
+            title="Close"
+            className="md:hidden w-8 h-8 rounded-full bg-[#F6F5F2] border border-black/[0.06] flex items-center justify-center text-text hover:bg-[#ECEAE5] active:scale-92 transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
           >
-            <ChevronLeft size={18} strokeWidth={2.2} />
+            <X size={16} strokeWidth={2.2} />
           </button>
           <BrandLockup onClick={() => navigate("/saved")} />
         </div>

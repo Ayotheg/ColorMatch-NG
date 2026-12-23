@@ -9,9 +9,6 @@ import {
   Building2,
   Trees,
   ChevronRight,
-  MessageCircle,
-  SwatchBook,
-  Blend,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
@@ -110,54 +107,13 @@ export default function Step1Room() {
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-4 pb-28 md:py-6 scrollbar-none flex flex-col">
         <div className="max-w-6xl mx-auto w-full lg:my-auto">
-          <div className="mb-5 md:mb-6 lg:mb-7 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3.5 lg:gap-6">
-            <div>
-              <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[42px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-2">
-                Which <span className="text-primary">room</span> are we painting?
-              </h1>
-              <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-xl">
-                Every space handles light and wear differently. Pick where we're starting.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => navigate("/mix")}
-                className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-primary-soft hover:bg-primary text-primary hover:text-white border border-primary/20 transition-all inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Blend size={14} strokeWidth={2} className="shrink-0" />
-                <span className="font-heading font-semibold text-[12.5px] lg:text-[13px] leading-none">
-                  Direct Mix
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate("/chat")}
-                className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-[#F6F5F2] hover:bg-primary-soft/60 border border-black/[0.06] hover:border-primary/25 text-text-muted hover:text-text transition-all inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <MessageCircle size={14} strokeWidth={1.8} className="text-primary shrink-0" />
-                <span className="font-body text-[12.5px] lg:text-[13px] leading-none">
-                  Prefer to skip?{" "}
-                  <span className="font-heading font-semibold text-text/90 group-hover:text-primary underline underline-offset-3 decoration-black/20 group-hover:decoration-primary/45 transition-colors">
-                    Ask Matchi AI
-                  </span>
-                </span>
-                <ChevronRight size={13} strokeWidth={2} className="text-text-soft group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate("/catalog")}
-                className="group w-fit shrink-0 py-1.5 px-3 lg:py-2 lg:px-3.5 rounded-full bg-[#F6F5F2] hover:bg-secondary-light/70 border border-black/[0.06] hover:border-secondary/25 text-text-muted hover:text-text transition-all inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <SwatchBook size={14} strokeWidth={1.8} className="text-secondary shrink-0" />
-                <span className="font-heading font-semibold text-text/90 group-hover:text-secondary text-[12.5px] lg:text-[13px] leading-none transition-colors">
-                  Browse Paint Chart
-                </span>
-              </button>
-            </div>
+          <div className="mb-5 md:mb-6 lg:mb-7">
+            <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[42px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-2">
+              Which <span className="text-primary">room</span> are we painting?
+            </h1>
+            <p className="font-body text-[14px] md:text-[15px] lg:text-base text-text-muted leading-relaxed max-w-xl">
+              Every space handles light and wear differently. Pick where we're starting.
+            </p>
           </div>
 
           {/* Mobile: airy 2x2 + stacked rows | Desktop (lg+): Editorial 12-col Bento Grid */}

@@ -5,7 +5,6 @@ import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
 import { useQuiz } from "../context/QuizContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
-import BottomDock from "../components/BottomDock";
 import Button from "../components/Button";
 import { fetchSavedMatches, deleteColorMatch } from "../utils/matchesService";
 
@@ -124,9 +123,6 @@ export default function SavedPalettes() {
           {/* Header + Manrope KPI Strip */}
           <div className="md:flex md:items-end md:justify-between md:gap-8 mb-4 md:mb-7">
             <div>
-              <p className="font-button text-[9.5px] lg:text-[11px] font-bold tracking-[0.09em] uppercase text-text-soft mb-1">
-                {user ? "CLOUD COLOR VAULT" : "LOCAL STUDIO VAULT"}
-              </p>
               <h1 className="font-display text-[26px] md:text-[36px] lg:text-[42px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-3 md:mb-0">
                 Your <span className="text-primary">Palettes</span>
               </h1>
@@ -160,26 +156,24 @@ export default function SavedPalettes() {
             </div>
           </div>
 
-          {/* Guest Sync Banner */}
+          {/* Compact Guest Sync Notice Strip */}
           {!user && (
-            <button
-              type="button"
-              onClick={() => navigate("/auth")}
-              className="w-full mb-5 p-3.5 lg:p-4 rounded-[20px] lg:rounded-[22px] bg-secondary-light/75 border border-secondary/15 flex items-center gap-3.5 text-left hover:bg-secondary-light transition-colors cursor-pointer"
-            >
-              <div className="w-9 h-9 lg:w-11 lg:h-11 rounded-xl bg-secondary text-white flex items-center justify-center shrink-0">
-                <Cloud size={18} />
+            <div className="mb-4 px-3.5 py-2 rounded-xl bg-[#F6F5F2] border border-black/[0.06] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Cloud size={14} className="text-secondary shrink-0" />
+                <span className="font-body text-xs text-text-muted truncate">
+                  Saved on this device only.
+                </span>
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-heading text-xs lg:text-sm font-semibold text-text">
-                  Sign in to sync palettes across devices
-                </div>
-                <p className="font-body text-[11px] lg:text-[13px] text-text-muted mt-0.5">
-                  Guest matches stay on this browser until you link a free account.
-                </p>
-              </div>
-              <ChevronRight size={18} className="text-secondary shrink-0" />
-            </button>
+              <button
+                type="button"
+                onClick={() => navigate("/auth")}
+                className="font-display text-xs font-semibold tracking-normal text-primary hover:text-primary-hover inline-flex items-center gap-0.5 shrink-0 cursor-pointer transition-colors"
+              >
+                <span>Sign in to sync</span>
+                <ChevronRight size={13} />
+              </button>
+            </div>
           )}
 
           {/* Filter Pills */}
@@ -325,8 +319,6 @@ export default function SavedPalettes() {
           )}
         </div>
       </div>
-
-      <BottomDock />
     </div>
   );
 }

@@ -11,7 +11,6 @@ import {
   Sparkles,
   CheckCircle2,
   AlertTriangle,
-  SlidersHorizontal,
 } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
@@ -348,104 +347,56 @@ export default function DirectMix() {
         </div>
       )}
 
-      {/* Mobile Slim Studio Header (~52px) */}
-      <header className="md:hidden shrink-0 bg-white/95 backdrop-blur-md border-b border-black/[0.06] px-4 pt-[max(0.65rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 z-20">
-        <button
-          type="button"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/saved"))}
-          aria-label="Close Direct Mix"
-          className="w-9 h-9 rounded-full bg-[#F6F5F2] hover:bg-[#ECEAE5] border border-black/[0.06] text-text flex items-center justify-center active:scale-92 transition-all cursor-pointer shrink-0"
-        >
-          <X size={16} strokeWidth={2.2} />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-          className="flex items-center gap-2 min-w-0 px-2.5 py-1 rounded-full bg-[#F6F5F2] border border-black/[0.06] cursor-pointer"
-        >
-          <div className="flex items-center -space-x-1.5 shrink-0">
-            <span
-              className="w-4 h-4 rounded-full border-2 border-white shadow-xs"
-              style={{ backgroundColor: hydratedPrimary.hex }}
-            />
-            {activePair && (
-              <span
-                className="w-4 h-4 rounded-full border-2 border-white shadow-xs"
-                style={{ backgroundColor: activePair.hex }}
-              />
-            )}
-          </div>
-          <span className="font-display text-[12.5px] font-bold tracking-normal text-text truncate">
-            {hydratedPrimary.name}
-          </span>
-        </button>
-
-        <div className="inline-flex items-center p-0.5 rounded-full bg-[#F6F5F2] border border-black/[0.06] shrink-0">
-          <button
-            type="button"
-            onClick={() => handleModeSwitch("interior")}
-            className={`px-2.5 py-1 rounded-full font-heading text-[11px] font-semibold transition-colors cursor-pointer ${
-              !isExterior ? "bg-text text-white" : "text-text-muted"
-            }`}
-          >
-            Indoor
-          </button>
-          <button
-            type="button"
-            onClick={() => handleModeSwitch("exterior")}
-            className={`px-2.5 py-1 rounded-full font-heading text-[11px] font-semibold transition-colors cursor-pointer ${
-              isExterior ? "bg-text text-white" : "text-text-muted"
-            }`}
-          >
-            Outdoor
-          </button>
-        </div>
-      </header>
-
       {/* Main Scrollable Stage */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-4 md:pt-6 pb-10 scrollbar-none">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-3.5 md:pt-5 pb-10 scrollbar-none">
         <div className="max-w-6xl mx-auto w-full">
-          {/* Top Title & Mode Switch (Desktop) */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5 lg:mb-6">
-            <div>
-              <h1 className="font-display text-[26px] sm:text-[32px] lg:text-[40px] font-extrabold text-text leading-[1.12] tracking-[-0.03em]">
-                Direct <span className="text-primary">Mix</span>
-              </h1>
-              <p className="font-body text-[13.5px] sm:text-[15px] text-text-muted mt-1 leading-relaxed">
-                Pick one Nigerian paint shade and pair it instantly.
-              </p>
-            </div>
+          {/* Compact Live Mix Indicator Bar + Indoor/Outdoor Switch */}
+          <div className="flex items-center justify-between gap-3 mb-4 lg:mb-5">
+            <button
+              type="button"
+              onClick={() => previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[#F5F5F4] border border-black/[0.07] min-w-0 cursor-pointer hover:border-black/15 transition-colors"
+            >
+              <span className="flex items-center -space-x-1.5 shrink-0">
+                <span
+                  className="w-4 h-4 rounded-full border-2 border-white shadow-xs"
+                  style={{ backgroundColor: hydratedPrimary.hex }}
+                />
+                {activePair && (
+                  <span
+                    className="w-4 h-4 rounded-full border-2 border-white shadow-xs"
+                    style={{ backgroundColor: activePair.hex }}
+                  />
+                )}
+              </span>
+              <span className="font-display text-xs sm:text-[13px] font-bold tracking-normal text-text truncate">
+                {hydratedPrimary.name}
+                {activePair ? ` + ${activePair.name}` : ""}
+              </span>
+              <span className="hidden sm:inline font-num text-[11px] font-bold text-text-muted shrink-0">
+                {hydratedPrimary.code}
+                {activePair ? ` / ${activePair.code}` : ""}
+              </span>
+            </button>
 
-            <div className="hidden md:flex items-center gap-2.5 shrink-0">
-              <div className="inline-flex items-center p-1 rounded-full bg-[#F5F5F4] border border-border">
-                <button
-                  type="button"
-                  onClick={() => handleModeSwitch("interior")}
-                  className={`px-4 py-1.5 rounded-full font-heading text-xs font-semibold transition-all cursor-pointer ${
-                    !isExterior ? "bg-text text-white shadow-xs" : "text-text-muted hover:text-text"
-                  }`}
-                >
-                  Interior (Emulsion / Satin)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleModeSwitch("exterior")}
-                  className={`px-4 py-1.5 rounded-full font-heading text-xs font-semibold transition-all cursor-pointer ${
-                    isExterior ? "bg-text text-white shadow-xs" : "text-text-muted hover:text-text"
-                  }`}
-                >
-                  Exterior (Texcoat)
-                </button>
-              </div>
-
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-[#F5F5F4] border border-border shrink-0">
               <button
                 type="button"
-                onClick={() => navigate("/step1-room")}
-                className="h-9 px-3.5 rounded-full bg-[#F5F5F4] hover:bg-primary-soft text-text-muted hover:text-primary border border-border font-heading text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                onClick={() => handleModeSwitch("interior")}
+                className={`px-3 py-1 rounded-md font-heading text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                  !isExterior ? "bg-text text-white" : "text-text-muted hover:text-text"
+                }`}
               >
-                <SlidersHorizontal size={13} />
-                <span>Guided 6-Step</span>
+                Indoor
+              </button>
+              <button
+                type="button"
+                onClick={() => handleModeSwitch("exterior")}
+                className={`px-3 py-1 rounded-md font-heading text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                  isExterior ? "bg-text text-white" : "text-text-muted hover:text-text"
+                }`}
+              >
+                Outdoor
               </button>
             </div>
           </div>
@@ -646,14 +597,14 @@ export default function DirectMix() {
                     )}
                   </div>
 
-                  <label className="sm:w-[240px] flex items-center gap-2 bg-[#F5F5F4] border border-black/[0.08] focus-within:bg-white focus-within:border-primary rounded-full px-3.5 py-2 transition-all">
+                  <label className="studio-search w-full sm:w-[220px] flex items-center gap-2 px-3 shrink-0">
                     <Search size={14} className="text-text-soft shrink-0" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search shade or code..."
-                      className="w-full bg-transparent text-[16px] sm:text-xs font-body text-text placeholder:text-text-soft focus:outline-none"
+                      className="w-full bg-transparent text-[14px] sm:text-xs font-body text-text placeholder:text-text-soft focus:outline-none"
                     />
                     {searchQuery && (
                       <button

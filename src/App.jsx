@@ -22,6 +22,7 @@ import Exterior from "./steps/Exterior";
 import NotFound from "./screens/NotFound";
 import { Privacy, Terms } from "./screens/Legal";
 import DirectMix from "./screens/DirectMix";
+import StartHub from "./screens/StartHub";
 
 function App() {
   return (
@@ -34,6 +35,7 @@ function App() {
                 <Route path="/" element={<Layout />}>
                   <Route index element={<Landing />} />
                   <Route path="auth" element={<Auth />} />
+                  <Route path="start" element={<StartHub />} />
                   <Route path="chat" element={<RoomChat />} />
                   <Route path="catalog" element={<Catalog />} />
                   <Route path="mix" element={<DirectMix />} />
