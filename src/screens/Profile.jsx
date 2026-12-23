@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Cloud, LogOut, Download, ChevronRight, LogIn } from "lucide-react";
+import { LogOut, Download, ChevronRight, ArrowUpRight } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
 import { BrandLockup, GlassAccountChip } from "../components/Navbar";
-import { MaltSupportCard } from "../components/BuyMeAMalt";
+import { BUY_ME_A_MALT_URL, MaltIcon } from "../components/BuyMeAMalt";
 import BottomDock from "../components/BottomDock";
 import { fetchSavedMatches } from "../utils/matchesService";
 
@@ -50,161 +50,151 @@ export default function Profile() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-1 md:pt-8 pb-8 scrollbar-none">
-        <div className="max-w-6xl mx-auto w-full">
-          <p className="font-button text-[9.5px] lg:text-[11px] font-bold tracking-[0.09em] uppercase text-text-soft mb-1">
-            ACCOUNT SETTINGS
-          </p>
-          <h1 className="font-display text-[26px] md:text-[36px] lg:text-[42px] font-extrabold text-text leading-[1.12] tracking-[-0.03em] mb-4 md:mb-8">
-            Your <span className="text-primary">Profile</span>
-          </h1>
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 lg:px-8 pt-2 md:pt-8 pb-10 scrollbar-none">
+        <div className="max-w-lg mx-auto w-full">
+          {/* Bold Top Header + Signed-In Sign Out Icon */}
+          <div className="flex items-center justify-between gap-3 mb-6 md:mb-8">
+            <h1 className="font-display text-[26px] md:text-[34px] font-extrabold text-text leading-[1.12] tracking-[-0.03em]">
+              Your <span className="text-primary">Profile</span>
+            </h1>
 
-          <div className="md:grid md:grid-cols-12 md:gap-8 md:items-start">
-            {/* Left Column: Identity Card */}
-            <div className="md:col-span-5 mb-5 md:mb-0">
-              <div className="atelier-card p-5 lg:p-8 rounded-[26px] lg:rounded-[30px] flex items-center md:flex-col md:text-center gap-4 lg:gap-5">
-                <div className="w-14 h-14 md:w-22 md:h-22 rounded-[20px] lg:rounded-[24px] bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num text-xl md:text-3xl font-extrabold flex items-center justify-center shadow-md shrink-0">
-                  {initials}
+            {user && (
+              <button
+                type="button"
+                data-testid="profile-signout-btn"
+                onClick={handleSignOut}
+                aria-label="Sign out"
+                title="Sign out"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-[#B4473A] hover:bg-[#FEECE9]/80 border border-black/[0.08] bg-white/55 active:scale-95 transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B4473A]/55 focus-visible:ring-offset-2"
+              >
+                <LogOut size={16} strokeWidth={2.1} />
+              </button>
+            )}
+          </div>
+
+          {/* Centered Profile Photo & Identity (no card wrapper) */}
+          <div className="flex flex-col items-center text-center pt-1 pb-7 md:pb-9">
+            <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-gradient-to-br from-[#255E48] to-[#163B2D] text-white font-num text-2xl md:text-3xl font-extrabold flex items-center justify-center shadow-sm select-none">
+              {initials}
+            </div>
+            <h2 className="font-title text-[20px] md:text-[22px] font-extrabold text-text mt-3.5 max-w-full truncate">
+              {user ? profile.full_name || "Studio Member" : "Walk-In Guest"}
+            </h2>
+            <p className="font-body text-[13px] md:text-sm text-text-muted mt-0.5 max-w-full truncate">
+              {user ? user.email : "Local Guest Mode"}
+            </p>
+          </div>
+
+          {/* Flat Hairline Settings List (no cards) */}
+          <div className="divide-y divide-black/[0.07] border-y border-black/[0.07]">
+            <div className="py-4 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div
+                  id="auto-save-label"
+                  className="font-heading text-[14px] md:text-[15px] font-semibold text-text"
+                >
+                  Auto-Save Results
                 </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="font-title text-[18px] md:text-2xl font-extrabold text-text truncate">
-                    {user ? profile.full_name || "Studio Member" : "Walk-In Guest"}
-                  </h2>
-                  <p className="font-body text-xs md:text-sm text-text-muted truncate mt-1">
-                    {user ? user.email : "Sign in to sync palettes across devices"}
-                  </p>
-                  {!user && (
-                    <div className="inline-flex items-center gap-1.5 mt-3 bg-secondary-light text-secondary px-3.5 py-1.5 rounded-full font-heading text-[11px] lg:text-xs font-semibold">
-                      <Cloud size={13} />
-                      <span>Local Guest Mode</span>
-                    </div>
-                  )}
+                <div
+                  id="auto-save-desc"
+                  className="font-body text-[12px] md:text-[13px] text-text-muted mt-0.5"
+                >
+                  Store every match in your history
                 </div>
               </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={profile.auto_save}
+                aria-labelledby="auto-save-label"
+                aria-describedby="auto-save-desc"
+                onClick={() => updateProfile({ auto_save: !profile.auto_save })}
+                className={`w-11 h-6.5 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 ${
+                  profile.auto_save ? "bg-secondary justify-end" : "bg-border justify-start"
+                }`}
+              >
+                <span className="w-5.5 h-5.5 rounded-full bg-white shadow-sm" />
+              </button>
             </div>
 
-            {/* Right Column: Studio Preferences & Auth Action */}
-            <div className="md:col-span-7">
-              <p className="font-button text-[10px] lg:text-[11px] font-bold tracking-[0.09em] uppercase text-text-soft mb-2.5 pl-1">
-                STUDIO PREFERENCES
-              </p>
-              <div className="atelier-card rounded-[24px] lg:rounded-[28px] overflow-hidden mb-6">
-
-                <div className="px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between border-b border-black/5">
-                  <div>
-                    <div
-                      id="auto-save-label"
-                      className="font-heading text-[13.5px] lg:text-[15.5px] font-semibold text-text"
-                    >
-                      Auto-Save Results
-                    </div>
-                    <div
-                      id="auto-save-desc"
-                      className="font-body text-[11.5px] lg:text-[13px] text-text-muted mt-0.5"
-                    >
-                      Store every match in your history
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={profile.auto_save}
-                    aria-labelledby="auto-save-label"
-                    aria-describedby="auto-save-desc"
-                    onClick={() => updateProfile({ auto_save: !profile.auto_save })}
-                    className={`w-12 h-7 rounded-full p-0.5 transition-colors cursor-pointer flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 ${
-                      profile.auto_save ? "bg-secondary justify-end" : "bg-border justify-start"
-                    }`}
+            {user && (
+              <div className="py-4 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <div
+                    id="email-announcements-label"
+                    className="font-heading text-[14px] md:text-[15px] font-semibold text-text"
                   >
-                    <span className="w-6 h-6 rounded-full bg-white shadow-sm" />
-                  </button>
+                    Email Announcements
+                  </div>
+                  <div
+                    id="email-announcements-desc"
+                    className="font-body text-[12px] md:text-[13px] text-text-muted mt-0.5"
+                  >
+                    Receive ColorMatch NG updates, new charts &amp; paint tips
+                  </div>
                 </div>
-
-                {user && (
-                  <div className="px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between border-b border-black/5">
-                    <div className="pr-3">
-                      <div
-                        id="email-announcements-label"
-                        className="font-heading text-[13.5px] lg:text-[15.5px] font-semibold text-text"
-                      >
-                        Email Announcements
-                      </div>
-                      <div
-                        id="email-announcements-desc"
-                        className="font-body text-[11.5px] lg:text-[13px] text-text-muted mt-0.5"
-                      >
-                        Receive ColorMatch NG updates, new charts &amp; paint tips
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      data-testid="profile-announcements-switch"
-                      role="switch"
-                      aria-checked={Boolean(profile.marketing_opt_in)}
-                      aria-labelledby="email-announcements-label"
-                      aria-describedby="email-announcements-desc"
-                      onClick={() => updateProfile({ marketing_opt_in: !profile.marketing_opt_in })}
-                      className={`w-12 h-7 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 ${
-                        profile.marketing_opt_in ? "bg-secondary justify-end" : "bg-border justify-start"
-                      }`}
-                    >
-                      <span className="w-6 h-6 rounded-full bg-white shadow-sm" />
-                    </button>
-                  </div>
-                )}
-
                 <button
                   type="button"
-                  onClick={handleExport}
-                  className="w-full px-4 lg:px-6 py-3.5 lg:py-5 flex items-center justify-between hover:bg-black/[0.02] transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+                  data-testid="profile-announcements-switch"
+                  role="switch"
+                  aria-checked={Boolean(profile.marketing_opt_in)}
+                  aria-labelledby="email-announcements-label"
+                  aria-describedby="email-announcements-desc"
+                  onClick={() => updateProfile({ marketing_opt_in: !profile.marketing_opt_in })}
+                  className={`w-11 h-6.5 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 ${
+                    profile.marketing_opt_in ? "bg-secondary justify-end" : "bg-border justify-start"
+                  }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <Download size={18} className="text-text-muted" />
-                    <div>
-                      <div className="font-heading text-[13.5px] lg:text-[15.5px] font-semibold text-text">
-                        Export Saved Matches
-                      </div>
-                      <div className="font-body text-[11.5px] lg:text-[13px] text-text-muted mt-0.5">
-                        Download all your paint codes as JSON
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-num text-xs lg:text-sm font-extrabold text-text bg-surface-alt px-2.5 py-1 rounded-full">
-                      {String(savedCount).padStart(2, "0")}
-                    </span>
-                    <ChevronRight size={16} className="text-text-soft" />
-                  </div>
+                  <span className="w-5.5 h-5.5 rounded-full bg-white shadow-sm" />
                 </button>
               </div>
+            )}
 
-              <p className="font-button text-[10px] lg:text-[11px] font-bold tracking-[0.09em] uppercase text-text-soft mb-2.5 pl-1">
-                SUPPORT THE CREATOR
-              </p>
-              <div className="atelier-card rounded-[24px] lg:rounded-[28px] overflow-hidden mb-6">
-                <MaltSupportCard />
+            <button
+              type="button"
+              onClick={handleExport}
+              className="w-full py-4 flex items-center justify-between gap-3 hover:opacity-80 transition-opacity text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-lg"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Download size={17} className="text-text-muted shrink-0" />
+                <div className="min-w-0">
+                  <div className="font-heading text-[14px] md:text-[15px] font-semibold text-text">
+                    Export Saved Matches
+                  </div>
+                  <div className="font-body text-[12px] md:text-[13px] text-text-muted mt-0.5">
+                    Download all your paint codes as JSON
+                  </div>
+                </div>
               </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="font-num text-xs font-bold text-text-muted tabular-nums">
+                  {String(savedCount).padStart(2, "0")}
+                </span>
+                <ChevronRight size={15} className="text-text-soft" />
+              </div>
+            </button>
+          </div>
 
-              {user ? (
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="w-full lg:w-auto lg:px-8 h-12 lg:h-[52px] rounded-full bg-[#FFF7F6] border border-[#B4473A]/20 text-[#B4473A] font-heading text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#FEECE9] active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B4473A]/55 focus-visible:ring-offset-2"
-                >
-                  <LogOut size={16} />
-                  <span>Sign Out</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => navigate("/auth")}
-                  className="w-full lg:w-auto lg:px-10 h-12 lg:h-[52px] rounded-full btn-terracotta text-white font-button text-xs font-bold tracking-[0.07em] uppercase flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 focus-visible:ring-offset-2"
-                >
-                  <LogIn size={16} />
-                  <span>Sign In or Create Account</span>
-                </button>
-              )}
-            </div>
+          {/* Optional, Subtle Faded Buy Me a Malt Link */}
+          <div className="mt-7 flex justify-center">
+            <a
+              href={BUY_ME_A_MALT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-2 px-3 py-2 rounded-full text-text-muted/65 hover:text-text-muted hover:bg-black/[0.03] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <MaltIcon
+                size={16}
+                className="grayscale opacity-65 group-hover:grayscale-0 group-hover:opacity-100 transition-all"
+              />
+              <span className="font-body text-[12.5px]">
+                Buy Me a Malt <span className="text-text-soft/75">· optional</span>
+              </span>
+              <ArrowUpRight
+                size={13}
+                className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all"
+              />
+            </a>
           </div>
         </div>
       </div>
