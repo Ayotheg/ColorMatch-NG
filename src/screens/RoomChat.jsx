@@ -62,7 +62,85 @@ const STARTER_PROMPTS = [
   },
 ];
 
+const MATCHI_COMING_SOON = true;
+
+function MatchiComingSoon() {
+  const { setNavbar } = useNavbar();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    setNavbar({
+      left: (
+        <div className="flex items-center gap-1.5 pl-0.5 sm:pl-1.5">
+          <button
+            type="button"
+            onClick={() => navigate("/start")}
+            aria-label="Close Matchi AI"
+            title="Close"
+            className="md:hidden w-8 h-8 rounded-full bg-[#F6F5F2] border border-black/[0.06] flex items-center justify-center text-text hover:bg-[#ECEAE5] active:scale-92 transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
+          >
+            <X size={16} strokeWidth={2.2} />
+          </button>
+          <BrandLockup onClick={() => navigate("/start")} />
+        </div>
+      ),
+      center: null,
+      right: <GlassAccountChip showLabelWhenGuest />,
+    });
+  }, [setNavbar, navigate]);
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col items-center justify-center bg-white px-6 py-10 text-center overflow-y-auto">
+      <div className="w-full max-w-md flex flex-col items-center">
+        <div className="w-16 h-16 rounded-2xl bg-[#FFF3EE] border border-primary/15 flex items-center justify-center mb-6">
+          <MatchiMark size={32} />
+        </div>
+
+        <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF3EE] border border-primary/20 text-primary font-num text-[11px] font-bold uppercase tracking-[0.12em] mb-4">
+          <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+          Coming Soon
+        </span>
+
+        <h1 className="font-display text-[30px] sm:text-[36px] font-extrabold text-text leading-[1.1] tracking-[-0.03em] mb-3">
+          Matchi AI is <span className="text-primary">almost here</span>
+        </h1>
+
+        <p className="font-body text-[15px] text-text-muted leading-relaxed max-w-sm mb-8">
+          Snap a photo of your room or wall for instant Nigerian Finecoat &amp; Prestige
+          shade matches. We&apos;re putting the finishing touches on it.
+        </p>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 w-full max-w-xs sm:max-w-none">
+          <button
+            type="button"
+            onClick={() => navigate("/mix")}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-text hover:bg-primary text-white font-display text-sm font-bold transition-colors active:scale-[0.98] cursor-pointer"
+          >
+            <span>Try Direct Mix</span>
+            <ArrowUpRight size={16} strokeWidth={2.2} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/step1-room")}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F6F5F2] hover:bg-[#ECEAE5] border border-black/[0.06] text-text font-display text-sm font-bold transition-colors active:scale-[0.98] cursor-pointer"
+          >
+            <span>Open 6-Step Studio</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function RoomChat() {
+  if (MATCHI_COMING_SOON) {
+    return <MatchiComingSoon />;
+  }
+  return <RoomChatLive />;
+}
+
+function RoomChatLive() {
   const { setNavbar } = useNavbar();
   const { user, profile } = useAuth();
   const navigate = useNavigate();
