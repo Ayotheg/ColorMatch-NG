@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import posthog from "posthog-js";
 import { LogOut, Download, ChevronRight, ArrowUpRight } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useAuth } from "../context/AuthContext";
@@ -43,9 +44,12 @@ export default function Profile() {
     a.download = "colormatch-ng-palettes.json";
     a.click();
     URL.revokeObjectURL(url);
+    posthog.capture("palettes_exported", { palette_count: rows.length });
   };
 
   const handleSignOut = async () => {
+    // Captured before signOut so it lands on the user before PostHog resets
+    posthog.capture("user_signed_out");
     await signOut();
     navigate("/auth", { replace: true });
   };
@@ -151,7 +155,14 @@ export default function Profile() {
                   aria-checked={Boolean(profile.marketing_opt_in)}
                   aria-labelledby="email-announcements-label"
                   aria-describedby="email-announcements-desc"
-                  onClick={() => updateProfile({ marketing_opt_in: !profile.marketing_opt_in })}
+                  onClick={() => {
+                    const optedIn = !profile.marketing_opt_in;
+                    posthog.capture("marketing_opt_in_changed", {
+                      opted_in: optedIn,
+                      $set: { marketing_opt_in: optedIn },
+                    });
+                    updateProfile({ marketing_opt_in: optedIn });
+                  }}
                   className={`w-12 h-7 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 ${
                     profile.marketing_opt_in ? "bg-secondary justify-end" : "bg-border justify-start"
                   }`}

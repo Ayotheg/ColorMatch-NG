@@ -5,6 +5,9 @@
 // Resend Audience (RESEND_AUDIENCE_ID) for Broadcasts.
 // ============================================================
 
+import { posthog } from "./_posthog.js";
+import { flushLogs, logToPostHog } from "./_logs.js";
+
 const RESEND_API_BASE = "https://api.resend.com";
 const DEFAULT_APP_URL = "https://trycolormatch.vip";
 
@@ -385,6 +388,8 @@ export default async function handler(req, res) {
       const errBody = await sendRes.text().catch(() => "");
       console.error("[/api/welcome-email] Resend template send failed:", sendRes.status, errBody);
       await releaseWelcomeClaim(user.id, accessToken, env);
+      logToPostHog(req, "error", "welcome email send failed", { status: sendRes.status });
+      await flushLogs();
       return res.status(502).json({
         error: "Could not send welcome email via Resend.",
         audienceSynced: audienceRes.synced,
@@ -392,6 +397,23 @@ export default async function handler(req, res) {
     }
 
     const sendData = await sendRes.json().catch(() => ({}));
+
+    try {
+      const sessionId = req.headers?.["x-posthog-session-id"];
+      await posthog?.captureImmediate({
+        distinctId: user.id,
+        event: "welcome_email_sent",
+        properties: {
+          marketing_opt_in: effectiveOptIn,
+          ...(sessionId ? { $session_id: String(sessionId) } : {}),
+        },
+      });
+    } catch (analyticsErr) {
+      console.warn("[/api/welcome-email] PostHog capture failed:", analyticsErr);
+    }
+
+    logToPostHog(req, "info", "welcome email sent");
+    await flushLogs();
 
     return res.status(200).json({
       ok: true,

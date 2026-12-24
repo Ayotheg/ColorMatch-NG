@@ -11,6 +11,8 @@ import {
   normalizeChatRecommendation,
   parseOrRecoverChatPayload,
 } from "../src/utils/colorEngine.js";
+import { startTrace } from "./_ai.js";
+import { flushLogs, logToPostHog } from "./_logs.js";
 
 const GUEST_DAILY_LIMIT = 2;
 const ACCOUNT_DAILY_LIMIT = 3;
@@ -219,6 +221,12 @@ export default async function handler(req, res) {
   req.on?.("aborted", handleDisconnect);
   res.on?.("close", handleDisconnect);
 
+  const conversationId =
+    typeof body?.conversationId === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(body.conversationId)
+      ? body.conversationId
+      : null;
+  const trace = startTrace(req, { spanName: "room_chat", sessionId: conversationId });
+
   try {
     const models = getChatModelChain();
     let result = null;
@@ -230,6 +238,7 @@ export default async function handler(req, res) {
         abortErr.name = "AbortError";
         throw abortErr;
       }
+      const generation = trace.generation(model);
       try {
         result = await callGeminiChatWithModel(
           model,
@@ -238,21 +247,28 @@ export default async function handler(req, res) {
           geminiKey,
           promptData.primaryEnumIds,
           promptData.pairingEnumIds,
-          upstreamController.signal
+          upstreamController.signal,
+          generation
         );
+        generation.end();
         break;
       } catch (err) {
+        generation.end(err);
         if (err?.name === "AbortError" || upstreamController.signal.aborted) {
           throw err;
         }
         lastError = err;
         console.warn(`[/api/chat] Model ${model} failed:`, err?.message || err);
+        logToPostHog(req, "warn", "chat model attempt failed", { model, error_name: err?.name });
       }
     }
 
     if (!result) {
       throw lastError || new Error("Gemini chat models failed.");
     }
+
+    logToPostHog(req, "info", "chat reply generated", { turn_count: messages.length });
+    await Promise.all([trace.flush(), flushLogs()]);
 
     const nextUsed = effectiveUsed + 1;
     dailyUsageMap.set(quotaKey, nextUsed);
@@ -270,7 +286,12 @@ export default async function handler(req, res) {
       },
     });
   } catch (err) {
-    if (err?.name === "AbortError" || upstreamController.signal.aborted) {
+    const aborted = err?.name === "AbortError" || upstreamController.signal.aborted;
+    if (!aborted) {
+      logToPostHog(req, "error", "chat request failed", { error_name: err?.name });
+    }
+    await Promise.all([trace.flush(), flushLogs()]);
+    if (aborted) {
       return res.writableEnded ? undefined : res.status(499).end();
     }
     console.error("[/api/chat] Error:", err);
@@ -292,7 +313,8 @@ async function callGeminiChatWithModel(
   apiKey,
   primaryEnumIds,
   pairingEnumIds,
-  signal
+  signal,
+  generation
 ) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
@@ -357,16 +379,19 @@ async function callGeminiChatWithModel(
     attemptController.abort();
   }, MODEL_ATTEMPT_TIMEOUT_MS);
 
+  const requestBody = {
+    system_instruction: { parts: [{ text: systemPrompt }] },
+    contents,
+    generationConfig,
+  };
+
   let response;
   try {
+    generation.request(requestBody);
     response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents,
-        generationConfig,
-      }),
+      body: JSON.stringify(requestBody),
       signal: attemptController.signal,
     });
   } catch (err) {
@@ -390,6 +415,7 @@ async function callGeminiChatWithModel(
   } else if (typeof response.json === "function") {
     data = await response.json();
   }
+  generation.response(response.status, data);
 
   if (data?.error) {
     throw new Error(`Gemini API error: ${data.error.message || JSON.stringify(data.error)}`);

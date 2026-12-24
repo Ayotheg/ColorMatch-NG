@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import posthog from "posthog-js";
 import { Check, Palette } from "lucide-react";
 import { useNavbar } from "../context/NavbarContext";
 import { useQuiz } from "../context/QuizContext";
@@ -28,10 +29,18 @@ export default function Loading() {
         const result = await getColorSuggestion(quizState);
         if (cancelled) return;
 
+        posthog.capture("palette_generated", {
+          room: quizState.room || "Living Room",
+          paint_type: quizState.paintType || "Emulsion",
+          concern_count: (quizState.concerns || []).filter((c) => c !== "None").length,
+          used_custom_description: needsGeminiForQuiz(quizState),
+        });
+        posthog.logger.info("palette generated", { room: quizState.room || "Living Room" });
+
         let savedMatch = null;
         if (profile.auto_save !== false) {
           try {
-            savedMatch = await saveColorMatch({ user, quizState, result });
+            savedMatch = await saveColorMatch({ user, quizState, result, trigger: "auto" });
           } catch (saveErr) {
             console.warn("[ColorMatch] Auto-save skipped:", saveErr);
           }
@@ -43,6 +52,10 @@ export default function Loading() {
         });
       } catch (error) {
         if (cancelled) return;
+        posthog.logger.error("palette generation failed", {
+          room: quizState.room || "Living Room",
+          error_name: error?.name,
+        });
         setTimeout(() => {
           if (!cancelled) {
             navigate("/results", {

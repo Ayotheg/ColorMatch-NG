@@ -12,6 +12,8 @@ import {
   needsGeminiForQuiz,
   normalizeQuizResult,
 } from "../src/utils/colorEngine.js";
+import { startTrace } from "./_ai.js";
+import { flushLogs, logToPostHog } from "./_logs.js";
 
 const FALLBACK_GEMINI_MODEL = "gemini-3.1-flash-lite";
 
@@ -115,8 +117,11 @@ export default async function handler(req, res) {
 
   const models = getGeminiModelChain();
   let lastError = null;
+  // One-shot request, so it belongs to no multi-turn AI session.
+  const trace = startTrace(req, { spanName: "palette_suggestion" });
 
   for (const model of models) {
+    const generation = trace.generation(model);
     try {
       const result = await callGeminiWithModel(
         model,
@@ -126,14 +131,28 @@ export default async function handler(req, res) {
         allowedPrimaryIds,
         allowedPairingIds,
         quizState || {},
-        isExterior
+        isExterior,
+        generation
       );
+      generation.end();
+      logToPostHog(req, "info", "palette suggestion generated", { model });
+      await Promise.all([trace.flush(), flushLogs()]);
       return res.status(200).json(result);
     } catch (err) {
+      generation.end(err);
       lastError = err;
       console.warn(`[/api/suggest] Model ${model} failed:`, err?.message || err);
+      logToPostHog(req, "warn", "palette suggestion model attempt failed", {
+        model,
+        error_name: err?.name,
+      });
     }
   }
+
+  logToPostHog(req, "error", "palette suggestion failed on all models", {
+    local_fallback: Boolean(quizState),
+  });
+  await Promise.all([trace.flush(), flushLogs()]);
 
   if (quizState) {
     return res.status(200).json(generateLocalQuizMatch(quizState));
@@ -152,7 +171,8 @@ async function callGeminiWithModel(
   allowedPrimaryIds,
   allowedPairingIds,
   quizState,
-  isExterior
+  isExterior,
+  generation
 ) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
@@ -174,17 +194,21 @@ async function callGeminiWithModel(
     generationConfig.thinkingConfig = { thinkingLevel: "low" };
   }
 
+  const requestBody = {
+    system_instruction: { parts: [{ text: systemPrompt }] },
+    contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+    generationConfig,
+  };
+
+  generation.request(requestBody);
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      generationConfig,
-    }),
+    body: JSON.stringify(requestBody),
   });
 
   const data = await response.json();
+  generation.response(response.status, data);
 
   if (data?.error) {
     throw new Error(`Gemini API error: ${data.error.message || JSON.stringify(data.error)}`);

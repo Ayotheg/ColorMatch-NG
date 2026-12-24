@@ -280,7 +280,7 @@ function waitAbortable(ms, signal) {
  * (with 1 automatic silent retry on transient cold-start/gateway errors,
  * and local Vite dev fallback if /api/chat returns 404).
  */
-export async function sendRoomChat({ messages, signal, userId = null }) {
+export async function sendRoomChat({ messages, signal, userId = null, conversationId = null }) {
   const wireMessages = prepareWireMessages(messages);
 
   const roomAnalysis =
@@ -290,6 +290,7 @@ export async function sendRoomChat({ messages, signal, userId = null }) {
     messages: wireMessages,
     roomAnalysis,
     ...(userId ? { userId } : {}),
+    ...(conversationId ? { conversationId } : {}),
   });
 
   let res = null;

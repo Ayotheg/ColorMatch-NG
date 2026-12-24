@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import posthog from "posthog-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { syncLocalMatchesToSupabase } from "../utils/matchesService";
 
@@ -196,6 +197,28 @@ export function AuthProvider({ children }) {
       subscription.unsubscribe();
     };
   }, [loadProfile, triggerWelcomeEmail]);
+
+  // Keep PostHog's identity in step with the Supabase session: covers password,
+  // OAuth, magic link and restored sessions, plus sign-out from any source.
+  const userId = user?.id;
+  const userEmail = user?.email;
+  const userName = user?.user_metadata?.full_name || user?.user_metadata?.name;
+
+  useEffect(() => {
+    if (loading) return;
+    const wasIdentified = posthog.get_property("$user_state") === "identified";
+
+    // Reset only when leaving an identified session, so anonymous history is kept
+    if (wasIdentified && posthog.get_distinct_id() !== userId) {
+      posthog.reset();
+    }
+    if (userId) {
+      posthog.identify(userId, {
+        ...(userEmail ? { email: userEmail } : {}),
+        ...(userName ? { name: userName } : {}),
+      });
+    }
+  }, [loading, userId, userEmail, userName]);
 
   const signUp = async ({ email, password, fullName, marketingOptIn = false }) => {
     if (!isSupabaseConfigured || !supabase) {

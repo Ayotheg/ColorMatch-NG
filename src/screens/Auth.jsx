@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import posthog from "posthog-js";
 import { ArrowRight, AlertCircle } from "lucide-react";
 import { BrandLockup } from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
@@ -251,6 +252,10 @@ export default function Auth() {
   const handleGoogleOAuth = async () => {
     setErrorMsg("");
     setSubmitting(true);
+    posthog.capture("sign_in_started", {
+      provider: "google",
+      marketing_opt_in: marketingOptIn,
+    });
     try {
       await signInWithProvider("google", marketingOptIn ? { marketingOptIn: true } : {});
     } catch (err) {

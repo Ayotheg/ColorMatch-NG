@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import posthog from "posthog-js";
 import {
   Share,
   Bookmark,
@@ -350,6 +351,10 @@ export default function Results() {
     const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
       "paint shop building materials near me"
     )}`;
+    posthog.capture("paint_shop_search_opened", {
+      paint_type: paintType,
+      primary_color_code: hydratedPrimary?.code,
+    });
     window.open(url, "_blank", "noopener,noreferrer");
   };
 

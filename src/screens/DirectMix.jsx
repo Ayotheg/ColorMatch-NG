@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import posthog from "posthog-js";
 import {
   Search,
   X,
@@ -268,6 +269,12 @@ export default function DirectMix() {
 
   const handleOpenMixingSlip = () => {
     const result = buildResultPayload();
+    posthog.capture("mixing_slip_opened", {
+      paint_type: effectiveFinish,
+      primary_color_code: hydratedPrimary.code,
+      pair_color_code: activePair?.code,
+      pair_style: pairStyle,
+    });
     navigate("/results", {
       state: {
         result,

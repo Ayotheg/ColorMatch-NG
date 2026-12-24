@@ -1,3 +1,4 @@
+import posthog from "posthog-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 
 const LOCAL_STORAGE_KEY = "colormatch_ng_saved_matches_v1";
@@ -66,7 +67,7 @@ export async function fetchSavedMatches(user) {
 /**
  * Persist a generated AI color match to Supabase (if signed in) or localStorage (guest).
  */
-export async function saveColorMatch({ user, quizState, result }) {
+export async function saveColorMatch({ user, quizState, result, trigger = "manual" }) {
   const payload = {
     room: quizState.room || "Living Room",
     exterior_type: quizState.exteriorType || "",
@@ -81,6 +82,13 @@ export async function saveColorMatch({ user, quizState, result }) {
     reason: result.reason || "",
   };
 
+  const eventProperties = {
+    paint_type: payload.paint_type,
+    primary_color_code: result.primary?.code,
+    pairing_count: payload.pairings.length,
+    save_trigger: trigger,
+  };
+
   if (user && isSupabaseConfigured && supabase) {
     const { data, error } = await supabase
       .from("color_matches")
@@ -89,9 +97,13 @@ export async function saveColorMatch({ user, quizState, result }) {
       .single();
 
     if (!error && data) {
+      posthog.capture("palette_saved", { ...eventProperties, storage: "account" });
       return normalizeMatch({ ...data, synced: true });
     }
     console.error("[ColorMatch] Supabase insert error, falling back locally:", error);
+    posthog.logger.warn("account palette save failed, saving on device", {
+      error_code: error?.code,
+    });
   }
 
   // Local guest fallback
@@ -104,6 +116,7 @@ export async function saveColorMatch({ user, quizState, result }) {
 
   const existing = readLocalMatches();
   writeLocalMatches([localRecord, ...existing].slice(0, 30));
+  posthog.capture("palette_saved", { ...eventProperties, storage: "device" });
   return localRecord;
 }
 
@@ -157,10 +170,12 @@ export async function deleteColorMatch({ user, matchId }) {
       console.error("[ColorMatch] Failed to delete match from Supabase:", error);
       throw error;
     }
+    posthog.capture("palette_removed", { storage: "account" });
     return true;
   }
 
   const remaining = readLocalMatches().filter((m) => m.id !== matchId);
   writeLocalMatches(remaining);
+  posthog.capture("palette_removed", { storage: "device" });
   return true;
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
+import posthog from "posthog-js";
 import {
   Camera,
   ImagePlus,
@@ -401,6 +402,7 @@ export default function RoomChat() {
 
     const liveQuota = getChatQuota(user);
     if (liveQuota.remaining <= 0) {
+      posthog.capture("chat_limit_reached", { daily_limit: liveQuota.limit });
       setQuota(liveQuota);
       setErrorBanner("");
       setRecoveryState({
@@ -437,12 +439,21 @@ export default function RoomChat() {
       setStagedImage(null);
     }
 
+    posthog.capture("chat_message_sent", {
+      has_photo: Boolean(imageToSend),
+      is_retry: Boolean(replaceMsgId),
+      is_starter_prompt: STARTER_PROMPTS.some((p) => p.prompt === textToSend),
+      message_number: nextHistory.filter((m) => m.role === "user").length,
+    });
+
     setSending(true);
     try {
       const res = await sendRoomChat({
         messages: nextHistory,
         signal: controller.signal,
         userId: user?.id || null,
+        // Stable until "New chat", so AI Observability groups the turns into one session.
+        conversationId: nextHistory[0].id,
       });
 
       if (controller.signal.aborted || abortControllerRef.current !== controller) {
@@ -450,6 +461,9 @@ export default function RoomChat() {
       }
 
       pendingSubmissionRef.current = null;
+      posthog.capture("chat_response_received", {
+        has_recommendation: Boolean(res.recommendation),
+      });
       setQuota(recordChatUse(user, res.quota));
       setMessages((prev) => [
         ...prev,
@@ -471,12 +485,17 @@ export default function RoomChat() {
       pendingSubmissionRef.current = null;
       if (err?.code === "DAILY_LIMIT_REACHED") {
         const synced = syncChatQuotaFromServer(user, err.quota);
+        posthog.capture("chat_limit_reached", { daily_limit: synced.limit });
         setQuota(synced);
         setRecoveryState({
           type: "limit",
           message: `You've used today's ${synced.limit} Matchi AI checks (resets tomorrow).`,
         });
       } else {
+        posthog.capture("chat_response_failed", {
+          has_photo: Boolean(imageToSend),
+          error_code: err?.code,
+        });
         setRecoveryState({
           type: "error",
           message: err?.message || "Matchi AI is busy right now.",
@@ -519,7 +538,7 @@ export default function RoomChat() {
     }
   };
 
-  const handleSaveRecommendation = async (msgId, rec) => {
+  const handleSaveRecommendation = async (msgId, rec, trigger = "manual") => {
     if (!rec) return null;
     if (savedIds[msgId]) return savedIds[msgId];
     if (savingIdsRef.current.has(msgId)) return null;
@@ -527,6 +546,7 @@ export default function RoomChat() {
     try {
       const saved = await saveColorMatch({
         user,
+        trigger,
         quizState: {
           room: rec.room || "Living Room",
           paintType: rec.paintType || "Satin",
@@ -555,7 +575,7 @@ export default function RoomChat() {
   const handleOpenResults = async (msgId, rec) => {
     let savedMatch = savedIds[msgId] || null;
     if (!savedMatch && profile.auto_save !== false) {
-      savedMatch = await handleSaveRecommendation(msgId, rec);
+      savedMatch = await handleSaveRecommendation(msgId, rec, "auto");
     }
     navigate("/results", {
       state: {

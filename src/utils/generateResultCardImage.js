@@ -1,3 +1,4 @@
+import posthog from "posthog-js";
 import { getBrightnessLabel } from "./colorEngine.js";
 
 /**
@@ -418,6 +419,14 @@ export async function generateResultCardBlob({
   });
 }
 
+function trackPaletteShared(method, options) {
+  posthog.capture("palette_shared", {
+    method,
+    paint_type: options.paintType,
+    primary_color_code: options.data?.primary?.code || options.primary?.code,
+  });
+}
+
 export async function shareOrDownloadResultImage(options) {
   const blob = await generateResultCardBlob(options);
   const safeName = (options.data?.primary?.name || "palette")
@@ -439,6 +448,7 @@ export async function shareOrDownloadResultImage(options) {
         title: `ColorMatch NG — ${options.data?.primary?.name}`,
         files: [file],
       });
+      trackPaletteShared("shared", options);
       return { method: "shared", fileName };
     } catch (err) {
       if (err?.name === "AbortError") {
@@ -456,5 +466,6 @@ export async function shareOrDownloadResultImage(options) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  trackPaletteShared("downloaded", options);
   return { method: "downloaded", fileName };
 }
