@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Mail } from "lucide-react";
 import { BrandLockup } from "../components/Navbar";
 
-const SUPPORT_EMAIL = "hello@colormatch.fit";
+const SUPPORT_EMAIL = "hello@trycolormatch.vip";
 
 const PRIVACY_SECTIONS = [
   {
